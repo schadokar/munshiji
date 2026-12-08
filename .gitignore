@@ -1,0 +1,14 @@
+# private (repo may go public)
+.plan/
+CLAUDE.md
+kt/
+notes/
+
+# secrets
+.env
+.env.*
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
