@@ -33,9 +33,9 @@ func SeedAccounts() []Acct {
 	}
 	car := a("car-loan", "Car loan · SBI", "car_loan", "spouse", "", "", "", 641326, 0)
 	car.HasPrev = false
-	car.Loan = &LoanTerms{rs(650000), rs(13414), 8.75, 60, "2026-10-05"}
+	car.Loan = &LoanTerms{rs(650000), rs(13414), 8.75, 60, "2026-11-05"}
 	home := a("home-loan", "Home loan · HDFC", "home_loan", "self", "", "", "", 2482798, 2507139)
-	home.Loan = &LoanTerms{rs(4850000), rs(42100), 8.5, 240, "2021-01-05"}
+	home.Loan = &LoanTerms{rs(3650000), rs(42100), 8.5, 135, "2023-01-05"}
 	oldAxis := a("old-axis", "Old Axis Savings", "savings", "self", "", "", "l", 0, 0)
 	paytm := a("paytm", "Paytm Wallet", "cash_in_hand", "spouse", "", "", "", 0, 0)
 	oldAxis.Archived, paytm.Archived = true, true

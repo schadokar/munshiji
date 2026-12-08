@@ -236,7 +236,7 @@ func TestEditDrawer(t *testing.T) { // UT-5.5, A-12, A-13, A-15
 		t.Error("PPF is in no goal")
 	}
 	d = drawer(t, e, "/accounts/home-loan/edit")
-	if d.Find(`[data-testid="loan-terms"] input[name=principal]`).AttrOr("value", "") != "48,50,000" || d.Find(`input[name=emi]`).AttrOr("value", "") != "42,100" {
+	if d.Find(`[data-testid="loan-terms"] input[name=principal]`).AttrOr("value", "") != "36,50,000" || d.Find(`input[name=emi]`).AttrOr("value", "") != "42,100" {
 		t.Error("loan terms not shown on edit")
 	}
 	if !strings.Contains(drawer(t, e, "/accounts/sbi-savings/edit").Find(`[data-testid="link-note"]`).Text(), "typed by hand") {
