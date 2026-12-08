@@ -1,0 +1,14 @@
+services:
+  munshiji:
+    build:
+      context: .
+      args:
+        VERSION: ${VERSION:-dev}
+    ports:
+      - "127.0.0.1:7070:7070"
+    volumes:
+      - munshiji-data:/data
+    restart: unless-stopped
+
+volumes:
+  munshiji-data:

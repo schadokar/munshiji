@@ -12,3 +12,10 @@ notes/
 .DS_Store
 .idea/
 .vscode/
+
+# build output / local data
+bin/
+data/
+*.db
+*.db-wal
+*.db-shm
