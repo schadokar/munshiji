@@ -3,6 +3,7 @@ module github.com/schadokar/munshiji
 go 1.27
 
 require (
+	github.com/PuerkitoBio/goquery v1.14.0
 	github.com/oklog/ulid/v2 v2.1.2
 	golang.org/x/crypto v0.60.0
 	golang.org/x/term v0.48.0
@@ -13,6 +14,7 @@ require (
 require (
 	cel.dev/expr v0.25.1 // indirect
 	filippo.io/edwards25519 v1.1.1 // indirect
+	github.com/andybalholm/cascadia v1.3.5 // indirect
 	github.com/antlr4-go/antlr/v4 v4.13.1 // indirect
 	github.com/coreos/go-semver v0.3.1 // indirect
 	github.com/cubicdaiya/gonp v1.0.4 // indirect

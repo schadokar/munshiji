@@ -1,0 +1,239 @@
+package main
+
+import (
+	"encoding/json"
+	"net/http"
+	"strconv"
+	"strings"
+	"testing"
+
+	"github.com/PuerkitoBio/goquery"
+)
+
+type sankey struct {
+	Nodes []struct {
+		Name, Colour string
+	}
+	Links []struct {
+		Source, Target string
+		Value          int64
+	}
+}
+
+func dash(t *testing.T, query string, cs ...*http.Cookie) *goquery.Document {
+	t.Helper()
+	e := newEnv(t, true)
+	return page(e, "/"+query, append([]*http.Cookie{signedIn(e, "shubham")}, cs...)...)
+}
+
+func paise(t *testing.T, d *goquery.Document, id string) int64 {
+	t.Helper()
+	v, err := strconv.ParseInt(d.Find(`[data-testid="`+id+`"]`).AttrOr("data-paise", "x"), 10, 64)
+	if err != nil {
+		t.Fatalf("%s: %v", id, err)
+	}
+	return v
+}
+
+func chart(t *testing.T, d *goquery.Document, id string, v any) {
+	t.Helper()
+	s := d.Find("script#" + id)
+	if s.Length() != 1 || s.AttrOr("type", "") != "application/json" {
+		t.Fatalf("no JSON script #%s", id)
+	}
+	if err := json.Unmarshal([]byte(s.Text()), v); err != nil {
+		t.Fatalf("#%s: %v\n%s", id, err, s.Text())
+	}
+}
+
+func flows(s sankey) (in, out map[string]int64) {
+	in, out = map[string]int64{}, map[string]int64{}
+	for _, l := range s.Links {
+		if l.Target == "Income" {
+			in[l.Source] = l.Value
+		} else {
+			out[l.Target] = l.Value
+		}
+	}
+	return
+}
+
+func TestDashHouseholdNumbers(t *testing.T) { // D-01, UT-3.1, UT-3.1b, UT-3.2
+	d := dash(t, "")
+	if got := strings.TrimSpace(d.Find(".month b").Text()); got != "Nov 2026" {
+		t.Errorf("month %q", got)
+	}
+	income, spent, invested := paise(t, d, "kpi-income"), paise(t, d, "kpi-spent"), paise(t, d, "kpi-invested")
+	if income != 33120000 || spent != 16715900 || invested != 8750000 {
+		t.Errorf("KPIs %d %d %d", income, spent, invested)
+	}
+	if got := strings.TrimSpace(d.Find(`[data-testid="kpi-income"]`).Text()); got != "₹3.3 L" {
+		t.Errorf("income card %q", got)
+	}
+	if got := strings.TrimSpace(d.Find(`[data-testid="kpi-rate"]`).Text()); got != "50%" {
+		t.Errorf("savings rate %q", got)
+	}
+	for id, want := range map[string]string{"kpi-income": "▼ 2.3% vs Oct", "kpi-spent": "▼ 17.7% vs Oct", "kpi-invested": "▲ 20.7% vs Oct"} {
+		if got := strings.TrimSpace(d.Find(`[data-testid="` + id + `-delta"]`).Text()); got != want {
+			t.Errorf("%s delta %q, want %q", id, got, want)
+		}
+	}
+	if !d.Find(`[data-testid="kpi-spent-delta"]`).HasClass("good") {
+		t.Error("falling spending should be marked good")
+	}
+
+	var s sankey
+	chart(t, d, "sankey-data", &s)
+	in, out := flows(s)
+	want := map[string]int64{"Rent": 3500000, "Groceries": 1850000, "Utilities": 900000, "Other tracked": 2300000,
+		"Untracked": 6390000, "Loan interest": 1775900, "Invested": 8750000, "Loan principal repaid": 2434100, "Added to cash": 5220000}
+	var inSum, outSum int64
+	for k, v := range want {
+		if out[k] != v {
+			t.Errorf("sink %s = %d, want %d", k, out[k], v)
+		}
+	}
+	for _, v := range in {
+		inSum += v
+	}
+	for _, v := range out {
+		outSum += v
+	}
+	if len(in) != 3 || in["Salary"] != 30000000 || in["Side income"] != 2120000 || in["Interest & dividends"] != 1000000 {
+		t.Errorf("sources %v", in)
+	}
+	if inSum != income || outSum != income {
+		t.Errorf("in %d out %d income %d", inSum, outSum, income)
+	}
+	// D-057 identity: income = spent + invested + principal repaid + added to cash
+	if income != spent+invested+out["Loan principal repaid"]+out["Added to cash"] {
+		t.Error("identity broken")
+	}
+	for _, n := range s.Nodes {
+		if n.Name == "Loan principal repaid" && n.Colour != "#e3ae3c" {
+			t.Errorf("principal node colour %q", n.Colour)
+		}
+	}
+}
+
+func TestDashMonthPicker(t *testing.T) { // D-04, D-05
+	d := dash(t, "")
+	if d.Find(`[data-testid="month-next"]`).Is("a") {
+		t.Error("› should be disabled on the latest month")
+	}
+	if got := d.Find(`a[data-testid="month-prev"]`).AttrOr("href", ""); got != "/?month=2026-10" {
+		t.Errorf("prev %q", got)
+	}
+	chip := d.Find(`[data-testid="due-chip"]`)
+	if chip.Length() != 1 || strings.TrimSpace(chip.Text()) != "Check-in due · Mom" || chip.AttrOr("href", "") != "/checkins/new?profile=mom" {
+		t.Errorf("chips: %q", chip.Text())
+	}
+	if got := strings.TrimSpace(d.Find(`[data-testid="funnel-note"]`).Text()); got != "Self 30 Nov · Spouse 28 Nov · Mom: no check-in yet" {
+		t.Errorf("funnel note %q", got)
+	}
+
+	d = dash(t, "?month=2026-10")
+	if got := strings.TrimSpace(d.Find(".month b").Text()); got != "Oct 2026" {
+		t.Errorf("month %q", got)
+	}
+	if got := d.Find(`a[data-testid="month-next"]`).AttrOr("href", ""); got != "/?month=2026-11" {
+		t.Errorf("next %q", got)
+	}
+	if paise(t, d, "kpi-income") != 33900000 || paise(t, d, "kpi-spent") != 20310000 || paise(t, d, "kpi-invested") != 7250000 {
+		t.Error("Oct KPIs wrong")
+	}
+	if d.Find(`[data-testid="due-chip"]`).Length() != 0 {
+		t.Error("everyone checked in for Oct")
+	}
+	if strings.Contains(d.Find(`[data-testid="kpi-income-delta"]`).Text(), "vs") {
+		t.Error("no earlier month, so no delta")
+	}
+}
+
+func TestDashEmptyMonth(t *testing.T) { // D-06, UT-3.3
+	d := dash(t, "?month=2026-09")
+	e := d.Find(`[data-testid="dash-empty"]`)
+	if e.Length() != 1 {
+		t.Fatal("no empty state")
+	}
+	if a := e.Find("a"); a.AttrOr("href", "") != "/checkins/new" || !strings.Contains(a.Text(), "Start check-in") {
+		t.Errorf("link %q %q", a.AttrOr("href", ""), a.Text())
+	}
+	if d.Find("#sankey, #sankey-data").Length() != 0 {
+		t.Error("funnel drawn without a check-in")
+	}
+}
+
+func TestDashNegativeSpending(t *testing.T) { // D-07, UT-3.4
+	d := dash(t, "?month=2026-08", scopeCookie("self"))
+	w := d.Find(`[data-testid="dash-warning"]`)
+	if !strings.Contains(w.Text(), "unrecorded withdrawal or income?") || w.Find("a").AttrOr("href", "") != "/checkins/ci-self-aug" {
+		t.Errorf("warning %q", w.Text())
+	}
+	if d.Find("#sankey, #sankey-data").Length() != 0 {
+		t.Error("Sankey drawn for a negative stream")
+	}
+	if got := paise(t, d, "kpi-spent"); got != -5000000 {
+		t.Errorf("spent %d", got)
+	}
+	if got := strings.TrimSpace(d.Find(`[data-testid="kpi-spent"]`).Text()); got != "−₹50,000" {
+		t.Errorf("spent card %q", got)
+	}
+}
+
+func TestDashSelfScope(t *testing.T) { // X-05 (as H)
+	d := dash(t, "", scopeCookie("self"))
+	if paise(t, d, "kpi-income") != 21320000 || paise(t, d, "kpi-spent") != 10505900 || paise(t, d, "kpi-invested") != 5250000 {
+		t.Error("Self KPIs wrong")
+	}
+	var s sankey
+	chart(t, d, "sankey-data", &s)
+	_, out := flows(s)
+	if out["Loan principal repaid"] != 2434100 || out["Added to cash"] != 3130000 {
+		t.Errorf("sinks %v", out)
+	}
+	for _, n := range s.Nodes {
+		if n.Name == "Side income" {
+			t.Error("Spouse's income in Self scope")
+		}
+	}
+	if d.Find(`[data-testid="due-chip"]`).Length() != 0 {
+		t.Error("Self has checked in")
+	}
+}
+
+func TestDashNetWorthAndGoals(t *testing.T) { // D-08, D-09
+	d := dash(t, "")
+	if got := strings.TrimSpace(d.Find(`[data-testid="nw-value"]`).Text()); got != "₹5,40,376" {
+		t.Errorf("net worth %q", got)
+	}
+	for id, want := range map[string]string{"nw-assets": "₹37.1 L", "nw-liabilities": "₹31.7 L", "nw-delta": "▼ ₹4.5 L this month"} {
+		if got := strings.Join(strings.Fields(d.Find(`[data-testid="`+id+`"]`).Text()), " "); !strings.Contains(got, want) {
+			t.Errorf("%s = %q, want %q", id, got, want)
+		}
+	}
+	var nw struct {
+		Labels []string
+		Values []int64
+	}
+	chart(t, d, "nw-data", &nw)
+	if len(nw.Labels) != 12 || len(nw.Values) != 12 || nw.Values[11] != 54037600 || nw.Labels[11] != "Nov 2026" {
+		t.Errorf("series %v %v", nw.Labels, nw.Values)
+	}
+
+	var names []string
+	d.Find(`[data-testid="goal"] .gname`).Each(func(_ int, s *goquery.Selection) { names = append(names, s.Text()) })
+	if strings.Join(names, ",") != "Home down payment,Europe trip,Emergency fund" {
+		t.Errorf("goals %v", names)
+	}
+	if got := d.Find(`[data-testid="goal"]`).First().Find(".bar i").AttrOr("style", ""); !strings.Contains(got, "width:32%") {
+		t.Errorf("bar %q", got)
+	}
+	if d.Find(`a[href="/goals"]`).Length() < 2 { // sidebar + "All goals →"
+		t.Error("missing All goals link")
+	}
+	d = dash(t, "", scopeCookie("spouse"))
+	if d.Find(`[data-testid="goal"]`).Length() != 1 {
+		t.Error("Spouse is a member of one goal")
+	}
+}

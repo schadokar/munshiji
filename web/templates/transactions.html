@@ -1,0 +1,36 @@
+{{define "title"}}Transactions{{end}}
+{{define "content"}}
+{{if .Saved}}<p class="notice" data-testid="flash">Check-in saved.</p>{{end}}
+<p class="muted">read-only · entered inside check-ins</p>
+<form method="get" action="/transactions" class="filters">
+  <label>From <input type="month" name="from" value="{{.From}}"></label>
+  <label>To <input type="month" name="to" value="{{.To}}"></label>
+  <select name="category" aria-label="Category"><option value="">All categories</option>
+    {{range .CategoryOptions}}<option{{if eq . $.Category}} selected{{end}}>{{.}}</option>{{end}}</select>
+  <select name="account" aria-label="Account"><option value="">All accounts</option>
+    {{range .AccountOptions}}<option{{if eq . $.Account}} selected{{end}}>{{.}}</option>{{end}}</select>
+  <button type="submit">Apply</button>
+  <span class="spacer"></span>
+  <span class="seg">
+    <button type="submit" name="kind" value="expenses"{{if not .Withdrawals}} class="on"{{end}}>Expenses</button>
+    <button type="submit" name="kind" value="withdrawals"{{if .Withdrawals}} class="on"{{end}}>Withdrawals</button>
+  </span>
+</form>
+
+{{range .Blocks}}
+<section class="card block" data-testid="tx-block">
+  <header><b class="month">{{.Date.Format "Jan 2006"}}</b><span class="who">{{.Profile}}</span>
+    <span class="muted">check-in {{.Date.Format "2 Jan"}}</span><a class="edit" href="/checkins/{{.ID}}">Edit in check-in →</a></header>
+  {{range .Rows}}<div class="tx" data-testid="tx-row">
+    <span class="cat">{{if .Colour}}<i class="sq" style="background:{{.Colour}}"></i>{{end}}{{.Category}}</span>
+    <span class="muted">{{.Account}}</span><span>{{if .Note}}{{.Note}}{{else}}<span class="muted">—</span>{{end}}</span>
+    <span class="r">{{inr .Paise}}</span></div>
+  {{else}}<div class="empty">{{if $.Withdrawals}}No withdrawals.{{else}}No expenses listed. Everything except loan interest is untracked.{{end}}</div>{{end}}
+  <div class="txfoot"><span>Spent <b>{{inr .Spent}}</b></span>
+    <span class="meter" title="tracked, loan interest, untracked"><i style="width:{{.TrackedBar}}%;background:var(--spending)"></i><i style="width:{{.InterestBar}}%;background:var(--loans)"></i><i style="width:{{.UntrackedBar}}%;background:var(--untracked)"></i></span>
+    <span>tracked {{inr .Tracked}}</span><span>loan interest {{if .Interest}}{{inr .Interest}}{{else}}—{{end}}</span><span class="muted">untracked {{inr .Untracked}} · {{.UntrackedPct}}%</span></div>
+</section>
+{{else}}
+<p class="card" data-testid="tx-empty">No transactions match these filters.</p>
+{{end}}
+{{end}}

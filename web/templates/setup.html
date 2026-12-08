@@ -1,0 +1,24 @@
+{{define "title"}}Set up{{end}}
+{{define "body"}}<main class="page">
+<div class="screen"><div class="authbox">
+  {{template "brand" "Set up your household"}}
+  <div class="steps"><i class="on"></i><i{{if eq .Step 2}} class="on"{{end}}></i></div>
+  {{if eq .Step 1}}
+  <form method="get" action="/setup">
+    <input type="hidden" name="step" value="2">
+    <label class="field"><span>Market</span>
+      <select name="market"><option value="in">India · INR</option></select></label>
+    <button type="submit" class="wide">Next</button>
+  </form>
+  {{else}}
+  <form method="post" action="/setup">
+    <input type="hidden" name="market" value="in">
+    {{template "error" .Error}}
+    <label class="field"><span>Owner username</span><input name="username" value="{{.Username}}" autocomplete="username" required></label>
+    <label class="field"><span>Password (at least 10 characters)</span><input type="password" name="password" autocomplete="new-password" required></label>
+    <label class="field"><span>Confirm password</span><input type="password" name="confirm" autocomplete="new-password" required></label>
+    <button type="submit" class="wide">Create and start</button>
+  </form>
+  {{end}}
+</div></div>
+</main>{{end}}

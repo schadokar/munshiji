@@ -1,0 +1,39 @@
+{{define "amount"}}<input class="amt" name="{{.Name}}" value="{{.Value}}" aria-label="{{.Label}}" inputmode="decimal" pattern="[0-9][0-9, ]*(\.[0-9]{1,2})?" title="Digits only, for example 1,84,200" {{hx}}>{{end}}
+
+{{define "acctrow"}}<div class="row{{if .Child}} child{{end}}">
+  <div class="name"><b>{{.Name}}</b><span class="tag {{.Tag}}">{{.Kind}}</span>{{if .Currency}}<span class="tag cash">{{.Currency}}</span>{{end}}<small>{{.Note}}{{if .EMI}} · EMI {{inr .EMI}}{{end}}</small></div>
+  <div class="prev">{{if .New}}<span class="tag new">new</span>{{if .Baseline}}<small>baseline · interest starts next check-in</small>{{end}}{{else}}{{inr .Prev}}<small>last</small>{{end}}</div>
+  {{template "amount" dict "Name" (print "acc." .ID) "Value" .Value "Label" .Name}}
+</div>{{end}}
+
+{{define "incrow"}}<div class="row x">
+  <div class="name">{{if .Name}}<b>{{.Name}}</b><input type="hidden" name="inc.{{.Key}}.name" value="{{.Name}}">{{else}}<input type="text" name="inc.{{.Key}}.name" placeholder="income line" aria-label="Income line name">{{end}}</div>
+  <div class="prev">{{if .Prev}}{{inr .Prev}}<small>last</small>{{end}}</div>
+  {{template "amount" dict "Name" (print "inc." .Key ".val") "Value" .Value "Label" (print "Income " .Name)}}
+  {{template "remove" print "inc." .Key}}
+</div>{{end}}
+
+{{define "conrow"}}<div class="row">
+  <div class="name"><b>{{.Name}}</b></div>
+  <div class="prev">{{inr .Prev}}<small>last</small></div>
+  {{template "amount" dict "Name" (print "con." .Acc) "Value" .Value "Label" .Name}}
+</div>{{end}}
+
+{{define "remove"}}<button type="button" class="del" data-testid="remove-row" data-remove title="remove" aria-label="Remove row"
+  hx-post="/checkins/preview" hx-include="#checkin" hx-target="#live" hx-vals='{"remove":"{{.}}"}'>×</button>{{end}}
+
+{{define "exprow"}}<div class="xrow">
+  <select name="exp.{{.Row.Key}}.acc" aria-label="Paid from" {{hx}}>{{range .From}}<option value="{{.ID}}"{{if eq .ID $.Row.Acc}} selected{{end}}>{{.Name}}</option>{{end}}</select>
+  <select name="exp.{{.Row.Key}}.cat" aria-label="Category" {{hx}}>{{range .Cats}}<option{{if eq . $.Row.Cat}} selected{{end}}>{{.}}</option>{{end}}</select>
+  <input type="text" name="exp.{{.Row.Key}}.note" value="{{.Row.Note}}" placeholder="note (optional)" aria-label="Note">
+  {{template "amount" dict "Name" (print "exp." .Row.Key ".val") "Value" .Row.Value "Label" "Expense amount"}}
+  {{template "remove" print "exp." .Row.Key}}
+</div>{{end}}
+
+{{define "wdrow"}}<div class="xrow">
+  <select name="wd.{{.Row.Key}}.from" aria-label="From" {{hx}}>{{range .From}}<option value="{{.ID}}"{{if eq .ID $.Row.From}} selected{{end}}>{{.Name}}</option>{{end}}</select>
+  <select name="wd.{{.Row.Key}}.to" aria-label="To" {{hx}}>{{range .To}}<option value="{{.ID}}"{{if eq .ID $.Row.To}} selected{{end}}>{{.Name}}</option>{{end}}</select>
+  <input type="text" name="wd.{{.Row.Key}}.note" value="{{.Row.Note}}" placeholder="note (optional)" aria-label="Note">
+  {{template "amount" dict "Name" (print "wd." .Row.Key ".val") "Value" .Row.Value "Label" "Withdrawal amount"}}
+  {{template "remove" print "wd." .Row.Key}}
+</div>{{end}}
