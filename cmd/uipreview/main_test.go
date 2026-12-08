@@ -359,9 +359,11 @@ func TestScopeChangesData(t *testing.T) { // X-05 (as H), X-06
 	household := accounts("/accounts", c)
 	self := ""
 	for _, p := range navPaths {
-		self = accounts(p, c, sc)
-		if !strings.Contains(self, "HDFC Savings") || strings.Contains(self, "Kotak") || strings.Contains(self, "SBI FD") {
-			t.Errorf("%s: Self scope shows %q", p, self)
+		if p != "/transactions" { // that page shows scoped check-ins instead (see TestTxScope)
+			self = accounts(p, c, sc)
+			if !strings.Contains(self, "HDFC Savings") || strings.Contains(self, "Kotak") || strings.Contains(self, "SBI FD") {
+				t.Errorf("%s: Self scope shows %q", p, self)
+			}
 		}
 		if got := strings.TrimSpace(page(e, p, c, sc).Find(`[data-testid="scope-current"]`).Text()); !strings.Contains(got, "Self") {
 			t.Errorf("%s: switcher shows %q", p, got)

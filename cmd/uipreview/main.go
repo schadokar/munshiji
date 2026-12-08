@@ -47,6 +47,7 @@ func (a *app) handler() http.Handler {
 	mux.HandleFunc("/login", a.login)
 	mux.HandleFunc("GET /scope", a.guarded(a.setScope))
 	mux.HandleFunc("POST /logout", a.guarded(a.logout))
+	mux.HandleFunc("GET /transactions", a.guarded(a.transactions))
 	mux.HandleFunc("/", a.guarded(a.page))
 	return mux
 }
