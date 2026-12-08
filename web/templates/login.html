@@ -1,5 +1,5 @@
 {{define "title"}}Sign in{{end}}
-{{define "content"}}
+{{define "body"}}<main class="page">
 <div class="screen"><div class="authbox">
   {{template "brand" "Your household ledger"}}
   <form method="post" action="/login">
@@ -10,4 +10,4 @@
     <button type="submit" class="wide">Sign in</button>
   </form>
 </div></div>
-{{end}}
+</main>{{end}}

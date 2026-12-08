@@ -1,0 +1,10 @@
+{{define "title"}}New check-in{{end}}
+{{define "content"}}
+{{if .For}}<p class="muted">Check-in form for <b data-testid="checkin-for">{{.For}}</b> comes in U-4.</p>
+{{else}}
+<section class="card" data-testid="pick-profile">
+  <h2>Whose check-in?</h2>
+  <p>{{range .Profiles}}<a href="/checkins/new?profile={{.Slug}}">{{.Name}}</a> {{end}}</p>
+</section>
+{{end}}
+{{end}}
