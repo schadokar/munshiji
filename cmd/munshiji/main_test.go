@@ -24,7 +24,7 @@ func TestServe_T0_01_Healthz(t *testing.T) {
 
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
-	go func() { done <- run(ctx, []string{"serve"}, os.Stdout) }()
+	go func() { done <- run(ctx, []string{"serve"}, os.Stdin, os.Stdout) }()
 
 	var resp *http.Response
 	for i := 0; i < 50; i++ {
