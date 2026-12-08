@@ -22,6 +22,16 @@ type Figures struct {
 	Tracked         models.Money // expense transactions
 	Untracked       models.Money // spending - loan interest - tracked (D-058)
 	Warning         bool         // spending or untracked is negative: "unrecorded withdrawal or income?"
+	// Loans has an entry for each loan that also had a balance on the previous check-in.
+	// A loan without one is at its own baseline (D-043).
+	Loans map[models.ID]LoanFigures
+}
+
+// LoanFigures are one loan's month, in the loan's own currency.
+type LoanFigures struct {
+	EMIPaid   int64
+	Interest  int64
+	Principal int64 // EMI paid - interest
 }
 
 // sum accumulates Money and remembers the first error (currency mismatch or overflow).
@@ -117,6 +127,7 @@ func Compute(base models.Currency, accounts map[models.ID]models.Account, prev *
 	// Loan interest = EMI paid - drop in outstanding. A loan with no earlier balance is its own
 	// baseline (D-043): interest 0 for that period.
 	interest := newSum(base)
+	f.Loans = map[models.ID]LoanFigures{}
 	before := map[models.ID]int64{}
 	for _, b := range prev.Balances {
 		before[b.AccountID] = b.Amount
@@ -139,6 +150,7 @@ func Compute(base models.Currency, accounts map[models.ID]models.Account, prev *
 			return f, err
 		}
 		interest.add(v)
+		f.Loans[b.AccountID] = LoanFigures{EMIPaid: emi[b.AccountID], Interest: i.m.Minor, Principal: emi[b.AccountID] - i.m.Minor}
 	}
 
 	tracked, withdrawn := newSum(base), newSum(base)

@@ -57,6 +57,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.getCheckinStmt, err = db.PrepareContext(ctx, getCheckin); err != nil {
 		return nil, fmt.Errorf("error preparing query GetCheckin: %w", err)
 	}
+	if q.getLoanDetailsStmt, err = db.PrepareContext(ctx, getLoanDetails); err != nil {
+		return nil, fmt.Errorf("error preparing query GetLoanDetails: %w", err)
+	}
 	if q.getLoginByIDStmt, err = db.PrepareContext(ctx, getLoginByID); err != nil {
 		return nil, fmt.Errorf("error preparing query GetLoginByID: %w", err)
 	}
@@ -141,6 +144,12 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.listKindsInUseStmt, err = db.PrepareContext(ctx, listKindsInUse); err != nil {
 		return nil, fmt.Errorf("error preparing query ListKindsInUse: %w", err)
 	}
+	if q.listLoanIDsByProfilesStmt, err = db.PrepareContext(ctx, listLoanIDsByProfiles); err != nil {
+		return nil, fmt.Errorf("error preparing query ListLoanIDsByProfiles: %w", err)
+	}
+	if q.listLoanRatesStmt, err = db.PrepareContext(ctx, listLoanRates); err != nil {
+		return nil, fmt.Errorf("error preparing query ListLoanRates: %w", err)
+	}
 	if q.listProfilesStmt, err = db.PrepareContext(ctx, listProfiles); err != nil {
 		return nil, fmt.Errorf("error preparing query ListProfiles: %w", err)
 	}
@@ -182,6 +191,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.updateAccountStmt, err = db.PrepareContext(ctx, updateAccount); err != nil {
 		return nil, fmt.Errorf("error preparing query UpdateAccount: %w", err)
+	}
+	if q.updateLoanDetailsStmt, err = db.PrepareContext(ctx, updateLoanDetails); err != nil {
+		return nil, fmt.Errorf("error preparing query UpdateLoanDetails: %w", err)
 	}
 	if q.updatePasswordHashStmt, err = db.PrepareContext(ctx, updatePasswordHash); err != nil {
 		return nil, fmt.Errorf("error preparing query UpdatePasswordHash: %w", err)
@@ -247,6 +259,11 @@ func (q *Queries) Close() error {
 	if q.getCheckinStmt != nil {
 		if cerr := q.getCheckinStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing getCheckinStmt: %w", cerr)
+		}
+	}
+	if q.getLoanDetailsStmt != nil {
+		if cerr := q.getLoanDetailsStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing getLoanDetailsStmt: %w", cerr)
 		}
 	}
 	if q.getLoginByIDStmt != nil {
@@ -389,6 +406,16 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing listKindsInUseStmt: %w", cerr)
 		}
 	}
+	if q.listLoanIDsByProfilesStmt != nil {
+		if cerr := q.listLoanIDsByProfilesStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listLoanIDsByProfilesStmt: %w", cerr)
+		}
+	}
+	if q.listLoanRatesStmt != nil {
+		if cerr := q.listLoanRatesStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listLoanRatesStmt: %w", cerr)
+		}
+	}
 	if q.listProfilesStmt != nil {
 		if cerr := q.listProfilesStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing listProfilesStmt: %w", cerr)
@@ -459,6 +486,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing updateAccountStmt: %w", cerr)
 		}
 	}
+	if q.updateLoanDetailsStmt != nil {
+		if cerr := q.updateLoanDetailsStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing updateLoanDetailsStmt: %w", cerr)
+		}
+	}
 	if q.updatePasswordHashStmt != nil {
 		if cerr := q.updatePasswordHashStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing updatePasswordHashStmt: %w", cerr)
@@ -519,6 +551,7 @@ type Queries struct {
 	getCatalogueItemStmt         *sql.Stmt
 	getCatalogueVersionStmt      *sql.Stmt
 	getCheckinStmt               *sql.Stmt
+	getLoanDetailsStmt           *sql.Stmt
 	getLoginByIDStmt             *sql.Stmt
 	getLoginByUsernameStmt       *sql.Stmt
 	getProfileStmt               *sql.Stmt
@@ -547,6 +580,8 @@ type Queries struct {
 	listFxRatesStmt              *sql.Stmt
 	listIncomeStmt               *sql.Stmt
 	listKindsInUseStmt           *sql.Stmt
+	listLoanIDsByProfilesStmt    *sql.Stmt
+	listLoanRatesStmt            *sql.Stmt
 	listProfilesStmt             *sql.Stmt
 	listTagsStmt                 *sql.Stmt
 	listTransactionsStmt         *sql.Stmt
@@ -561,6 +596,7 @@ type Queries struct {
 	setTagArchivedAtStmt         *sql.Stmt
 	touchSessionStmt             *sql.Stmt
 	updateAccountStmt            *sql.Stmt
+	updateLoanDetailsStmt        *sql.Stmt
 	updatePasswordHashStmt       *sql.Stmt
 	upsertCatalogueItemStmt      *sql.Stmt
 }
@@ -580,6 +616,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		getCatalogueItemStmt:         q.getCatalogueItemStmt,
 		getCatalogueVersionStmt:      q.getCatalogueVersionStmt,
 		getCheckinStmt:               q.getCheckinStmt,
+		getLoanDetailsStmt:           q.getLoanDetailsStmt,
 		getLoginByIDStmt:             q.getLoginByIDStmt,
 		getLoginByUsernameStmt:       q.getLoginByUsernameStmt,
 		getProfileStmt:               q.getProfileStmt,
@@ -608,6 +645,8 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		listFxRatesStmt:              q.listFxRatesStmt,
 		listIncomeStmt:               q.listIncomeStmt,
 		listKindsInUseStmt:           q.listKindsInUseStmt,
+		listLoanIDsByProfilesStmt:    q.listLoanIDsByProfilesStmt,
+		listLoanRatesStmt:            q.listLoanRatesStmt,
 		listProfilesStmt:             q.listProfilesStmt,
 		listTagsStmt:                 q.listTagsStmt,
 		listTransactionsStmt:         q.listTransactionsStmt,
@@ -622,6 +661,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		setTagArchivedAtStmt:         q.setTagArchivedAtStmt,
 		touchSessionStmt:             q.touchSessionStmt,
 		updateAccountStmt:            q.updateAccountStmt,
+		updateLoanDetailsStmt:        q.updateLoanDetailsStmt,
 		updatePasswordHashStmt:       q.updatePasswordHashStmt,
 		upsertCatalogueItemStmt:      q.upsertCatalogueItemStmt,
 	}
