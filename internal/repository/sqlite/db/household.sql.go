@@ -14,7 +14,7 @@ SELECT count(*) FROM household
 `
 
 func (q *Queries) CountHouseholds(ctx context.Context) (int64, error) {
-	row := q.db.QueryRowContext(ctx, countHouseholds)
+	row := q.queryRow(ctx, q.countHouseholdsStmt, countHouseholds)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
