@@ -14,3 +14,6 @@ ON CONFLICT (id) DO UPDATE SET
 -- name: DeactivateStaleCatalogue :exec
 UPDATE catalogue_items SET active = 0, updated_at = ?
 WHERE market = ? AND version != ? AND active = 1;
+
+-- name: GetCatalogueItem :one
+SELECT id, market, type, code, isin, name, extra, active FROM catalogue_items WHERE id = ?;

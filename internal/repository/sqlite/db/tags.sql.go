@@ -10,6 +10,23 @@ import (
 	"database/sql"
 )
 
+const getTag = `-- name: GetTag :one
+SELECT id, name, archived_at, created_at, updated_at FROM tags WHERE id = ?
+`
+
+func (q *Queries) GetTag(ctx context.Context, id string) (Tag, error) {
+	row := q.queryRow(ctx, q.getTagStmt, getTag, id)
+	var i Tag
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.ArchivedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const insertTag = `-- name: InsertTag :exec
 INSERT INTO tags (id, name, created_at, updated_at) VALUES (?, ?, ?, ?)
 `

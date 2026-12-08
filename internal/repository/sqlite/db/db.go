@@ -24,6 +24,9 @@ func New(db DBTX) *Queries {
 func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	q := Queries{db: db}
 	var err error
+	if q.countActiveChildrenStmt, err = db.PrepareContext(ctx, countActiveChildren); err != nil {
+		return nil, fmt.Errorf("error preparing query CountActiveChildren: %w", err)
+	}
 	if q.countHouseholdsStmt, err = db.PrepareContext(ctx, countHouseholds); err != nil {
 		return nil, fmt.Errorf("error preparing query CountHouseholds: %w", err)
 	}
@@ -38,6 +41,12 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.deleteSessionsExceptStmt, err = db.PrepareContext(ctx, deleteSessionsExcept); err != nil {
 		return nil, fmt.Errorf("error preparing query DeleteSessionsExcept: %w", err)
+	}
+	if q.getAccountStmt, err = db.PrepareContext(ctx, getAccount); err != nil {
+		return nil, fmt.Errorf("error preparing query GetAccount: %w", err)
+	}
+	if q.getCatalogueItemStmt, err = db.PrepareContext(ctx, getCatalogueItem); err != nil {
+		return nil, fmt.Errorf("error preparing query GetCatalogueItem: %w", err)
 	}
 	if q.getCatalogueVersionStmt, err = db.PrepareContext(ctx, getCatalogueVersion); err != nil {
 		return nil, fmt.Errorf("error preparing query GetCatalogueVersion: %w", err)
@@ -54,11 +63,23 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.getSessionStmt, err = db.PrepareContext(ctx, getSession); err != nil {
 		return nil, fmt.Errorf("error preparing query GetSession: %w", err)
 	}
+	if q.getTagStmt, err = db.PrepareContext(ctx, getTag); err != nil {
+		return nil, fmt.Errorf("error preparing query GetTag: %w", err)
+	}
+	if q.insertAccountStmt, err = db.PrepareContext(ctx, insertAccount); err != nil {
+		return nil, fmt.Errorf("error preparing query InsertAccount: %w", err)
+	}
 	if q.insertCategoryStmt, err = db.PrepareContext(ctx, insertCategory); err != nil {
 		return nil, fmt.Errorf("error preparing query InsertCategory: %w", err)
 	}
 	if q.insertHouseholdStmt, err = db.PrepareContext(ctx, insertHousehold); err != nil {
 		return nil, fmt.Errorf("error preparing query InsertHousehold: %w", err)
+	}
+	if q.insertLoanDetailsStmt, err = db.PrepareContext(ctx, insertLoanDetails); err != nil {
+		return nil, fmt.Errorf("error preparing query InsertLoanDetails: %w", err)
+	}
+	if q.insertLoanRateStmt, err = db.PrepareContext(ctx, insertLoanRate); err != nil {
+		return nil, fmt.Errorf("error preparing query InsertLoanRate: %w", err)
 	}
 	if q.insertLoginStmt, err = db.PrepareContext(ctx, insertLogin); err != nil {
 		return nil, fmt.Errorf("error preparing query InsertLogin: %w", err)
@@ -72,6 +93,12 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.insertTagStmt, err = db.PrepareContext(ctx, insertTag); err != nil {
 		return nil, fmt.Errorf("error preparing query InsertTag: %w", err)
 	}
+	if q.listAccountsStmt, err = db.PrepareContext(ctx, listAccounts); err != nil {
+		return nil, fmt.Errorf("error preparing query ListAccounts: %w", err)
+	}
+	if q.listCategoriesStmt, err = db.PrepareContext(ctx, listCategories); err != nil {
+		return nil, fmt.Errorf("error preparing query ListCategories: %w", err)
+	}
 	if q.listKindsInUseStmt, err = db.PrepareContext(ctx, listKindsInUse); err != nil {
 		return nil, fmt.Errorf("error preparing query ListKindsInUse: %w", err)
 	}
@@ -81,14 +108,23 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.listTagsStmt, err = db.PrepareContext(ctx, listTags); err != nil {
 		return nil, fmt.Errorf("error preparing query ListTags: %w", err)
 	}
+	if q.renameCategoryStmt, err = db.PrepareContext(ctx, renameCategory); err != nil {
+		return nil, fmt.Errorf("error preparing query RenameCategory: %w", err)
+	}
 	if q.renameProfileStmt, err = db.PrepareContext(ctx, renameProfile); err != nil {
 		return nil, fmt.Errorf("error preparing query RenameProfile: %w", err)
 	}
 	if q.renameTagStmt, err = db.PrepareContext(ctx, renameTag); err != nil {
 		return nil, fmt.Errorf("error preparing query RenameTag: %w", err)
 	}
+	if q.setAccountArchivedAtStmt, err = db.PrepareContext(ctx, setAccountArchivedAt); err != nil {
+		return nil, fmt.Errorf("error preparing query SetAccountArchivedAt: %w", err)
+	}
 	if q.setCatalogueVersionStmt, err = db.PrepareContext(ctx, setCatalogueVersion); err != nil {
 		return nil, fmt.Errorf("error preparing query SetCatalogueVersion: %w", err)
+	}
+	if q.setCategoryArchivedAtStmt, err = db.PrepareContext(ctx, setCategoryArchivedAt); err != nil {
+		return nil, fmt.Errorf("error preparing query SetCategoryArchivedAt: %w", err)
 	}
 	if q.setProfileArchivedAtStmt, err = db.PrepareContext(ctx, setProfileArchivedAt); err != nil {
 		return nil, fmt.Errorf("error preparing query SetProfileArchivedAt: %w", err)
@@ -98,6 +134,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.touchSessionStmt, err = db.PrepareContext(ctx, touchSession); err != nil {
 		return nil, fmt.Errorf("error preparing query TouchSession: %w", err)
+	}
+	if q.updateAccountStmt, err = db.PrepareContext(ctx, updateAccount); err != nil {
+		return nil, fmt.Errorf("error preparing query UpdateAccount: %w", err)
 	}
 	if q.updatePasswordHashStmt, err = db.PrepareContext(ctx, updatePasswordHash); err != nil {
 		return nil, fmt.Errorf("error preparing query UpdatePasswordHash: %w", err)
@@ -110,6 +149,11 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 
 func (q *Queries) Close() error {
 	var err error
+	if q.countActiveChildrenStmt != nil {
+		if cerr := q.countActiveChildrenStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing countActiveChildrenStmt: %w", cerr)
+		}
+	}
 	if q.countHouseholdsStmt != nil {
 		if cerr := q.countHouseholdsStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing countHouseholdsStmt: %w", cerr)
@@ -133,6 +177,16 @@ func (q *Queries) Close() error {
 	if q.deleteSessionsExceptStmt != nil {
 		if cerr := q.deleteSessionsExceptStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing deleteSessionsExceptStmt: %w", cerr)
+		}
+	}
+	if q.getAccountStmt != nil {
+		if cerr := q.getAccountStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing getAccountStmt: %w", cerr)
+		}
+	}
+	if q.getCatalogueItemStmt != nil {
+		if cerr := q.getCatalogueItemStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing getCatalogueItemStmt: %w", cerr)
 		}
 	}
 	if q.getCatalogueVersionStmt != nil {
@@ -160,6 +214,16 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing getSessionStmt: %w", cerr)
 		}
 	}
+	if q.getTagStmt != nil {
+		if cerr := q.getTagStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing getTagStmt: %w", cerr)
+		}
+	}
+	if q.insertAccountStmt != nil {
+		if cerr := q.insertAccountStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing insertAccountStmt: %w", cerr)
+		}
+	}
 	if q.insertCategoryStmt != nil {
 		if cerr := q.insertCategoryStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing insertCategoryStmt: %w", cerr)
@@ -168,6 +232,16 @@ func (q *Queries) Close() error {
 	if q.insertHouseholdStmt != nil {
 		if cerr := q.insertHouseholdStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing insertHouseholdStmt: %w", cerr)
+		}
+	}
+	if q.insertLoanDetailsStmt != nil {
+		if cerr := q.insertLoanDetailsStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing insertLoanDetailsStmt: %w", cerr)
+		}
+	}
+	if q.insertLoanRateStmt != nil {
+		if cerr := q.insertLoanRateStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing insertLoanRateStmt: %w", cerr)
 		}
 	}
 	if q.insertLoginStmt != nil {
@@ -190,6 +264,16 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing insertTagStmt: %w", cerr)
 		}
 	}
+	if q.listAccountsStmt != nil {
+		if cerr := q.listAccountsStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listAccountsStmt: %w", cerr)
+		}
+	}
+	if q.listCategoriesStmt != nil {
+		if cerr := q.listCategoriesStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listCategoriesStmt: %w", cerr)
+		}
+	}
 	if q.listKindsInUseStmt != nil {
 		if cerr := q.listKindsInUseStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing listKindsInUseStmt: %w", cerr)
@@ -205,6 +289,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing listTagsStmt: %w", cerr)
 		}
 	}
+	if q.renameCategoryStmt != nil {
+		if cerr := q.renameCategoryStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing renameCategoryStmt: %w", cerr)
+		}
+	}
 	if q.renameProfileStmt != nil {
 		if cerr := q.renameProfileStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing renameProfileStmt: %w", cerr)
@@ -215,9 +304,19 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing renameTagStmt: %w", cerr)
 		}
 	}
+	if q.setAccountArchivedAtStmt != nil {
+		if cerr := q.setAccountArchivedAtStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing setAccountArchivedAtStmt: %w", cerr)
+		}
+	}
 	if q.setCatalogueVersionStmt != nil {
 		if cerr := q.setCatalogueVersionStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing setCatalogueVersionStmt: %w", cerr)
+		}
+	}
+	if q.setCategoryArchivedAtStmt != nil {
+		if cerr := q.setCategoryArchivedAtStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing setCategoryArchivedAtStmt: %w", cerr)
 		}
 	}
 	if q.setProfileArchivedAtStmt != nil {
@@ -233,6 +332,11 @@ func (q *Queries) Close() error {
 	if q.touchSessionStmt != nil {
 		if cerr := q.touchSessionStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing touchSessionStmt: %w", cerr)
+		}
+	}
+	if q.updateAccountStmt != nil {
+		if cerr := q.updateAccountStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing updateAccountStmt: %w", cerr)
 		}
 	}
 	if q.updatePasswordHashStmt != nil {
@@ -284,31 +388,44 @@ func (q *Queries) queryRow(ctx context.Context, stmt *sql.Stmt, query string, ar
 type Queries struct {
 	db                           DBTX
 	tx                           *sql.Tx
+	countActiveChildrenStmt      *sql.Stmt
 	countHouseholdsStmt          *sql.Stmt
 	deactivateStaleCatalogueStmt *sql.Stmt
 	deleteLoginStmt              *sql.Stmt
 	deleteSessionStmt            *sql.Stmt
 	deleteSessionsExceptStmt     *sql.Stmt
+	getAccountStmt               *sql.Stmt
+	getCatalogueItemStmt         *sql.Stmt
 	getCatalogueVersionStmt      *sql.Stmt
 	getLoginByIDStmt             *sql.Stmt
 	getLoginByUsernameStmt       *sql.Stmt
 	getProfileStmt               *sql.Stmt
 	getSessionStmt               *sql.Stmt
+	getTagStmt                   *sql.Stmt
+	insertAccountStmt            *sql.Stmt
 	insertCategoryStmt           *sql.Stmt
 	insertHouseholdStmt          *sql.Stmt
+	insertLoanDetailsStmt        *sql.Stmt
+	insertLoanRateStmt           *sql.Stmt
 	insertLoginStmt              *sql.Stmt
 	insertProfileStmt            *sql.Stmt
 	insertSessionStmt            *sql.Stmt
 	insertTagStmt                *sql.Stmt
+	listAccountsStmt             *sql.Stmt
+	listCategoriesStmt           *sql.Stmt
 	listKindsInUseStmt           *sql.Stmt
 	listProfilesStmt             *sql.Stmt
 	listTagsStmt                 *sql.Stmt
+	renameCategoryStmt           *sql.Stmt
 	renameProfileStmt            *sql.Stmt
 	renameTagStmt                *sql.Stmt
+	setAccountArchivedAtStmt     *sql.Stmt
 	setCatalogueVersionStmt      *sql.Stmt
+	setCategoryArchivedAtStmt    *sql.Stmt
 	setProfileArchivedAtStmt     *sql.Stmt
 	setTagArchivedAtStmt         *sql.Stmt
 	touchSessionStmt             *sql.Stmt
+	updateAccountStmt            *sql.Stmt
 	updatePasswordHashStmt       *sql.Stmt
 	upsertCatalogueItemStmt      *sql.Stmt
 }
@@ -317,31 +434,44 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 	return &Queries{
 		db:                           tx,
 		tx:                           tx,
+		countActiveChildrenStmt:      q.countActiveChildrenStmt,
 		countHouseholdsStmt:          q.countHouseholdsStmt,
 		deactivateStaleCatalogueStmt: q.deactivateStaleCatalogueStmt,
 		deleteLoginStmt:              q.deleteLoginStmt,
 		deleteSessionStmt:            q.deleteSessionStmt,
 		deleteSessionsExceptStmt:     q.deleteSessionsExceptStmt,
+		getAccountStmt:               q.getAccountStmt,
+		getCatalogueItemStmt:         q.getCatalogueItemStmt,
 		getCatalogueVersionStmt:      q.getCatalogueVersionStmt,
 		getLoginByIDStmt:             q.getLoginByIDStmt,
 		getLoginByUsernameStmt:       q.getLoginByUsernameStmt,
 		getProfileStmt:               q.getProfileStmt,
 		getSessionStmt:               q.getSessionStmt,
+		getTagStmt:                   q.getTagStmt,
+		insertAccountStmt:            q.insertAccountStmt,
 		insertCategoryStmt:           q.insertCategoryStmt,
 		insertHouseholdStmt:          q.insertHouseholdStmt,
+		insertLoanDetailsStmt:        q.insertLoanDetailsStmt,
+		insertLoanRateStmt:           q.insertLoanRateStmt,
 		insertLoginStmt:              q.insertLoginStmt,
 		insertProfileStmt:            q.insertProfileStmt,
 		insertSessionStmt:            q.insertSessionStmt,
 		insertTagStmt:                q.insertTagStmt,
+		listAccountsStmt:             q.listAccountsStmt,
+		listCategoriesStmt:           q.listCategoriesStmt,
 		listKindsInUseStmt:           q.listKindsInUseStmt,
 		listProfilesStmt:             q.listProfilesStmt,
 		listTagsStmt:                 q.listTagsStmt,
+		renameCategoryStmt:           q.renameCategoryStmt,
 		renameProfileStmt:            q.renameProfileStmt,
 		renameTagStmt:                q.renameTagStmt,
+		setAccountArchivedAtStmt:     q.setAccountArchivedAtStmt,
 		setCatalogueVersionStmt:      q.setCatalogueVersionStmt,
+		setCategoryArchivedAtStmt:    q.setCategoryArchivedAtStmt,
 		setProfileArchivedAtStmt:     q.setProfileArchivedAtStmt,
 		setTagArchivedAtStmt:         q.setTagArchivedAtStmt,
 		touchSessionStmt:             q.touchSessionStmt,
+		updateAccountStmt:            q.updateAccountStmt,
 		updatePasswordHashStmt:       q.updatePasswordHashStmt,
 		upsertCatalogueItemStmt:      q.upsertCatalogueItemStmt,
 	}
