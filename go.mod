@@ -2,7 +2,10 @@ module github.com/schadokar/munshiji
 
 go 1.27
 
-require modernc.org/sqlite v1.64.0
+require (
+	github.com/oklog/ulid/v2 v2.1.2
+	modernc.org/sqlite v1.64.0
+)
 
 require (
 	cel.dev/expr v0.25.1 // indirect
