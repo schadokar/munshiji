@@ -48,6 +48,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.getLoginByUsernameStmt, err = db.PrepareContext(ctx, getLoginByUsername); err != nil {
 		return nil, fmt.Errorf("error preparing query GetLoginByUsername: %w", err)
 	}
+	if q.getProfileStmt, err = db.PrepareContext(ctx, getProfile); err != nil {
+		return nil, fmt.Errorf("error preparing query GetProfile: %w", err)
+	}
 	if q.getSessionStmt, err = db.PrepareContext(ctx, getSession); err != nil {
 		return nil, fmt.Errorf("error preparing query GetSession: %w", err)
 	}
@@ -60,14 +63,38 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.insertLoginStmt, err = db.PrepareContext(ctx, insertLogin); err != nil {
 		return nil, fmt.Errorf("error preparing query InsertLogin: %w", err)
 	}
+	if q.insertProfileStmt, err = db.PrepareContext(ctx, insertProfile); err != nil {
+		return nil, fmt.Errorf("error preparing query InsertProfile: %w", err)
+	}
 	if q.insertSessionStmt, err = db.PrepareContext(ctx, insertSession); err != nil {
 		return nil, fmt.Errorf("error preparing query InsertSession: %w", err)
+	}
+	if q.insertTagStmt, err = db.PrepareContext(ctx, insertTag); err != nil {
+		return nil, fmt.Errorf("error preparing query InsertTag: %w", err)
 	}
 	if q.listKindsInUseStmt, err = db.PrepareContext(ctx, listKindsInUse); err != nil {
 		return nil, fmt.Errorf("error preparing query ListKindsInUse: %w", err)
 	}
+	if q.listProfilesStmt, err = db.PrepareContext(ctx, listProfiles); err != nil {
+		return nil, fmt.Errorf("error preparing query ListProfiles: %w", err)
+	}
+	if q.listTagsStmt, err = db.PrepareContext(ctx, listTags); err != nil {
+		return nil, fmt.Errorf("error preparing query ListTags: %w", err)
+	}
+	if q.renameProfileStmt, err = db.PrepareContext(ctx, renameProfile); err != nil {
+		return nil, fmt.Errorf("error preparing query RenameProfile: %w", err)
+	}
+	if q.renameTagStmt, err = db.PrepareContext(ctx, renameTag); err != nil {
+		return nil, fmt.Errorf("error preparing query RenameTag: %w", err)
+	}
 	if q.setCatalogueVersionStmt, err = db.PrepareContext(ctx, setCatalogueVersion); err != nil {
 		return nil, fmt.Errorf("error preparing query SetCatalogueVersion: %w", err)
+	}
+	if q.setProfileArchivedAtStmt, err = db.PrepareContext(ctx, setProfileArchivedAt); err != nil {
+		return nil, fmt.Errorf("error preparing query SetProfileArchivedAt: %w", err)
+	}
+	if q.setTagArchivedAtStmt, err = db.PrepareContext(ctx, setTagArchivedAt); err != nil {
+		return nil, fmt.Errorf("error preparing query SetTagArchivedAt: %w", err)
 	}
 	if q.touchSessionStmt, err = db.PrepareContext(ctx, touchSession); err != nil {
 		return nil, fmt.Errorf("error preparing query TouchSession: %w", err)
@@ -123,6 +150,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing getLoginByUsernameStmt: %w", cerr)
 		}
 	}
+	if q.getProfileStmt != nil {
+		if cerr := q.getProfileStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing getProfileStmt: %w", cerr)
+		}
+	}
 	if q.getSessionStmt != nil {
 		if cerr := q.getSessionStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing getSessionStmt: %w", cerr)
@@ -143,9 +175,19 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing insertLoginStmt: %w", cerr)
 		}
 	}
+	if q.insertProfileStmt != nil {
+		if cerr := q.insertProfileStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing insertProfileStmt: %w", cerr)
+		}
+	}
 	if q.insertSessionStmt != nil {
 		if cerr := q.insertSessionStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing insertSessionStmt: %w", cerr)
+		}
+	}
+	if q.insertTagStmt != nil {
+		if cerr := q.insertTagStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing insertTagStmt: %w", cerr)
 		}
 	}
 	if q.listKindsInUseStmt != nil {
@@ -153,9 +195,39 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing listKindsInUseStmt: %w", cerr)
 		}
 	}
+	if q.listProfilesStmt != nil {
+		if cerr := q.listProfilesStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listProfilesStmt: %w", cerr)
+		}
+	}
+	if q.listTagsStmt != nil {
+		if cerr := q.listTagsStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listTagsStmt: %w", cerr)
+		}
+	}
+	if q.renameProfileStmt != nil {
+		if cerr := q.renameProfileStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing renameProfileStmt: %w", cerr)
+		}
+	}
+	if q.renameTagStmt != nil {
+		if cerr := q.renameTagStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing renameTagStmt: %w", cerr)
+		}
+	}
 	if q.setCatalogueVersionStmt != nil {
 		if cerr := q.setCatalogueVersionStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing setCatalogueVersionStmt: %w", cerr)
+		}
+	}
+	if q.setProfileArchivedAtStmt != nil {
+		if cerr := q.setProfileArchivedAtStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing setProfileArchivedAtStmt: %w", cerr)
+		}
+	}
+	if q.setTagArchivedAtStmt != nil {
+		if cerr := q.setTagArchivedAtStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing setTagArchivedAtStmt: %w", cerr)
 		}
 	}
 	if q.touchSessionStmt != nil {
@@ -220,13 +292,22 @@ type Queries struct {
 	getCatalogueVersionStmt      *sql.Stmt
 	getLoginByIDStmt             *sql.Stmt
 	getLoginByUsernameStmt       *sql.Stmt
+	getProfileStmt               *sql.Stmt
 	getSessionStmt               *sql.Stmt
 	insertCategoryStmt           *sql.Stmt
 	insertHouseholdStmt          *sql.Stmt
 	insertLoginStmt              *sql.Stmt
+	insertProfileStmt            *sql.Stmt
 	insertSessionStmt            *sql.Stmt
+	insertTagStmt                *sql.Stmt
 	listKindsInUseStmt           *sql.Stmt
+	listProfilesStmt             *sql.Stmt
+	listTagsStmt                 *sql.Stmt
+	renameProfileStmt            *sql.Stmt
+	renameTagStmt                *sql.Stmt
 	setCatalogueVersionStmt      *sql.Stmt
+	setProfileArchivedAtStmt     *sql.Stmt
+	setTagArchivedAtStmt         *sql.Stmt
 	touchSessionStmt             *sql.Stmt
 	updatePasswordHashStmt       *sql.Stmt
 	upsertCatalogueItemStmt      *sql.Stmt
@@ -244,13 +325,22 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		getCatalogueVersionStmt:      q.getCatalogueVersionStmt,
 		getLoginByIDStmt:             q.getLoginByIDStmt,
 		getLoginByUsernameStmt:       q.getLoginByUsernameStmt,
+		getProfileStmt:               q.getProfileStmt,
 		getSessionStmt:               q.getSessionStmt,
 		insertCategoryStmt:           q.insertCategoryStmt,
 		insertHouseholdStmt:          q.insertHouseholdStmt,
 		insertLoginStmt:              q.insertLoginStmt,
+		insertProfileStmt:            q.insertProfileStmt,
 		insertSessionStmt:            q.insertSessionStmt,
+		insertTagStmt:                q.insertTagStmt,
 		listKindsInUseStmt:           q.listKindsInUseStmt,
+		listProfilesStmt:             q.listProfilesStmt,
+		listTagsStmt:                 q.listTagsStmt,
+		renameProfileStmt:            q.renameProfileStmt,
+		renameTagStmt:                q.renameTagStmt,
 		setCatalogueVersionStmt:      q.setCatalogueVersionStmt,
+		setProfileArchivedAtStmt:     q.setProfileArchivedAtStmt,
+		setTagArchivedAtStmt:         q.setTagArchivedAtStmt,
 		touchSessionStmt:             q.touchSessionStmt,
 		updatePasswordHashStmt:       q.updatePasswordHashStmt,
 		upsertCatalogueItemStmt:      q.upsertCatalogueItemStmt,
