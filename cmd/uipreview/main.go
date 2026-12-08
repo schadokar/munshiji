@@ -37,6 +37,7 @@ type app struct {
 	setupDone bool
 	failed    map[string][]time.Time
 	sessions  map[string]time.Time // username -> last seen
+	loans     []fixtures.Loan      // the Loans page's data; rate changes are kept in memory
 	accts     []fixtures.Acct      // the Accounts page's data; the preview adds, edits and archives in memory
 	kindList  []models.Kind        // the India pack's kinds (D-008)
 	kinds     map[string]models.Kind
@@ -53,7 +54,7 @@ func newApp(setupDone bool, now func() time.Time) *app {
 		log.Fatal(err)
 	}
 	a := &app{now: now, setupDone: setupDone, failed: map[string][]time.Time{}, sessions: map[string]time.Time{},
-		accts: fixtures.SeedAccounts(), kindList: pack.Kinds, kinds: map[string]models.Kind{}, catalogue: snap.Items}
+		accts: fixtures.SeedAccounts(), loans: fixtures.SeedLoans(), kindList: pack.Kinds, kinds: map[string]models.Kind{}, catalogue: snap.Items}
 	for _, k := range pack.Kinds {
 		a.kinds[k.ID] = k
 	}
@@ -69,6 +70,9 @@ func (a *app) handler() http.Handler {
 	mux.HandleFunc("POST /logout", a.guarded(a.logout))
 	mux.HandleFunc("GET /{$}", a.guarded(a.dashboard))
 	mux.HandleFunc("GET /transactions", a.guarded(a.transactions))
+	mux.HandleFunc("GET /loans", a.guarded(a.loansPage))
+	mux.HandleFunc("GET /loans/{id}/rate", a.guarded(a.rateGet))
+	mux.HandleFunc("POST /loans/{id}/rate", a.guarded(a.rateSave))
 	mux.HandleFunc("GET /accounts", a.guarded(a.accountsPage))
 	mux.HandleFunc("GET /accounts/drawer", a.guarded(a.drawerGet))
 	mux.HandleFunc("GET /accounts/emi", a.guarded(a.emiGet))
@@ -156,7 +160,7 @@ var nav = []navItem{
 // placeholders: the task that builds each page.
 var tasks = map[string]string{
 	"/checkins": "U-4", "/transactions": "U-6",
-	"/loans": "U-7", "/goals": "U-8", "/reports": "U-9", "/settings": "U-10",
+	"/goals": "U-8", "/reports": "U-9", "/settings": "U-10",
 }
 
 type scopeOpt struct{ Slug, Name string }

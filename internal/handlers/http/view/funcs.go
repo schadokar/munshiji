@@ -13,7 +13,7 @@ import (
 )
 
 // Funcs are the template funcs available to every page.
-var Funcs = template.FuncMap{"inr": inr, "inrShort": inrShort, "pct": pct, "date": date, "abs": abs, "lower": strings.ToLower,
+var Funcs = template.FuncMap{"inr": inr, "inrShort": inrShort, "pct": pct, "date": date, "abs": abs, "sub100": func(n int) int { return 100 - n }, "lower": strings.ToLower,
 	"add": func(a, b int64) int64 { return a + b }, "hx": hx, "dict": dict}
 
 // inr formats paise as ₹12,34,567 (models.FormatINR) with a typographic minus.
