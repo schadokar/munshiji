@@ -237,3 +237,47 @@ func TestTimeline_Accounts(t *testing.T) {
 		t.Fatalf("unknown account: %v", err)
 	}
 }
+
+func TestNetWorthSeries(t *testing.T) {
+	r := newReportEnv(t)
+	ctx := context.Background()
+	r.create(t, r.jan())
+	r.create(t, r.feb())
+	pts, err := r.svc.NetWorthSeries(ctx, r.household(t), "2027-02", 3)
+	if err != nil || len(pts) != 3 {
+		t.Fatalf("points = %+v, %v", pts, err)
+	}
+	if pts[0].Month != "2026-12" || pts[0].Assets != 0 || pts[0].Liabilities != 0 {
+		t.Errorf("before any check-in: %+v", pts[0])
+	}
+	if pts[1].Month != "2027-01" || pts[1].Assets != rupees(350000) || pts[1].Liabilities != rupees(3020000) {
+		t.Errorf("january: %+v", pts[1])
+	}
+	if pts[2].Assets != rupees(451000) || pts[2].Liabilities != rupees(3020000) {
+		t.Errorf("february: %+v", pts[2])
+	}
+	if _, err := r.svc.NetWorthSeries(ctx, r.household(t), "bad", 3); !errors.Is(err, models.ErrInvalid) {
+		t.Errorf("bad month: %v", err)
+	}
+}
+
+func TestAccountValues(t *testing.T) {
+	r := newReportEnv(t)
+	ctx := context.Background()
+	r.create(t, r.jan())
+	r.create(t, r.feb())
+	vals, err := r.svc.AccountValues(ctx, r.household(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := vals.ByAccount[r.acc["hdfc"]]
+	if !h.HasValue || h.Value != rupees(290000) || !h.HasPrev || h.Prev != rupees(200000) {
+		t.Errorf("hdfc = %+v", h)
+	}
+	if vals.ByAccount[r.acc["sbi"]].HasValue {
+		t.Error("an account without any check-in has a value")
+	}
+	if vals.AsOf[r.sir.ID] != "2027-02-28" {
+		t.Errorf("as of = %v", vals.AsOf)
+	}
+}

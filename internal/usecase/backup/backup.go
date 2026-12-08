@@ -58,6 +58,7 @@ type Database interface {
 	SchemaVersion(ctx context.Context) (int, error)
 	CatalogueVersion(ctx context.Context) (string, error)
 	BackupSettings(ctx context.Context) (Settings, error)
+	SetBackupSettings(ctx context.Context, dir string, keep int, now time.Time) error
 	// Inspect opens a database file read-only, runs the integrity check and returns its schema version.
 	Inspect(ctx context.Context, path string) (schemaVersion int, err error)
 	// ReplaceFrom replaces every row of the live database with the file's, in one transaction.
@@ -464,4 +465,55 @@ func (s *Service) swapOverlay(data []byte) error {
 		return err
 	}
 	return os.Rename(tmp, s.overlayPath())
+}
+
+// Item is a backup file in the backup folder.
+type Item struct {
+	Name string
+	At   time.Time // from the UTC timestamp in the name
+}
+
+// Recent lists the backups in the folder, newest first.
+func (s *Service) Recent(ctx context.Context) ([]Item, error) {
+	set, err := s.db.BackupSettings(ctx)
+	if err != nil {
+		return nil, err
+	}
+	names, err := s.files.List(s.dir(set))
+	if err != nil {
+		return nil, err
+	}
+	out := make([]Item, 0, len(names))
+	for i := len(names) - 1; i >= 0; i-- {
+		t, _ := time.Parse(nameLayout, strings.TrimSuffix(strings.TrimPrefix(names[i], "munshiji-"), ".zip"))
+		out = append(out, Item{Name: names[i], At: t})
+	}
+	return out, nil
+}
+
+// Settings returns the backup folder (the default if none is set) and how many backups are kept.
+func (s *Service) Settings(ctx context.Context) (dir string, keep int, err error) {
+	set, err := s.db.BackupSettings(ctx)
+	if set.Keep <= 0 {
+		set.Keep = defaultKeep
+	}
+	return s.dir(set), set.Keep, err
+}
+
+// SaveSettings (owner only) sets the backup folder and the number kept, then prunes to the new number.
+func (s *Service) SaveSettings(ctx context.Context, actor models.ID, dir string, keep int) error {
+	if err := s.requireOwner(ctx, actor); err != nil {
+		return err
+	}
+	if dir = strings.TrimSpace(dir); dir == "" || keep < 1 || keep > 365 {
+		return invalid("choose a folder and keep between 1 and 365 backups")
+	}
+	if err := s.db.SetBackupSettings(ctx, dir, keep, s.clock.Now()); err != nil {
+		return err
+	}
+	set, err := s.db.BackupSettings(ctx)
+	if err != nil {
+		return err
+	}
+	return s.prune(set)
 }

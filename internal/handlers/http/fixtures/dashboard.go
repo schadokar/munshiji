@@ -11,41 +11,10 @@ import (
 // LatestMonth is the newest month with check-ins; the dashboard's › stops here.
 var LatestMonth = time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)
 
-// pm is one profile's check-in, in rupees. Added to cash is worked out, never stored,
-// so the D-057 identity holds by construction.
-type pm struct {
-	day, id                                  string
-	sources, tracked                         map[string]int64
-	untracked, interest, invested, principal int64
-}
-
 type lines = map[string]int64
 
-var sourceOrder = []string{"Salary", "Side income", "Interest & dividends"}
+var sourceOrder = []string{"Salary", "Side income", "Interest & dividends", "Withdrawals"}
 var trackedOrder = []string{"Rent", "Groceries", "Utilities", "Other tracked"}
-
-// month key -> profile slug -> check-in. Mom has no November check-in; Aug is the
-// "negative spending" case (an FD matured with no withdrawal recorded, D-035).
-var months = map[string]map[string]pm{
-	"2026-11": {
-		"self": {"30 Nov", "ci-self-nov", lines{"Salary": 210000, "Interest & dividends": 3200},
-			lines{"Rent": 35000, "Groceries": 14500, "Utilities": 3200, "Other tracked": 6800}, 27800, 17759, 52500, 24341},
-		"spouse": {"28 Nov", "ci-spouse-nov", lines{"Salary": 90000, "Side income": 21200, "Interest & dividends": 6800},
-			lines{"Groceries": 4000, "Utilities": 5800, "Other tracked": 16200}, 36100, 0, 35000, 0},
-	},
-	"2026-10": {
-		"self": {"31 Oct", "ci-self-oct", lines{"Salary": 210000},
-			lines{"Rent": 35000, "Groceries": 13900, "Other tracked": 11700}, 19870, 17930, 45000, 24200},
-		"spouse": {"30 Oct", "ci-spouse-oct", lines{"Salary": 90000, "Side income": 10000},
-			lines{"Groceries": 20000, "Utilities": 8000, "Other tracked": 30000}, 25700, 0, 22500, 0},
-		"mom": {"31 Oct", "ci-mom-oct", lines{"Salary": 20000, "Interest & dividends": 9000},
-			lines{"Groceries": 9000, "Other tracked": 3400}, 8600, 0, 5000, 0},
-	},
-	"2026-08": {
-		"self": {"31 Aug", "ci-self-aug", lines{"Salary": 150000},
-			lines{"Rent": 35000, "Groceries": 7000}, -92000, 0, 10000, 0},
-	},
-}
 
 type netWorth struct {
 	assets, liabilities int64     // rupees
@@ -82,11 +51,11 @@ func sum(m lines) (t int64) {
 	return
 }
 
-// totals is one scope-month rolled up from the profiles' check-ins.
+// totals is one scope-month rolled up from the profiles' check-ins (figures.go).
 type totals struct {
 	sources, tracked                         lines
 	untracked, interest, invested, principal int64
-	income, spent, toCash                    int64
+	income, withdrawals, spent, toCash       int64
 	notes                                    []string
 	missing                                  []Profile
 	negativeID, firstID                      string
@@ -94,37 +63,45 @@ type totals struct {
 
 func rollup(scope string, month time.Time) (t totals, any bool) {
 	t.sources, t.tracked = lines{}, lines{}
+	key := month.Format("2006-01")
 	for _, p := range ActiveProfiles() {
 		if scope != "household" && scope != p.Slug() {
 			continue
 		}
-		c, ok := months[month.Format("2006-01")][p.Slug()]
+		f, ok := figureOf(p.Slug(), key)
 		if !ok {
 			t.missing = append(t.missing, p)
 			continue
 		}
 		any = true
-		for k, v := range c.sources {
+		extra := lines{}
+		for k, v := range extras(p.Slug(), key) {
+			extra[k] += v
 			t.sources[k] += v
 		}
-		for k, v := range c.tracked {
-			t.tracked[k] += v
+		t.sources["Salary"] += f.inc - sum(extra)
+		t.sources["Withdrawals"] += f.wd
+		for _, r := range expenseRows(p.Slug(), key, f.tr) {
+			t.tracked[bucket(r.cat)] += r.rupees
 		}
-		t.untracked += c.untracked
-		t.interest += c.interest
-		t.invested += c.invested
-		t.principal += c.principal
-		t.notes = append(t.notes, p.Name+" "+c.day)
+		t.income += f.inc
+		t.withdrawals += f.wd
+		t.untracked += f.un
+		t.interest += f.li
+		t.invested += f.inv
+		t.principal += f.pr
+		date := checkinDate(p.Slug(), month)
+		t.notes = append(t.notes, p.Name+" "+date.Format("2 Jan"))
+		id := checkinID(p.Slug(), month)
 		if t.firstID == "" {
-			t.firstID = c.id
+			t.firstID = id
 		}
-		if sum(c.tracked)+c.untracked+c.interest < 0 && t.negativeID == "" {
-			t.negativeID = c.id
+		if f.spent() < 0 || f.un < 0 {
+			t.negativeID = id
 		}
 	}
-	t.income = sum(t.sources)
 	t.spent = sum(t.tracked) + t.untracked + t.interest
-	t.toCash = t.income - t.spent - t.invested - t.principal
+	t.toCash = t.income + t.withdrawals - t.spent - t.invested - t.principal // D-057
 	return
 }
 
@@ -166,7 +143,7 @@ func fillMonth(pg *view.DashboardPage, scope string, month time.Time, t totals) 
 		kpi("Invested", "invested", t.invested, prev.invested, true),
 	}
 	if t.income > 0 {
-		pg.SavingsRate = int(math.Round(float64(t.invested+t.principal+t.toCash) * 100 / float64(t.income)))
+		pg.SavingsRate = int(math.Round(float64(t.invested+t.principal+t.toCash-t.withdrawals) * 100 / float64(t.income)))
 	}
 
 	var src []view.Line

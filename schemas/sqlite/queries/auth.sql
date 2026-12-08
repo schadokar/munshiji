@@ -36,3 +36,14 @@ DELETE FROM sessions WHERE login_id = ? AND token_hash != ?;
 
 -- name: ListKindsInUse :many
 SELECT DISTINCT kind FROM accounts;
+
+-- name: DeleteAllSessions :exec
+DELETE FROM sessions;
+
+-- name: CountSessions :one
+SELECT count(*) FROM sessions WHERE login_id = ?;
+
+-- name: ListLoginsWithLastSeen :many
+SELECT l.id, l.username, l.is_owner, l.created_at, CAST(COALESCE(MAX(s.last_seen_at), '') AS TEXT) AS last_seen
+FROM logins l LEFT JOIN sessions s ON s.login_id = l.id
+GROUP BY l.id ORDER BY l.is_owner DESC, l.username;

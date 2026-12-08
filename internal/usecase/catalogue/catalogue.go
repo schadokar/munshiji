@@ -64,3 +64,6 @@ func (s *Service) Search(ctx context.Context, market, typ, q string, limit int) 
 }
 
 func wordsOf(q string) []string { return strings.Fields(strings.ToLower(q)) }
+
+// Version is the catalogue snapshot currently imported ("" before the first import).
+func (s *Service) Version(ctx context.Context) (string, error) { return s.store.Version(ctx) }

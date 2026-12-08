@@ -11,6 +11,10 @@ import (
 type Figures struct {
 	Baseline        bool
 	MoneyLent       models.Money // closing total of receivable accounts, base currency (set for baselines too)
+	Assets          models.Money // all asset balances at this check-in, base currency (set for baselines too)
+	Liabilities     models.Money // all amounts owed at this check-in, base currency (positive)
+	OpeningNetWorth models.Money // assets - liabilities at the previous check-in; zero for a baseline
+	PrevOn          string       // date of the previous check-in; "" for a baseline
 	Income          models.Money
 	CashOpening     models.Money // cash + receivable, base currency
 	CashClosing     models.Money
@@ -105,6 +109,16 @@ func Compute(base models.Currency, accounts map[models.ID]models.Account, prev *
 	if f.MoneyLent, err = balances(&cur, func(a models.Account) bool { return a.Class == "receivable" }); err != nil {
 		return f, err
 	}
+	netWorth := func(ck *models.Checkin) (assets, owed models.Money, err error) {
+		if assets, err = balances(ck, func(a models.Account) bool { return a.Nature != "liability" }); err != nil {
+			return
+		}
+		neg, err := balances(ck, func(a models.Account) bool { return a.Nature == "liability" })
+		return assets, models.Money{Minor: -neg.Minor, Currency: base}, err
+	}
+	if f.Assets, f.Liabilities, err = netWorth(&cur); err != nil {
+		return f, err
+	}
 	if prev == nil { // a baseline carries balances only, no flows
 		f.Baseline = true
 		return f, nil
@@ -112,6 +126,12 @@ func Compute(base models.Currency, accounts map[models.ID]models.Account, prev *
 	if f.CashOpening, err = balances(prev, isCash); err != nil {
 		return f, err
 	}
+	pa, pl, err := netWorth(prev)
+	if err != nil {
+		return f, err
+	}
+	f.OpeningNetWorth = models.Money{Minor: pa.Minor - pl.Minor, Currency: base}
+	f.PrevOn = prev.CheckedOn
 
 	income, invested, loanPaid := newSum(base), newSum(base), newSum(base)
 	for _, l := range cur.Income {

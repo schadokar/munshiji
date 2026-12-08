@@ -350,3 +350,90 @@ func (s *Service) AccountTimeline(ctx context.Context, scope models.Scope, accou
 	}
 	return rows, nil
 }
+
+// NetWorthPoint is the Scope's assets and liabilities (base currency) at the end of a month,
+// each profile counted at its latest check-in up to then.
+type NetWorthPoint struct {
+	Month       string // YYYY-MM
+	Assets      int64
+	Liabilities int64
+}
+
+// NetWorthSeries returns `months` points ending at endMonth (YYYY-MM), oldest first. A profile
+// with no check-in yet contributes nothing.
+func (s *Service) NetWorthSeries(ctx context.Context, scope models.Scope, endMonth string, months int) ([]NetWorthPoint, error) {
+	end, err := parseMonth(endMonth)
+	if err != nil {
+		return nil, err
+	}
+	if months < 1 || months > maxMonths {
+		return nil, invalid("months must be 1-%d", maxMonths)
+	}
+	views, err := s.checkins.List(ctx, scope, "", end.Format("2006-01")+"-31")
+	if err != nil {
+		return nil, err
+	}
+	out := make([]NetWorthPoint, months)
+	for i := range out {
+		m := end.AddDate(0, i-(months-1), 0).Format("2006-01")
+		latest := map[models.ID]checkin.Figures{}
+		for _, v := range views { // date order, so the last one wins
+			if v.CheckedOn[:7] <= m {
+				latest[v.ProfileID] = v.Figures
+			}
+		}
+		out[i].Month = m
+		for _, f := range latest {
+			out[i].Assets += f.Assets.Minor
+			out[i].Liabilities += f.Liabilities.Minor
+		}
+	}
+	return out, nil
+}
+
+// AccountValue is an account's balance at its owner's latest check-in and the one before, in base currency.
+type AccountValue struct {
+	Value, Prev       int64
+	HasValue, HasPrev bool
+}
+
+type AccountValues struct {
+	ByAccount map[models.ID]AccountValue
+	AsOf      map[models.ID]string // profile -> date of its latest check-in
+}
+
+// AccountValues reads every in-scope account's latest balances.
+func (s *Service) AccountValues(ctx context.Context, scope models.Scope) (AccountValues, error) {
+	views, err := s.checkins.List(ctx, scope, "", "")
+	if err != nil {
+		return AccountValues{}, err
+	}
+	base := s.packs.Pack().BaseCurrency
+	out := AccountValues{ByAccount: map[models.ID]AccountValue{}, AsOf: map[models.ID]string{}}
+	for _, v := range views {
+		out.AsOf[v.ProfileID] = v.CheckedOn
+		for _, b := range v.Balances {
+			a, err := s.accounts.GetAccount(ctx, b.AccountID)
+			if err != nil {
+				return out, err
+			}
+			m := models.Money{Minor: b.Amount, Currency: a.Currency}
+			if a.Currency != base {
+				var rate int64
+				for _, r := range v.FXRates {
+					if r.Currency == a.Currency {
+						rate = r.RateMicros
+					}
+				}
+				if m, err = m.Convert(base, rate); err != nil {
+					return out, err
+				}
+			}
+			cur := out.ByAccount[b.AccountID]
+			cur.Prev, cur.HasPrev = cur.Value, cur.HasValue
+			cur.Value, cur.HasValue = m.Minor, true
+			out.ByAccount[b.AccountID] = cur
+		}
+	}
+	return out, nil
+}

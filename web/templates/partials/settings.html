@@ -1,0 +1,12 @@
+{{define "setdrawer"}}
+<header class="dhead"><h2>{{.Title}}</h2><button type="button" class="x" data-close aria-label="Close">×</button></header>
+<form class="dbody" method="post" action="{{.Action}}" hx-post="{{.Action}}" hx-target="#drawer-body">
+  {{range .Hidden}}<input type="hidden" name="{{.K}}" value="{{.V}}">{{end}}
+  {{if .ShowUsername}}<label class="field"><span>Username</span><input name="username" value="{{.Username}}" autocomplete="off">{{template "err" dict "E" .Errors "K" "username"}}</label>{{end}}
+  {{if .ShowName}}<label class="field"><span>{{.NameLabel}}</span><input name="name" value="{{.Name}}" autocomplete="off">{{template "err" dict "E" .Errors "K" "name"}}</label>{{end}}
+  {{if .ShowType}}<label class="field"><span>Type</span><select name="type" aria-label="Type"><option value="expense"{{if eq .Type "expense"}} selected{{end}}>Expense</option><option value="income"{{if eq .Type "income"}} selected{{end}}>Income</option></select></label>{{end}}
+  {{if .ShowPassword}}<label class="field"><span>{{.PasswordLabel}}</span><input type="password" name="password" autocomplete="new-password">{{template "err" dict "E" .Errors "K" "password"}}</label>{{end}}
+  {{if .Note}}<p class="hint">{{.Note}}</p>{{end}}
+  <footer class="dfoot"><span class="spacer"></span><button type="button" data-close>Cancel</button><button type="submit">Save</button></footer>
+</form>
+{{end}}

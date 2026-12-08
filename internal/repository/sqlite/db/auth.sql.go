@@ -9,6 +9,26 @@ import (
 	"context"
 )
 
+const countSessions = `-- name: CountSessions :one
+SELECT count(*) FROM sessions WHERE login_id = ?
+`
+
+func (q *Queries) CountSessions(ctx context.Context, loginID string) (int64, error) {
+	row := q.queryRow(ctx, q.countSessionsStmt, countSessions, loginID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const deleteAllSessions = `-- name: DeleteAllSessions :exec
+DELETE FROM sessions
+`
+
+func (q *Queries) DeleteAllSessions(ctx context.Context) error {
+	_, err := q.exec(ctx, q.deleteAllSessionsStmt, deleteAllSessions)
+	return err
+}
+
 const deleteLogin = `-- name: DeleteLogin :execrows
 DELETE FROM logins WHERE id = ?
 `
@@ -203,6 +223,49 @@ func (q *Queries) ListKindsInUse(ctx context.Context) ([]string, error) {
 			return nil, err
 		}
 		items = append(items, kind)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listLoginsWithLastSeen = `-- name: ListLoginsWithLastSeen :many
+SELECT l.id, l.username, l.is_owner, l.created_at, CAST(COALESCE(MAX(s.last_seen_at), '') AS TEXT) AS last_seen
+FROM logins l LEFT JOIN sessions s ON s.login_id = l.id
+GROUP BY l.id ORDER BY l.is_owner DESC, l.username
+`
+
+type ListLoginsWithLastSeenRow struct {
+	ID        string
+	Username  string
+	IsOwner   int64
+	CreatedAt string
+	LastSeen  string
+}
+
+func (q *Queries) ListLoginsWithLastSeen(ctx context.Context) ([]ListLoginsWithLastSeenRow, error) {
+	rows, err := q.query(ctx, q.listLoginsWithLastSeenStmt, listLoginsWithLastSeen)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListLoginsWithLastSeenRow
+	for rows.Next() {
+		var i ListLoginsWithLastSeenRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Username,
+			&i.IsOwner,
+			&i.CreatedAt,
+			&i.LastSeen,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
 	}
 	if err := rows.Close(); err != nil {
 		return nil, err

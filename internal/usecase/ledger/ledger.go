@@ -374,3 +374,8 @@ func (s *Service) ArchiveCategory(ctx context.Context, id models.ID) error {
 func (s *Service) UnarchiveCategory(ctx context.Context, id models.ID) error {
 	return s.categories.SetCategoryArchived(ctx, id, false, s.clock.Now())
 }
+
+// GetAccount returns one account, or ErrNotFound.
+func (s *Service) GetAccount(ctx context.Context, id models.ID) (models.Account, error) {
+	return s.accounts.GetAccount(ctx, id)
+}

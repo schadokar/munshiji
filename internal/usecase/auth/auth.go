@@ -47,6 +47,14 @@ type LoginStore interface {
 	// ChangePassword sets the hash and revokes the login's sessions except keepTokenHash ("" = none kept).
 	ChangePassword(ctx context.Context, id models.ID, hash string, now time.Time, keepTokenHash string) error
 	DeleteLogin(ctx context.Context, id models.ID) error // its sessions go too
+	// ListLogins returns every login, owner first, with the last time any of its sessions was seen (zero if never).
+	ListLogins(ctx context.Context) ([]LoginInfo, error)
+}
+
+// LoginInfo is a login with its latest session activity.
+type LoginInfo struct {
+	models.Login
+	LastSeen time.Time
 }
 
 type SessionStore interface {
@@ -54,6 +62,10 @@ type SessionStore interface {
 	Session(ctx context.Context, tokenHash string) (models.Session, error)
 	TouchSession(ctx context.Context, tokenHash string, now time.Time) error
 	DeleteSession(ctx context.Context, tokenHash string) error
+	// RevokeOthers ends the login's sessions except keepTokenHash.
+	RevokeOthers(ctx context.Context, loginID models.ID, keepTokenHash string) error
+	DeleteAllSessions(ctx context.Context) error
+	CountSessions(ctx context.Context, loginID models.ID) (int, error)
 }
 
 type Store interface {
@@ -265,3 +277,25 @@ func (s *Service) RemoveLogin(ctx context.Context, actor, target models.ID) erro
 	}
 	return s.store.DeleteLogin(ctx, target)
 }
+
+// ListLogins (owner only) lists all logins for the Settings page.
+func (s *Service) ListLogins(ctx context.Context, actor models.ID) ([]LoginInfo, error) {
+	if err := s.owner(ctx, actor); err != nil {
+		return nil, err
+	}
+	return s.store.ListLogins(ctx)
+}
+
+// SessionCount is how many browsers a login is signed in on.
+func (s *Service) SessionCount(ctx context.Context, id models.ID) (int, error) {
+	return s.store.CountSessions(ctx, id)
+}
+
+// SignOutOthers ends the login's other sessions and keeps the one with this token.
+func (s *Service) SignOutOthers(ctx context.Context, id models.ID, currentToken string) error {
+	return s.store.RevokeOthers(ctx, id, tokenHash(currentToken))
+}
+
+// SignOutAll ends every session, for after a restore: the restored logins may differ, so no
+// actor check here (the restore itself was owner-only).
+func (s *Service) SignOutAll(ctx context.Context) error { return s.store.DeleteAllSessions(ctx) }

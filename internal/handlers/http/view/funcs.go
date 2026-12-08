@@ -14,7 +14,7 @@ import (
 
 // Funcs are the template funcs available to every page.
 var Funcs = template.FuncMap{"inr": inr, "inrShort": inrShort, "pct": pct, "date": date, "abs": abs, "sub100": func(n int) int { return 100 - n }, "lower": strings.ToLower,
-	"add": func(a, b int64) int64 { return a + b }, "hx": hx, "dict": dict}
+	"add": func(a, b int64) int64 { return a + b }, "hx": hx, "hasprefix": strings.HasPrefix, "has": has, "dict": dict}
 
 // inr formats paise as ₹12,34,567 (models.FormatINR) with a typographic minus.
 func inr(paise int64) string { return minus(models.FormatINR(paise)) }
@@ -34,6 +34,16 @@ func dict(kv ...any) map[string]any {
 		m[kv[i].(string)] = kv[i+1]
 	}
 	return m
+}
+
+// has reports whether a list of names contains s.
+func has(list []string, s string) bool {
+	for _, x := range list {
+		if x == s {
+			return true
+		}
+	}
+	return false
 }
 
 func abs(n int64) int64 {

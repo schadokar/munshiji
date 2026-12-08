@@ -3,10 +3,10 @@
   <aside class="side">
     {{template "brand" "Household ledger"}}
     <nav class="nav">
-      {{range .Nav}}{{if .Divider}}<hr>{{end}}<a href="{{.Href}}"{{if eq .Href $.Path}} class="on" aria-current="page"{{end}}>{{.Label}}</a>
+      {{range .Nav}}{{if .Divider}}<hr>{{end}}<a href="{{.Href}}"{{if or (eq .Href $.Path) (and (ne .Href "/") (hasprefix $.Path (print .Href "/")))}} class="on" aria-current="page"{{end}}>{{.Label}}</a>
       {{end}}
     </nav>
-    <div class="foot" data-testid="backup">Last backup: today 09:12</div>
+    <div class="foot"><span data-testid="backup">Last backup: {{.LastBackup}}</span><br><span data-testid="version" title="app version from the git tag, short commit (C-10)">{{.Version}}</span></div>
   </aside>
   <div class="main">
     <header class="top">

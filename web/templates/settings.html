@@ -1,0 +1,80 @@
+{{define "title"}}Settings{{end}}
+{{define "content"}}
+<div class="setwrap">
+  <div class="card sub" role="navigation" aria-label="Settings sections" data-testid="set-menu">
+    {{range .Menu}}{{if .Divider}}<hr>{{end}}<a data-key="{{.Key}}" href="/settings/{{.Key}}"{{if eq .Key $.Section}} class="on"{{end}}>{{.Label}}{{if .OwnerOnly}}<span class="own">owner</span>{{end}}</a>{{end}}
+  </div>
+  <div class="setpanel">
+  {{if eq .Section "mylogin"}}
+  <section class="card"><div class="card-h"><h2>My login</h2><span class="muted">{{.My.Username}} · {{.My.Role}}</span></div>
+    {{if .My.Notice}}<p class="notice blockp" data-testid="notice">{{.My.Notice}}</p>{{end}}
+    <form method="post" action="/settings/mylogin/password" class="sblock"><h3>Change password</h3>
+      {{if .My.Error}}<p class="error" data-testid="error" role="alert">{{.My.Error}}</p>{{end}}
+      <label class="field"><span>Current password</span><input type="password" name="current" autocomplete="current-password" required></label>
+      <label class="field"><span>New password (at least 10 characters)</span><input type="password" name="new" autocomplete="new-password" required></label>
+      <label class="field"><span>Confirm new password</span><input type="password" name="confirm" autocomplete="new-password" required></label>
+      <label class="check"><input type="checkbox" name="signout_others" value="1"> Also sign out my other sessions</label>
+      <button type="submit">Change password</button></form>
+    <div class="sblock"><h3>Sessions</h3><p class="muted" data-testid="sessions">Signed in on {{if eq .My.Sessions 1}}1 browser{{else}}{{.My.Sessions}} browsers{{end}}. Sessions end after 7 days idle.</p>
+      <form method="post" action="/settings/mylogin/signout-others"><button type="submit">Sign out other sessions</button></form></div>
+  </section>
+
+  {{else if eq .Section "logins"}}
+  <section class="card"><div class="card-h"><h2>Logins</h2><span class="muted">who can sign in · all logins see every profile</span><span class="spacer"></span>
+    <button type="button" hx-get="/settings/drawer?kind=login" hx-target="#drawer-body">+ Add login</button></div>
+    {{range .Logins}}<div class="srow" data-testid="set-row"><div><b>{{.Username}}</b>{{if .Owner}} <span class="pill owner">owner</span>{{end}}<small>{{.Last}}</small></div>
+      {{if .Owner}}<span class="muted small">reset via CLI only</span>{{else}}
+      <button type="button" class="link" data-testid="reset" hx-get="/settings/drawer?kind=reset&username={{.Username}}" hx-target="#drawer-body">Reset password</button>
+      <form method="post" action="/settings/logins/remove"><input type="hidden" name="username" value="{{.Username}}"><button type="submit" class="link" data-testid="remove">Remove</button></form>{{end}}</div>{{end}}
+    <div class="sblock muted" data-testid="cli-note">Forgot the owner password? On the computer running Munshiji: <span class="code">munshiji reset-password {{range .Logins}}{{if .Owner}}{{.Username}}{{end}}{{end}}</span></div>
+  </section>
+
+  {{else if eq .Section "backup"}}
+  <section class="card"><div class="card-h"><h2>Backup &amp; data</h2></div>
+    <div class="sblock"><h3>Backup now</h3><p class="muted">Downloads one .zip: database snapshot, your custom instruments, and a manifest.</p>
+      <a class="btn" href="/settings/backup/download" data-testid="download">Download backup</a></div>
+    <form method="post" action="/settings/backup/auto" class="sblock"><h3>Automatic daily backup</h3>
+      {{if .Backup.Error}}<p class="error" data-testid="error" role="alert">{{.Backup.Error}}</p>{{end}}
+      <div class="inline"><label class="field"><span>Folder</span><input name="folder" value="{{.Backup.Folder}}" class="wideinput"></label>
+        <label class="field"><span>Keep last</span><input name="keep" value="{{.Backup.Keep}}" class="narrow" inputmode="numeric"></label><button type="submit">Save</button></div>
+      <div class="recent">{{range .Backup.Recent}}<div class="kv" data-testid="backup-item"><span>{{.Name}}</span><span class="muted">{{.At}}</span></div>{{end}}</div></form>
+    <form method="post" action="/settings/backup/restore" enctype="multipart/form-data" class="sblock"><h3>Restore</h3>
+      <div class="warning">⚠ Restore replaces <b>all</b> current data. A safety snapshot of today's data is taken first. Backups from a newer app version are refused.</div>
+      {{if .Backup.RestoreError}}<p class="error" data-testid="restore-error" role="alert">{{.Backup.RestoreError}}</p>{{end}}
+      <div class="inline"><label class="field"><span>Backup file</span><input type="file" name="file" accept=".zip"></label>
+        <label class="field"><span>Type RESTORE to confirm</span><input name="confirm" placeholder="RESTORE" data-confirm="RESTORE" autocomplete="off" class="narrow"></label>
+        <button type="submit" class="danger" data-testid="restore" disabled>Restore</button></div></form>
+    <form method="get" action="/settings/backup/export" class="sblock"><h3>Export CSV</h3><p class="muted">Transactions and investment flows.</p>
+      <div class="inline"><label class="field"><span>From</span><input type="month" name="from" value="{{.Backup.ExportFrom}}"></label>
+        <label class="field"><span>To</span><input type="month" name="to" value="{{.Backup.ExportTo}}"></label>
+        <label class="field"><span>Profile</span><select name="profile"><option value="all">All profiles</option>{{range .Backup.Profiles}}<option value="{{.ID}}">{{.Name}}</option>{{end}}</select></label>
+        <button type="submit">Export</button></div></form>
+  </section>
+
+  {{else if eq .Section "market"}}
+  <section class="card" data-testid="market"><div class="card-h"><h2>Market</h2><span class="muted">set at first run · can't be changed in v1</span></div>
+    <div class="kv"><span class="muted">Market</span><span>{{.Market.Market}}</span></div>
+    <div class="kv"><span class="muted">Base currency</span><span>{{.Market.Currency}}</span></div>
+    <div class="kv"><span class="muted">Pack</span><span>{{.Market.Pack}}</span></div>
+    <div class="kv"><span class="muted">Catalogue</span><span>{{.Market.Catalogue}}</span></div>
+    <div class="kv"><span class="muted">App</span><span>{{.Market.App}} <span class="muted">(app, schema, pack and catalogue versions are separate)</span></span></div>
+    <div class="kv"><span class="muted">Custom instruments file</span><span class="code">{{.Market.Overlay}}</span></div>
+  </section>
+
+  {{else}}
+  <section class="card"><div class="card-h"><h2>{{.Heading}}</h2>
+    {{if eq .Section "categories"}}<span class="seg"><a class="{{if eq .CatType "expense"}}on{{end}}" href="/settings/categories?type=expense">Expense</a><a class="{{if eq .CatType "income"}}on{{end}}" href="/settings/categories?type=income">Income</a></span>{{end}}
+    <span class="spacer"></span><button type="button" hx-get="{{.AddHref}}" hx-target="#drawer-body">{{.AddLabel}}</button></div>
+    {{range .Rows}}<div class="srow" data-testid="set-row"><div><b>{{.Name}}</b>{{if .Archived}} <span class="pill arch">archived</span>{{end}}<small>{{.Meta}}</small></div>
+      <button type="button" class="link" hx-get="{{.EditHref}}" hx-target="#drawer-body">Edit</button>
+      <form method="post" action="{{.ArchiveAction}}">{{range .Hidden}}<input type="hidden" name="{{.K}}" value="{{.V}}">{{end}}<input type="hidden" name="archived" value="{{if .Archived}}0{{else}}1{{end}}"><button type="submit" class="link">{{if .Archived}}Unarchive{{else}}Archive{{end}}</button></form></div>{{end}}
+    <div class="sblock muted">{{.Note}}</div>
+  </section>
+  {{end}}
+  </div>
+</div>
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Settings"><div id="drawer-body"></div></aside>
+<script src="/static/js/accounts.js" defer></script>
+<script src="/static/js/settings.js" defer></script>
+{{end}}

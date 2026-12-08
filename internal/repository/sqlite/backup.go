@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	gen "github.com/schadokar/munshiji/internal/repository/sqlite/db"
 	"github.com/schadokar/munshiji/internal/usecase/backup"
@@ -45,6 +46,11 @@ func (s *BackupStore) BackupSettings(ctx context.Context) (backup.Settings, erro
 		return backup.Settings{}, nil // before setup
 	}
 	return backup.Settings{Dir: dir.String, Keep: keep, Found: err == nil}, err
+}
+
+func (s *BackupStore) SetBackupSettings(ctx context.Context, dir string, keep int, now time.Time) error {
+	n, err := gen.New(s.db).SetBackupSettings(ctx, gen.SetBackupSettingsParams{BackupDir: nullable(dir), BackupKeep: int64(keep), UpdatedAt: ts(now)})
+	return one(n, err, "household")
 }
 
 // Inspect opens a database file read-only, runs PRAGMA integrity_check and returns its schema version.

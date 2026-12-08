@@ -30,8 +30,14 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.countHouseholdsStmt, err = db.PrepareContext(ctx, countHouseholds); err != nil {
 		return nil, fmt.Errorf("error preparing query CountHouseholds: %w", err)
 	}
+	if q.countSessionsStmt, err = db.PrepareContext(ctx, countSessions); err != nil {
+		return nil, fmt.Errorf("error preparing query CountSessions: %w", err)
+	}
 	if q.deactivateStaleCatalogueStmt, err = db.PrepareContext(ctx, deactivateStaleCatalogue); err != nil {
 		return nil, fmt.Errorf("error preparing query DeactivateStaleCatalogue: %w", err)
+	}
+	if q.deleteAllSessionsStmt, err = db.PrepareContext(ctx, deleteAllSessions); err != nil {
+		return nil, fmt.Errorf("error preparing query DeleteAllSessions: %w", err)
 	}
 	if q.deleteCheckinStmt, err = db.PrepareContext(ctx, deleteCheckin); err != nil {
 		return nil, fmt.Errorf("error preparing query DeleteCheckin: %w", err)
@@ -183,6 +189,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.listLoanRatesStmt, err = db.PrepareContext(ctx, listLoanRates); err != nil {
 		return nil, fmt.Errorf("error preparing query ListLoanRates: %w", err)
 	}
+	if q.listLoginsWithLastSeenStmt, err = db.PrepareContext(ctx, listLoginsWithLastSeen); err != nil {
+		return nil, fmt.Errorf("error preparing query ListLoginsWithLastSeen: %w", err)
+	}
 	if q.listProfilesStmt, err = db.PrepareContext(ctx, listProfiles); err != nil {
 		return nil, fmt.Errorf("error preparing query ListProfiles: %w", err)
 	}
@@ -206,6 +215,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.setAccountArchivedAtStmt, err = db.PrepareContext(ctx, setAccountArchivedAt); err != nil {
 		return nil, fmt.Errorf("error preparing query SetAccountArchivedAt: %w", err)
+	}
+	if q.setBackupSettingsStmt, err = db.PrepareContext(ctx, setBackupSettings); err != nil {
+		return nil, fmt.Errorf("error preparing query SetBackupSettings: %w", err)
 	}
 	if q.setCatalogueVersionStmt, err = db.PrepareContext(ctx, setCatalogueVersion); err != nil {
 		return nil, fmt.Errorf("error preparing query SetCatalogueVersion: %w", err)
@@ -258,9 +270,19 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing countHouseholdsStmt: %w", cerr)
 		}
 	}
+	if q.countSessionsStmt != nil {
+		if cerr := q.countSessionsStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing countSessionsStmt: %w", cerr)
+		}
+	}
 	if q.deactivateStaleCatalogueStmt != nil {
 		if cerr := q.deactivateStaleCatalogueStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing deactivateStaleCatalogueStmt: %w", cerr)
+		}
+	}
+	if q.deleteAllSessionsStmt != nil {
+		if cerr := q.deleteAllSessionsStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing deleteAllSessionsStmt: %w", cerr)
 		}
 	}
 	if q.deleteCheckinStmt != nil {
@@ -513,6 +535,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing listLoanRatesStmt: %w", cerr)
 		}
 	}
+	if q.listLoginsWithLastSeenStmt != nil {
+		if cerr := q.listLoginsWithLastSeenStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listLoginsWithLastSeenStmt: %w", cerr)
+		}
+	}
 	if q.listProfilesStmt != nil {
 		if cerr := q.listProfilesStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing listProfilesStmt: %w", cerr)
@@ -551,6 +578,11 @@ func (q *Queries) Close() error {
 	if q.setAccountArchivedAtStmt != nil {
 		if cerr := q.setAccountArchivedAtStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing setAccountArchivedAtStmt: %w", cerr)
+		}
+	}
+	if q.setBackupSettingsStmt != nil {
+		if cerr := q.setBackupSettingsStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing setBackupSettingsStmt: %w", cerr)
 		}
 	}
 	if q.setCatalogueVersionStmt != nil {
@@ -654,7 +686,9 @@ type Queries struct {
 	tx                           *sql.Tx
 	countActiveChildrenStmt      *sql.Stmt
 	countHouseholdsStmt          *sql.Stmt
+	countSessionsStmt            *sql.Stmt
 	deactivateStaleCatalogueStmt *sql.Stmt
+	deleteAllSessionsStmt        *sql.Stmt
 	deleteCheckinStmt            *sql.Stmt
 	deleteGoalAllocationsStmt    *sql.Stmt
 	deleteGoalMemberStmt         *sql.Stmt
@@ -705,6 +739,7 @@ type Queries struct {
 	listKindsInUseStmt           *sql.Stmt
 	listLoanIDsByProfilesStmt    *sql.Stmt
 	listLoanRatesStmt            *sql.Stmt
+	listLoginsWithLastSeenStmt   *sql.Stmt
 	listProfilesStmt             *sql.Stmt
 	listTagsStmt                 *sql.Stmt
 	listTransactionsStmt         *sql.Stmt
@@ -713,6 +748,7 @@ type Queries struct {
 	renameProfileStmt            *sql.Stmt
 	renameTagStmt                *sql.Stmt
 	setAccountArchivedAtStmt     *sql.Stmt
+	setBackupSettingsStmt        *sql.Stmt
 	setCatalogueVersionStmt      *sql.Stmt
 	setCategoryArchivedAtStmt    *sql.Stmt
 	setGoalArchivedAtStmt        *sql.Stmt
@@ -733,7 +769,9 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		tx:                           tx,
 		countActiveChildrenStmt:      q.countActiveChildrenStmt,
 		countHouseholdsStmt:          q.countHouseholdsStmt,
+		countSessionsStmt:            q.countSessionsStmt,
 		deactivateStaleCatalogueStmt: q.deactivateStaleCatalogueStmt,
+		deleteAllSessionsStmt:        q.deleteAllSessionsStmt,
 		deleteCheckinStmt:            q.deleteCheckinStmt,
 		deleteGoalAllocationsStmt:    q.deleteGoalAllocationsStmt,
 		deleteGoalMemberStmt:         q.deleteGoalMemberStmt,
@@ -784,6 +822,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		listKindsInUseStmt:           q.listKindsInUseStmt,
 		listLoanIDsByProfilesStmt:    q.listLoanIDsByProfilesStmt,
 		listLoanRatesStmt:            q.listLoanRatesStmt,
+		listLoginsWithLastSeenStmt:   q.listLoginsWithLastSeenStmt,
 		listProfilesStmt:             q.listProfilesStmt,
 		listTagsStmt:                 q.listTagsStmt,
 		listTransactionsStmt:         q.listTransactionsStmt,
@@ -792,6 +831,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		renameProfileStmt:            q.renameProfileStmt,
 		renameTagStmt:                q.renameTagStmt,
 		setAccountArchivedAtStmt:     q.setAccountArchivedAtStmt,
+		setBackupSettingsStmt:        q.setBackupSettingsStmt,
 		setCatalogueVersionStmt:      q.setCatalogueVersionStmt,
 		setCategoryArchivedAtStmt:    q.setCategoryArchivedAtStmt,
 		setGoalArchivedAtStmt:        q.setGoalArchivedAtStmt,
