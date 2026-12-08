@@ -19,9 +19,11 @@ import (
 
 	"github.com/schadokar/munshiji/internal/adapters/backupdir"
 	"github.com/schadokar/munshiji/internal/adapters/clock"
+	"github.com/schadokar/munshiji/internal/adapters/packyaml"
 	"github.com/schadokar/munshiji/internal/models"
 	"github.com/schadokar/munshiji/internal/usecase/auth"
 	"github.com/schadokar/munshiji/internal/usecase/backup"
+	"github.com/schadokar/munshiji/internal/usecase/market"
 )
 
 type backupEnv struct {
@@ -31,6 +33,8 @@ type backupEnv struct {
 	owner   models.Login
 	member  models.Login
 	overlay string
+	market  *market.Service // reads the overlay file, like the running app
+	imp     *fakeImporter
 }
 
 func newBackupEnv(t *testing.T) *backupEnv {
@@ -45,8 +49,9 @@ func newBackupEnv(t *testing.T) *backupEnv {
 	if err != nil {
 		t.Fatal(err)
 	}
-	e := &backupEnv{ckEnv: c, auth: a, owner: owner, member: member, overlay: filepath.Join(c.dir, "overlay.yaml")}
-	e.svc = backup.New(backup.Config{DataDir: c.dir, AppVersion: "v1.2.3"}, NewBackupStore(c.db), NewAuthStore(c.db), backupdir.FS{}, c.clk)
+	e := &backupEnv{ckEnv: c, auth: a, owner: owner, member: member, overlay: filepath.Join(c.dir, "overlay.yaml"), imp: &fakeImporter{}}
+	e.market = market.New(packyaml.Source{OverlayPath: e.overlay}, NewKindsStore(c.db))
+	e.svc = backup.New(backup.Config{DataDir: c.dir, AppVersion: "v1.2.3"}, NewBackupStore(c.db), NewAuthStore(c.db), backupdir.FS{}, c.clk, e.market, e.imp)
 	c.create(t, c.jan())
 	c.create(t, c.feb())
 	os.WriteFile(e.overlay, []byte("kinds: []\n"), 0o600)
@@ -399,7 +404,7 @@ func TestBackup_SchedulerNeedsASetUpHousehold(t *testing.T) {
 	}
 	defer db.Close()
 	dir := t.TempDir()
-	svc := backup.New(backup.Config{DataDir: dir}, NewBackupStore(db), NewAuthStore(db), backupdir.FS{}, clock.NewFake(time.Now()))
+	svc := backup.New(backup.Config{DataDir: dir}, NewBackupStore(db), NewAuthStore(db), backupdir.FS{}, clock.NewFake(time.Now()), nil, nil)
 	if made, err := svc.RunDue(context.Background()); made || err != nil {
 		t.Fatalf("before setup: made=%v err=%v", made, err)
 	}
@@ -424,5 +429,42 @@ func TestBackup_T11_07_OnlyTheOwner(t *testing.T) {
 	}
 	if e.dump(t) != before {
 		t.Fatal("refused calls changed data")
+	}
+}
+
+func TestBackup_RestoreReloadsPackAndCatalogue(t *testing.T) {
+	e := newBackupEnv(t)
+	ctx := context.Background()
+	label := func(l string) []byte {
+		return []byte("kinds:\n  - {id: savings, label: " + l + ", nature: asset, class: cash, catalogue: bank}\n")
+	}
+	kindLabel := func() string {
+		k, err := e.market.Kind("savings")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return k.Label
+	}
+
+	os.WriteFile(e.overlay, label("My savings"), 0o600)
+	path, err := e.svc.BackupNow(ctx, e.owner.ID) // the backup carries the renaming overlay
+	if err != nil {
+		t.Fatal(err)
+	}
+	os.WriteFile(e.overlay, label("Something else"), 0o600)
+	if err := e.market.Load(ctx); err != nil || kindLabel() != "Something else" {
+		t.Fatalf("setup: %q, %v", kindLabel(), err)
+	}
+
+	e.clk.Advance(time.Minute)
+	before := e.imp.calls
+	if err := e.svc.Restore(ctx, e.owner.ID, path); err != nil {
+		t.Fatal(err)
+	}
+	if got := kindLabel(); got != "My savings" {
+		t.Fatalf("label right after restore = %q", got)
+	}
+	if e.imp.calls != before+1 {
+		t.Fatalf("catalogue import calls = %d, want %d", e.imp.calls, before+1)
 	}
 }

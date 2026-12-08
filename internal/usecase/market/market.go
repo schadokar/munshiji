@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"sync"
 
 	"github.com/schadokar/munshiji/internal/models"
 )
@@ -23,12 +24,14 @@ type KindsInUse interface {
 type Service struct {
 	src  PackSource
 	used KindsInUse
+
+	mu   sync.RWMutex // Load can run again after a restore while requests read the pack
 	pack models.Pack
 }
 
 func New(src PackSource, used KindsInUse) *Service { return &Service{src: src, used: used} }
 
-// Load builds the merged pack. The overlay wins per kind id. It fails if the overlay
+// Load builds the merged pack; it may be called again to pick up a changed overlay. The overlay wins per kind id. It fails if the overlay
 // removes a kind that accounts use, or leaves a kind whose parent kind is gone.
 func (s *Service) Load(ctx context.Context) error {
 	p, err := s.src.Base()
@@ -65,15 +68,21 @@ func (s *Service) Load(ctx context.Context) error {
 		}
 	}
 	p.Kinds = kinds
+	s.mu.Lock()
 	s.pack = p
+	s.mu.Unlock()
 	return nil
 }
 
 // Pack returns the merged pack (valid after Load).
-func (s *Service) Pack() models.Pack { return s.pack }
+func (s *Service) Pack() models.Pack {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.pack
+}
 
 func (s *Service) Kind(id string) (models.Kind, error) {
-	for _, k := range s.pack.Kinds {
+	for _, k := range s.Pack().Kinds {
 		if k.ID == id {
 			return k, nil
 		}

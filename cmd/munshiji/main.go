@@ -84,7 +84,7 @@ func newApp(ctx context.Context) (*app, error) {
 	}
 	clk := clock.System{}
 	c := cat.New(catalogue.Embedded{}, sqlite.NewCatalogueStore(db), clk)
-	bk := backup.New(backup.Config{DataDir: cfg.DataDir, AppVersion: version.Version}, sqlite.NewBackupStore(db), sqlite.NewAuthStore(db), backupdir.FS{}, clk)
+	bk := backup.New(backup.Config{DataDir: cfg.DataDir, AppVersion: version.Version}, sqlite.NewBackupStore(db), sqlite.NewAuthStore(db), backupdir.FS{}, clk, packs, c)
 	return &app{db: db, auth: auth.New(sqlite.NewAuthStore(db), clk, packs, c), cat: c, backup: bk}, nil
 }
 

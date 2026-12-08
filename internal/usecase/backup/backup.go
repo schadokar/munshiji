@@ -75,6 +75,16 @@ type Logins interface {
 	LoginByID(ctx context.Context, id models.ID) (models.Login, error)
 }
 
+// PackReloader reloads the market pack so a restored overlay.yaml takes effect (market.Service).
+type PackReloader interface {
+	Load(ctx context.Context) error
+}
+
+// CatalogueImporter brings the catalogue up to the embedded version; a no-op when versions match.
+type CatalogueImporter interface {
+	Import(ctx context.Context) error
+}
+
 type Config struct {
 	DataDir    string
 	AppVersion string
@@ -86,14 +96,16 @@ type Service struct {
 	files  Files
 	logins Logins
 	clock  models.Clock
+	pack   PackReloader      // may be nil
+	cat    CatalogueImporter // may be nil
 
 	// Fault, if set, is called at StageAfterSnapshot and StageBeforeCommit of a restore;
 	// an error aborts it. For tests.
 	Fault func(stage string) error
 }
 
-func New(cfg Config, db Database, logins Logins, files Files, clock models.Clock) *Service {
-	return &Service{cfg: cfg, db: db, logins: logins, files: files, clock: clock}
+func New(cfg Config, db Database, logins Logins, files Files, clock models.Clock, pack PackReloader, cat CatalogueImporter) *Service {
+	return &Service{cfg: cfg, db: db, logins: logins, files: files, clock: clock, pack: pack, cat: cat}
 }
 
 func invalid(format string, a ...any) error {
@@ -422,7 +434,21 @@ func (s *Service) Restore(ctx context.Context, actor models.ID, zipPath string) 
 	if err := s.db.ReplaceFrom(ctx, v.dbFile, func() error { return s.fault(StageBeforeCommit) }); err != nil {
 		return err
 	}
-	return s.swapOverlay(v.overlay)
+	if err := s.swapOverlay(v.overlay); err != nil {
+		return err
+	}
+	// The data is restored; bring the running app in line with it.
+	if s.pack != nil {
+		if err := s.pack.Load(ctx); err != nil {
+			return fmt.Errorf("restore done, but reloading the market pack failed: %w", err)
+		}
+	}
+	if s.cat != nil {
+		if err := s.cat.Import(ctx); err != nil {
+			return fmt.Errorf("restore done, but the catalogue import failed: %w", err)
+		}
+	}
+	return nil
 }
 
 // swapOverlay installs the backup's overlay (temp file + rename) or removes the current one if the backup had none.
