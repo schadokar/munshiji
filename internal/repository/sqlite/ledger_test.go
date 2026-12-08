@@ -24,6 +24,8 @@ type ledgerEnv struct {
 	led       *ledger.Service
 	hh        *household.Service
 	db        *sql.DB
+	packs     *market.Service
+	clk       *clock.Fake
 	sir, maya models.Profile
 }
 
@@ -41,7 +43,7 @@ func newLedgerEnv(t *testing.T) *ledgerEnv {
 		t.Fatal(err)
 	}
 	hh := household.New(NewProfileStore(db), NewTagStore(db), clk)
-	e := &ledgerEnv{hh: hh, db: db}
+	e := &ledgerEnv{hh: hh, db: db, packs: packs, clk: clk}
 	e.led = ledger.New(NewLedgerStore(db), NewProfileStore(db), NewTagStore(db), NewCatalogueStore(db), packs, clk)
 	e.sir, _ = hh.CreateProfile(ctx, "Sir")
 	e.maya, _ = hh.CreateProfile(ctx, "Maya")
@@ -361,5 +363,21 @@ func TestCategories_T5_13(t *testing.T) {
 	}
 	if err := e.led.ArchiveCategory(ctx, "nope"); !errors.Is(err, models.ErrNotFound) {
 		t.Fatalf("unknown: %v", err)
+	}
+}
+
+// Regression: include-archived must work with several profiles in the Scope.
+func TestAccount_IncludeArchivedInHouseholdScope(t *testing.T) {
+	e := newLedgerEnv(t)
+	ctx := context.Background()
+	e.add(t, ledger.CreateAccountInput{ProfileID: e.sir.ID, Name: "A", Kind: "savings"})
+	b := e.add(t, ledger.CreateAccountInput{ProfileID: e.maya.ID, Name: "B", Kind: "savings"})
+	e.led.ArchiveAccount(ctx, b.ID)
+	all, _ := e.hh.Household(ctx)
+	if rows, _ := e.led.ListAccounts(ctx, all, false); len(rows) != 1 {
+		t.Fatalf("active only = %d", len(rows))
+	}
+	if rows, _ := e.led.ListAccounts(ctx, all, true); len(rows) != 2 {
+		t.Fatalf("with archived = %d", len(rows))
 	}
 }

@@ -1,5 +1,7 @@
 package models
 
+import "time"
+
 // Account is anything holding a balance (D-029). Nature and Class are copied from the pack kind at creation.
 type Account struct {
 	ID              ID
@@ -13,6 +15,8 @@ type Account struct {
 	ParentID        ID     // brokerage for holdings (D-055); "" = none
 	CatalogueItemID string // "" = typed by hand, unlinked
 	Archived        bool
+	CreatedAt       time.Time
+	ArchivedAt      time.Time // zero while active
 }
 
 // AccountRow is the list read model: the account plus what the UI needs to draw it.

@@ -15,7 +15,7 @@ SELECT * FROM accounts WHERE id = ?;
 -- name: ListAccounts :many
 SELECT a.*, COALESCE(t.name, '') AS tag_name
 FROM accounts a LEFT JOIN tags t ON t.id = a.tag_id
-WHERE a.profile_id IN (sqlc.slice('profile_ids')) AND (a.archived_at IS NULL OR sqlc.arg(include_archived) = 1)
+WHERE a.profile_id IN (sqlc.slice('profile_ids')) AND (a.archived_at IS NULL OR ? = 1)  -- include archived; plain ? because sqlc's ?2 breaks with sqlc.slice
 ORDER BY a.name, a.id;
 
 -- name: UpdateAccount :execrows
