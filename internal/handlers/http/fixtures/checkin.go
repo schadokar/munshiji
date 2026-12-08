@@ -40,8 +40,6 @@ type ciDef struct {
 	fxPrev, fxVal    map[string]float64
 }
 
-var categories = []string{"Rent", "Groceries", "Utilities", "Dining out", "Transport", "Health", "Shopping", "Family transfer", "Other"}
-
 // Self follows design/ui-02-checkin.html; Spouse has a USD account, a new account and a new loan.
 var ciDefs = []ciDef{
 	{slug: "self", name: "Self", id: "ci-self-nov", date: d(2026, 11, 30), prevDate: d(2026, 10, 31),
@@ -168,7 +166,7 @@ func Checkin(slug string, edit bool, date time.Time) (view.CheckinForm, bool) {
 		return view.CheckinForm{}, false
 	}
 	f := view.CheckinForm{Profile: c.name, Slug: slug, Edit: edit, Date: date.Format("2 Jan 2006"), DateISO: date.Format("2006-01-02"),
-		PrefilledFrom: c.date.Format("2 Jan 2006"), Categories: categories}
+		PrefilledFrom: c.date.Format("2 Jan 2006"), Categories: ActiveCategories("expense")}
 	if edit {
 		f.ID, f.Date, f.DateISO = c.id, c.date.Format("2 Jan 2006"), c.date.Format("2006-01-02")
 	}

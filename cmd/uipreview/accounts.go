@@ -22,7 +22,6 @@ type acctView struct {
 }
 
 var currencies = []string{"INR", "USD", "EUR"}
-var tags = []string{"salary account", "travel", "retirement", "emergency"}
 
 func (a *app) accountsSnapshot() []fixtures.Acct {
 	a.mu.Lock()
@@ -96,7 +95,7 @@ func (a *app) drawerFor(v url.Values, editID string, errs map[string]string, sco
 	}
 	d := view.AccountDrawer{Edit: editID != "", EditID: editID, Title: "Add account", NameLabel: "Name", Name: v.Get("name"),
 		Kind: kind, KindLabel: k.Label, Owner: owner, Currency: v.Get("currency"), Tag: v.Get("tag"), Parent: v.Get("parent"),
-		KindGroups: view.KindGroups(a.kindList), Currencies: currencies, Tags: tags, Errors: errs,
+		KindGroups: view.KindGroups(a.kindList), Currencies: currencies, Tags: fixtures.ActiveTags(), Errors: errs,
 		CatalogueID: v.Get("catalogue_id"), Principal: v.Get("principal"), Rate: v.Get("rate"), Tenure: v.Get("tenure"),
 		Start: v.Get("start"), EMI: v.Get("emi"), EMITouched: v.Get("emi_touched") == "1"}
 	if d.Currency == "" {

@@ -314,3 +314,36 @@ button[disabled]{opacity:.5;cursor:not-allowed}
 .rtable .sub{white-space:normal}
 .card-h a{color:var(--ink)}
 .rtable{font-size:12px}
+
+/* settings */
+.setwrap{display:grid;grid-template-columns:200px minmax(0,1fr);gap:18px;align-items:start}
+.sub{padding:6px;display:flex;flex-direction:column;gap:2px}
+.sub a{padding:7px 10px;border:1.5px solid transparent;border-radius:8px;color:var(--muted);text-decoration:none;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+.sub a.on{background:var(--accent);color:var(--ink);border-color:var(--ink)}
+.sub hr{border:0;border-top:1px solid var(--line);margin:6px 4px}
+.sub .own{font-size:10px;font-weight:400;border:1px solid var(--line);border-radius:99px;padding:0 6px}
+.setpanel .card{padding:0;overflow:hidden}
+.srow{display:flex;align-items:center;gap:10px;padding:10px 16px;border-top:1px dashed var(--line)}
+.srow>div:first-child{flex:1}
+.srow small{display:block;color:var(--muted);font-size:11.5px}
+.srow form{margin:0}
+.small{font-size:12px}
+.pill.arch{background:#efe4d5;color:var(--muted);border-color:var(--line);font-size:11px;padding:0 8px}
+.pill.owner{background:var(--accent);font-size:11px;padding:0 8px}
+.sblock{padding:14px 16px;border-top:1px dashed var(--line)}
+.sblock h3{margin:0 0 6px;font-size:13px}
+.blockp{margin:0;border-radius:0}
+.inline{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+.inline .field{margin:0}
+.wideinput{width:380px}
+.narrow{width:110px}
+.recent{margin-top:10px;font-size:12px}
+.kv{display:flex;justify-content:space-between;padding:6px 16px;border-top:1px dashed var(--line)}
+.recent .kv{padding:4px 0}
+.card>.kv:first-of-type{border-top:0}
+.code{font-size:12px;background:#efe4d5;padding:1px 6px;border-radius:4px;border:1px solid var(--line)}
+.check{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+button.danger{background:#f6ddd0}
+.card .field input,.card .field select{max-width:420px}
+.card .field input.narrow{width:110px}
+.card .field input.wideinput{width:380px;max-width:none}
