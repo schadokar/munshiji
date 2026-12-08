@@ -281,3 +281,36 @@ body.open .drawer{transform:none}
 button[disabled]{opacity:.5;cursor:not-allowed}
 .arow2{display:flex;justify-content:space-between;align-items:center;padding:8px 16px;border-top:1px dashed var(--line)}
 .alloc>div>span:last-child{white-space:nowrap;margin-left:8px}
+
+/* reports */
+.tabs{display:inline-flex;border:var(--outline);border-radius:8px;overflow:hidden;box-shadow:var(--shadow)}
+.tab{padding:5px 14px;color:var(--muted);text-decoration:none;background:var(--surface)}
+.tab.on{background:var(--accent);color:var(--ink);font-weight:700}
+.range{display:flex;gap:10px;align-items:center}
+.range label,.picker{display:flex;gap:8px;align-items:center}
+.picker{margin-bottom:16px}
+.picker select{font:inherit;color:var(--ink);background:var(--surface);border:var(--outline);border-radius:8px;padding:6px 10px;box-shadow:var(--shadow)}
+.panel{margin-bottom:18px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;margin-bottom:8px}
+.legend .sq{display:inline-block;width:10px;height:10px;border-radius:2px;border:1px solid var(--ink);margin-right:6px}
+#bars{height:260px}
+#line{height:220px}
+.tablecard{padding:0;overflow-x:auto}
+.rtable{width:100%;border-collapse:collapse;font-size:12.5px}
+.rtable th,.rtable td{padding:8px 10px;text-align:right;border-bottom:1px dashed var(--line);white-space:nowrap}
+.rtable th:first-child,.rtable td:first-child{text-align:left}
+.rtable th{color:var(--muted);font-weight:400;vertical-align:bottom}
+.rtable .sub{display:block;font-size:10.5px;color:var(--muted)}
+.rtable tfoot td{font-weight:700;border-top:var(--outline);border-bottom:0}
+.rtable .down{color:var(--spending)}
+.pctbar{display:block;height:6px;margin-top:3px;border:1px solid var(--ink);border-radius:99px;overflow:hidden;background:#fffaf3}
+.pctbar i{display:block;height:100%}
+.missing{display:inline-block;margin-left:8px;font-size:10.5px;padding:0 6px;border-radius:4px;border:1px solid var(--ink);background:#fbe5bd}
+.tablecard .card-h{border-bottom:var(--outline)}
+.note2{font-size:11.5px;margin-top:8px}
+.chg .good{color:var(--income)}.chg .bad{color:var(--spending)}
+.rtable th{white-space:normal;max-width:96px}
+.rtable th:first-child{max-width:none}
+.rtable .sub{white-space:normal}
+.card-h a{color:var(--ink)}
+.rtable{font-size:12px}

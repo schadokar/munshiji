@@ -1,0 +1,87 @@
+{{define "title"}}Reports{{end}}
+
+{{define "content"}}
+<div class="pagehead">
+  <span class="tabs"><a class="tab{{if eq .Tab "summary"}} on{{end}}" href="/reports?tab=summary">Monthly summary</a><a class="tab{{if eq .Tab "timeline"}} on{{end}}" href="/reports?tab=timeline">Account timeline</a></span>
+  <span class="spacer"></span>
+  {{if eq .Tab "summary"}}
+  <form method="get" action="/reports" class="range"><input type="hidden" name="tab" value="summary">
+    <label>From <input type="month" name="from" value="{{.Summary.From}}"></label>
+    <label>To <input type="month" name="to" value="{{.Summary.To}}"></label><button type="submit">Apply</button></form>
+  {{end}}
+</div>
+
+{{if eq .Tab "summary"}}
+{{with .Summary}}
+<div class="card panel">
+  <div class="legend">{{range .Chart.Series}}<span><i class="sq" style="background:{{.Colour}}"></i>{{.Name}}</span>{{end}}</div>
+  <div id="bars" role="img" aria-label="Income, spent, invested and loan principal repaid per month"></div>
+  <script type="application/json" id="bars-data">{{.Chart}}</script>
+</div>
+<div class="card tablecard">
+  <table class="rtable">
+    <thead data-testid="sum-head"><tr><th>Month</th><th>Income</th><th>Spent<span class="sub">tracked / untracked (excl. interest)</span></th><th>Loan interest<span class="sub">part of spent</span></th><th>Invested</th><th>Loan principal repaid</th><th>Added to cash</th><th>Spent % of income</th><th>Invested % of income</th><th>Principal % of income</th></tr></thead>
+    <tbody>
+    {{range .Rows}}<tr data-testid="sum-row">
+      <td>{{.Month}}{{if .MissingText}}<span class="missing">no check-in: {{.MissingText}}</span>{{end}}</td>
+      {{if .HasData}}
+      <td data-col="income">{{inr .Income}}</td>
+      <td data-col="spent">{{inr .Spent}} <span class="sub">{{inrShort .Tracked}} / {{inrShort .Untracked}}</span></td>
+      <td data-col="interest">{{if .Interest}}{{inr .Interest}}{{else}}—{{end}}</td>
+      <td data-col="invested">{{inr .Invested}}</td>
+      <td data-col="principal">{{if .Principal}}{{inr .Principal}}{{else}}—{{end}}</td>
+      <td data-col="cash"{{if lt .Cash 0}} class="down"{{end}}>{{inr .Cash}}</td>
+      <td data-col="spent-pct">{{.SpentPct}}%<span class="pctbar"><i style="width:{{.SpentPct}}%;background:var(--spending)"></i></span></td>
+      <td data-col="inv-pct">{{.InvPct}}%<span class="pctbar"><i style="width:{{.InvPct}}%;background:var(--invested)"></i></span></td>
+      <td data-col="prin-pct">{{.PrinPct}}%<span class="pctbar"><i style="width:{{.PrinPct}}%;background:var(--loans)"></i></span></td>
+      {{else}}
+      <td data-col="income">—</td><td data-col="spent">—</td><td data-col="interest">—</td><td data-col="invested">—</td><td data-col="principal">—</td><td data-col="cash">—</td><td data-col="spent-pct">—</td><td data-col="inv-pct">—</td><td data-col="prin-pct">—</td>
+      {{end}}
+    </tr>{{end}}
+    </tbody>
+    {{with .Total}}<tfoot><tr data-testid="sum-total">
+      <td>{{$.Summary.TotalLabel}}</td>
+      <td data-col="income">{{inr .Income}}</td><td data-col="spent">{{inr .Spent}}</td>
+      <td data-col="interest">{{inr .Interest}}</td><td data-col="invested">{{inr .Invested}}</td><td data-col="principal">{{inr .Principal}}</td>
+      <td data-col="cash"{{if lt .Cash 0}} class="down"{{end}}>{{inr .Cash}}</td>
+      <td data-col="spent-pct">{{.SpentPct}}%</td><td data-col="inv-pct">{{.InvPct}}%</td><td data-col="prin-pct">{{.PrinPct}}%</td>
+    </tr></tfoot>{{end}}
+  </table>
+</div>
+<p class="muted note2">Every month: income + withdrawals = spent (incl. loan interest) + invested + loan principal repaid + added to cash (D-057). Months without a check-in are marked and left out of the totals.</p>
+{{end}}
+
+{{else}}
+{{with .Timeline}}
+<form method="get" action="/reports" class="picker"><input type="hidden" name="tab" value="timeline">
+  <span class="muted">Account</span>
+  <select name="account" aria-label="Account" data-autosubmit>
+    {{range .Picker}}<optgroup label="{{.Title}}">{{range .Opts}}<option value="{{.ID}}"{{if .Selected}} selected{{end}}>{{.Name}}</option>{{end}}</optgroup>{{end}}
+  </select><noscript><button type="submit">Show</button></noscript>
+  {{with .Sel}}<span class="muted" data-testid="tl-info">{{.Kind}} · {{len .Rows}} check-ins</span>{{end}}
+</form>
+{{if .Missing}}<p class="warning" data-testid="account-missing" role="alert">{{.Missing}}</p>{{end}}
+{{with .Sel}}
+{{if not .Rows}}<p class="card" data-testid="no-checkins">No check-ins yet for {{.Name}}. It appears here after the first one.</p>
+{{else}}
+<div class="card panel"><div id="line" role="img" aria-label="Value at each check-in"></div>
+  <script type="application/json" id="line-data">{{.Chart}}</script></div>
+<div class="card tablecard">
+  <div class="card-h"><h3>{{if .Loan}}EMIs by check-in{{else}}By check-in{{end}}</h3><span class="muted">{{if .Loan}}same figures as the <a href="/loans?loan={{.ID}}">Loans page</a> · interest = EMI paid − drop in outstanding{{else}}from the owner's check-ins{{end}}</span></div>
+  <table class="rtable">
+    {{if .Loan}}<tr data-testid="tl-head"><th>Check-in</th><th>Outstanding</th><th>Change</th><th>EMI paid</th><th>Interest</th><th>Principal</th><th>Rate</th></tr>
+    {{else}}<tr data-testid="tl-head"><th>Check-in</th><th>{{if .Liab}}Outstanding{{else}}Value{{end}}</th><th>Change</th><th>Contributions</th><th>{{if .Liab}}Expenses charged to it{{else}}Expenses paid from it{{end}}</th><th>Withdrawals in</th><th>Withdrawals out</th></tr>{{end}}
+    {{range .Rows}}<tr data-testid="tl-row">
+      <td>{{.Date}}{{if .Baseline}}<span class="missing">baseline</span>{{end}}</td><td>{{inr .Value}}</td>
+      <td class="chg">{{if .HasChange}}<span class="{{if .Good}}good{{else}}bad{{end}}">{{if ge .Change 0}}▲{{else}}▼{{end}} {{inr (abs .Change)}}</span>{{else}}<span class="muted">—</span>{{end}}</td>
+      {{if $.Timeline.Sel.Loan}}<td>{{inr .Paid}}</td><td>{{if .Baseline}}<span class="muted">—</span>{{else}}{{inr .Interest}}{{end}}</td><td>{{if .Baseline}}<span class="muted">—</span>{{else}}{{inr .Principal}}{{end}}</td><td>{{printf "%.2f" .Rate}}%</td>
+      {{else}}<td>{{if .Contrib}}{{inr .Contrib}}{{else}}<span class="muted">—</span>{{end}}</td><td>{{if .Expenses}}{{inr .Expenses}}{{else}}<span class="muted">—</span>{{end}}</td><td>{{if .WdIn}}{{inr .WdIn}}{{else}}<span class="muted">—</span>{{end}}</td><td>{{if .WdOut}}{{inr .WdOut}}{{else}}<span class="muted">—</span>{{end}}</td>{{end}}
+    </tr>{{end}}
+  </table>
+</div>
+{{end}}
+{{end}}
+{{end}}
+{{end}}
+<script src="/static/js/reports.js" defer></script>
+{{end}}

@@ -60,15 +60,6 @@ func SeedAccounts() []Acct {
 	}
 }
 
-var goalsUsing = map[string][]string{
-	"axis-bluechip": {"Home down payment", "Europe trip"}, "hdfc-savings": {"Europe trip"},
-	"stocks-zerodha": {"Home down payment"}, "kotak-savings": {"Home down payment"},
-	"ppfas-flexi": {"Home down payment"}, "sbi-fd": {"Emergency fund"}, "sbi-savings": {"Emergency fund"},
-}
-
-// GoalsUsing names the goals an account funds (D-034).
-func GoalsUsing(id string) string { return strings.Join(goalsUsing[id], ", ") }
-
 func groupOf(a Acct, k models.Kind) string {
 	switch {
 	case a.Parent != "" || k.ID == "brokerage":
