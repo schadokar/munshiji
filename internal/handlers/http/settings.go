@@ -122,7 +122,7 @@ func (s *Server) renderSettings(w http.ResponseWriter, r *http.Request, c *reqCt
 			last, err := s.Checkins.LatestCheckin(ctx, p.ID)
 			switch {
 			case p.Archived:
-				meta += " · archived"
+				meta += " · archived " + p.ArchivedAt.Format("Jan 2006")
 			case err == nil:
 				meta += " · last check-in " + parseDay(last.CheckedOn).Format("2 Jan")
 			default:

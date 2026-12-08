@@ -156,6 +156,9 @@ func TestSettings_ProfilesTagsCategories(t *testing.T) {
 	e.post("/settings/profiles", url.Values{"id": {momID}, "name": {"Mother"}})
 	e.post("/settings/profiles/archive", url.Values{"id": {momID}, "archived": {"1"}})
 	d, _ = e.page("/settings/profiles")
+	if !strings.Contains(d.Find(`[data-testid=set-row]`).Text(), "archived Mar 2027") { // the clock reads 10 Mar 2027
+		t.Errorf("archived profile meta = %q", d.Find(`[data-testid=set-row]`).Text())
+	}
 	if !strings.Contains(d.Find(`[data-testid=set-row]`).Text(), "Mother") || d.Find(`.pill.arch`).Length() != 1 {
 		t.Error("rename or archive not shown")
 	}
