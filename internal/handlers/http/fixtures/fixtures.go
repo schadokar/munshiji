@@ -2,8 +2,6 @@
 // Numbers match design/ui-*.html; pages add to this as they are built.
 package fixtures
 
-import "strings"
-
 type Profile struct {
 	Name       string
 	Archived   bool
@@ -32,32 +30,4 @@ func ProfileBySlug(slug string) (Profile, bool) {
 		}
 	}
 	return Profile{}, false
-}
-
-// AccountsIn returns the accounts in a scope: one active profile's, or all active profiles' for "household".
-func AccountsIn(scope string) []Account {
-	var out []Account
-	for _, a := range Accounts {
-		p, ok := ProfileBySlug(strings.ToLower(a.Owner))
-		if ok && (scope == "household" || p.Slug() == scope) {
-			out = append(out, a)
-		}
-	}
-	return out
-}
-
-// Account is a sample account: kind, class and the latest value in paise.
-type Account struct {
-	Name, Kind, Class, Owner string
-	Paise                    int64
-}
-
-var Accounts = []Account{
-	{"HDFC Savings", "Savings", "cash", "Self", 18420000},
-	{"Axis Bluechip", "Mutual fund", "investment", "Self", 61000000},
-	{"ICICI Amazon Card", "Credit card", "cash", "Self", -3240000},
-	{"Home loan · HDFC", "Home loan", "loan", "Self", -248000000},
-	{"Kotak Savings", "Savings", "cash", "Spouse", 9650000},
-	{"SBI FD 2027", "Fixed deposit", "investment", "Mom", 20000000},
-	{"Dad PPF", "PPF", "investment", "Dad", 15000000},
 }

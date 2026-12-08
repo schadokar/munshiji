@@ -41,7 +41,7 @@ func SeedAccounts() []Acct {
 	oldAxis.Archived, paytm.Archived = true, true
 	return []Acct{
 		a("hdfc-savings", "HDFC Savings", "savings", "self", "salary account", "", "l", 184200, 150000),
-		a("kotak-savings", "Kotak Savings", "savings", "spouse", "salary account", "", "l", 96500, 88000),
+		a("kotak-savings", "Kotak Savings", "savings", "spouse", "salary account", "", "l", 96500, 78500),
 		a("sbi-savings", "SBI Savings", "savings", "mom", "", "", "u", 45000, 40000),
 		a("zerodha-coin", "Zerodha Coin", "brokerage", "self", "", "", "l", 2000, 500),
 		a("axis-bluechip", "Axis Bluechip Fund – Direct Growth", "mutual_fund", "self", "travel", "zerodha-coin", "l", 610000, 562000),
@@ -51,7 +51,7 @@ func SeedAccounts() []Acct {
 		a("ppf", "PPF", "ppf", "self", "retirement", "", "", 320000, 307500),
 		a("epf-self", "EPF", "epf", "self", "retirement", "", "", 950000, 935000),
 		a("epf-spouse", "EPF", "epf", "spouse", "retirement", "", "", 620000, 600000),
-		a("sbi-fd", "SBI FD 2027", "fixed_deposit", "mom", "emergency", "", "", 200000, 200000),
+		a("sbi-fd", "SBI FD 2027", "fixed_deposit", "mom", "emergency", "", "", 200000, 195000),
 		a("lent-ramesh", "Lent to Ramesh", "money_lent", "self", "", "", "", 50000, 50000),
 		a("icici-amazon", "ICICI Amazon", "credit_card", "self", "", "", "l", 32400, 28000),
 		a("hdfc-millennia", "HDFC Millennia", "credit_card", "spouse", "", "", "l", 11800, 14200),

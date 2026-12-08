@@ -1,5 +1,15 @@
 {{define "title"}}Dashboard{{end}}
 {{define "content"}}
+{{if .Welcome}}
+<section class="card welcome" data-testid="dash-welcome"><h2>Welcome to Munshiji</h2>
+  <p class="muted">Three steps and the dashboard fills itself.</p>
+  <ol>
+    <li><b>Add your accounts.</b> Banks, cards, investments and loans, one line each. <a class="btn" href="/accounts">Add accounts</a></li>
+    <li><b>Make your first check-in.</b> Type each account's balance. This one is the baseline, so it shows no spending yet. <a class="btn" href="/checkins/new">Start check-in</a></li>
+    <li><b>Check in again next month.</b> From then on the dashboard shows where the money went, month by month.</li>
+  </ol>
+</section>
+{{else}}
 <div class="pagehead">
   <span class="month">
     <a data-testid="month-prev" href="{{.PrevHref}}">‹</a><b>{{.Month}}</b>
@@ -62,4 +72,5 @@
   </div>
 </div>
 <script src="/static/js/charts.js" defer></script>
+{{end}}
 {{end}}

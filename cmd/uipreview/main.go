@@ -59,6 +59,7 @@ type app struct {
 	sessions  map[string]sess // token -> who and when last seen
 	users     map[string]*account
 	nextToken int
+	empty     bool         // start as a brand-new install with no check-ins
 	catVer    string       // the embedded catalogue's version
 	backups   []backupItem // newest first
 	autoDir   string
@@ -143,13 +144,14 @@ func (a *app) handler() http.Handler {
 	mux.HandleFunc("POST /accounts", a.guarded(a.saveAccount))
 	mux.HandleFunc("POST /accounts/{id}/archive", a.guarded(a.archiveAccount))
 	mux.HandleFunc("GET /catalogue/search", a.guarded(a.catalogueSearch))
+	mux.HandleFunc("GET /checkins", a.guarded(a.checkinsList))
 	mux.HandleFunc("GET /checkins/new", a.guarded(a.checkinNew))
 	mux.HandleFunc("GET /checkins/rows/{kind}", a.guarded(a.rows))
 	mux.HandleFunc("GET /checkins/{id}", a.guarded(a.checkinEdit))
 	mux.HandleFunc("POST /checkins/preview", a.guarded(a.preview))
 	mux.HandleFunc("POST /checkins/{id}/delete", a.guarded(a.deleteCheckin))
 	mux.HandleFunc("POST /checkins", a.guarded(a.saveCheckin))
-	mux.HandleFunc("/", a.guarded(a.page))
+	mux.HandleFunc("/", a.guarded(a.notFound))
 	return mux
 }
 
@@ -237,20 +239,14 @@ var nav = []navItem{
 	{"/reports", "Reports", false}, {"/settings", "Settings", true},
 }
 
-// placeholders: the task that builds each page.
-var tasks = map[string]string{
-	"/checkins": "U-4",
-}
-
 type scopeOpt struct{ Slug, Name string }
 
 // shellPage is what every signed-in page renders with; later pages add their own fields.
 type shellPage struct {
-	Title, Task, Path, ScopeName, CheckinHref, Initials, For, Version, LastBackup string
-	Nav                                                                           []navItem
-	Scopes                                                                        []scopeOpt
-	Accounts                                                                      []fixtures.Account
-	Profiles                                                                      []fixtures.Profile
+	Title, Path, ScopeName, CheckinHref, Initials, For, Version, LastBackup string
+	Nav                                                                     []navItem
+	Scopes                                                                  []scopeOpt
+	Profiles                                                                []fixtures.Profile
 }
 
 // currentScope reads the scope cookie; anything unknown or archived means Household.
@@ -266,7 +262,7 @@ func currentScope(r *http.Request) (slug, name string) {
 func newShell(r *http.Request, user string) shellPage {
 	slug, name := currentScope(r)
 	sp := shellPage{Path: r.URL.Path, ScopeName: name, Nav: nav, Initials: strings.ToUpper(user[:min(2, len(user))]),
-		CheckinHref: "/checkins/new", Version: versionLabel(), LastBackup: "today 09:12", Accounts: fixtures.AccountsIn(slug), Profiles: fixtures.ActiveProfiles()}
+		CheckinHref: "/checkins/new", Version: versionLabel(), LastBackup: "today 09:12", Profiles: fixtures.ActiveProfiles()}
 	if slug != "household" {
 		sp.CheckinHref += "?profile=" + slug
 	}
@@ -277,21 +273,8 @@ func newShell(r *http.Request, user string) shellPage {
 	return sp
 }
 
-func (a *app) page(w http.ResponseWriter, r *http.Request, user string) {
-	sp := newShell(r, user)
-	task, ok := tasks[r.URL.Path]
-	if !ok {
-		http.NotFound(w, r)
-		return
-	}
-	for _, n := range nav {
-		if n.Href == r.URL.Path {
-			sp.Title = n.Label
-		}
-	}
-	sp.Task = task
-	a.render(w, 200, "placeholder.html", sp)
-}
+// notFound handles every other signed-in URL.
+func (a *app) notFound(w http.ResponseWriter, r *http.Request, _ string) { http.NotFound(w, r) }
 
 // setScope stores the Scope in a cookie and returns to the page (D-023).
 func (a *app) setScope(w http.ResponseWriter, r *http.Request, _ string) {
@@ -392,10 +375,13 @@ func (a *app) login(w http.ResponseWriter, r *http.Request) {
 
 func main() {
 	fresh := flag.Bool("fresh", false, "start as a fresh install (shows setup)")
+	empty := flag.Bool("empty", false, "start with no check-ins (shows the dashboard welcome)")
 	flag.Parse()
 	addr := "127.0.0.1:7071"
 	log.Println("uipreview on http://" + addr)
-	log.Fatal(http.ListenAndServe(addr, newApp(!*fresh, time.Now).handler()))
+	app := newApp(!*fresh, time.Now)
+	app.empty = *empty
+	log.Fatal(http.ListenAndServe(addr, app.handler()))
 }
 
 // versionLabel is the sidebar footer: app version from the git tag plus the short commit (C-10).

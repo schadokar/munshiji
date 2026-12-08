@@ -43,6 +43,9 @@ func (s *Server) dashboard(w http.ResponseWriter, r *http.Request, c *reqCtx) er
 	if err != nil {
 		return err
 	}
+	if len(all) == 0 && c.ScopeID == "household" { // a brand-new install: nothing to show yet (D-10)
+		return s.render(w, http.StatusOK, "dashboard.html", dashView{s.shell(r, c, "Dashboard"), view.DashboardPage{Welcome: true}})
+	}
 	now := s.Clock.Now().UTC()
 	latest := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.UTC)
 	if len(all) > 0 {

@@ -130,7 +130,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /settings/backup/auto", s.guarded(ownerOnly(s.saveAuto)))
 	mux.HandleFunc("POST /settings/backup/restore", s.guarded(ownerOnly(s.restore)))
 
-	mux.HandleFunc("/", s.guarded(s.placeholder)) // the check-ins list arrives with U-11
+	mux.HandleFunc("GET /checkins", s.guarded(s.checkinsPage))
+	mux.HandleFunc("/", s.guarded(func(http.ResponseWriter, *http.Request, *reqCtx) error { return models.ErrNotFound }))
 	return s.recoverer(s.logRequests(s.securityHeaders(s.sameOrigin(mux))))
 }
 

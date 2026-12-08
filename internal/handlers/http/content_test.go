@@ -357,3 +357,65 @@ func (e *env) sirScope() models.Scope {
 	}
 	return s
 }
+
+func TestCheckinsList(t *testing.T) {
+	e := newSeeded(t)
+	d, _ := e.page("/checkins")
+	rows := d.Find(`[data-testid=ci-row]`)
+	if rows.Length() != 2 {
+		t.Fatalf("rows = %d", rows.Length())
+	}
+	feb, jan := rows.First().Text(), rows.Last().Text()
+	for _, want := range []string{"Feb 2027", "Shubham", "28 Feb", "₹50,000", "32%"} {
+		if !strings.Contains(feb, want) {
+			t.Errorf("Feb row %q lacks %q", feb, want)
+		}
+	}
+	if !strings.Contains(jan, "Jan 2027") || !strings.Contains(jan, "₹0") {
+		t.Errorf("Jan (baseline) row = %q", jan)
+	}
+	if href, _ := rows.First().Find(`[data-testid=edit]`).Attr("href"); href != "/checkins/"+string(e.feb.ID) {
+		t.Errorf("edit link = %q", href)
+	}
+	// the clock reads March: both profiles still owe it
+	var due []string
+	d.Find(`[data-testid=ci-due]`).Each(func(_ int, s *goquery.Selection) { due = append(due, strings.TrimSpace(s.Find("span").First().Text())) })
+	if len(due) != 2 {
+		t.Errorf("due = %v", due)
+	}
+	// Priya's Scope lists nothing but owes a check-in
+	e.get("/scope?to=" + string(e.priya.ID))
+	d, _ = e.page("/checkins")
+	if d.Find(`[data-testid=ci-row]`).Length() != 0 || d.Find(`[data-testid=ci-due]`).Length() != 1 {
+		t.Error("Priya's list wrong")
+	}
+	// a negative-spending check-in is flagged (D-035)
+	e.get("/scope?to=household")
+	mar := e.feb
+	mar.ID, mar.CheckedOn, mar.Transactions, mar.Balances = "", "2027-03-31", nil, nil
+	for _, b := range e.feb.Balances {
+		if b.AccountID == e.acc["HDFC Salary"] {
+			b.Amount = rupees(475000)
+		}
+		mar.Balances = append(mar.Balances, b)
+	}
+	if _, err := e.deps.Checkins.Create(t.Context(), mar); err != nil {
+		t.Fatal(err)
+	}
+	d, _ = e.page("/checkins")
+	if d.Find(`[data-testid=warn]`).Length() != 1 || d.Find(`[data-testid=ci-due]`).Length() != 1 { // Shubham has now checked in for March
+		t.Errorf("warnings %d, due %d", d.Find(`[data-testid=warn]`).Length(), d.Find(`[data-testid=ci-due]`).Length())
+	}
+}
+
+func TestDashboard_WelcomeOnANewInstall(t *testing.T) { // D-10
+	e := newEnv(t)
+	e.post("/setup", url.Values{"username": {"shubham"}, "password": {pw}, "confirm": {pw}})
+	d, _ := e.page("/")
+	if d.Find(`[data-testid=dash-welcome]`).Length() != 1 || d.Find(`[data-testid=kpi-income]`).Length() != 0 {
+		t.Fatal("no welcome on an install without check-ins")
+	}
+	if d.Find(`[data-testid=dash-welcome] a[href="/checkins/new"]`).Length() != 1 {
+		t.Error("welcome has no link to the first check-in")
+	}
+}

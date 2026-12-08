@@ -35,7 +35,7 @@ func rows(b *goquery.Selection) []string {
 
 func TestTxBlocksNewestFirst(t *testing.T) { // T-01, X-06
 	d := txPage(t, "")
-	want := "Nov 2026 Self,Nov 2026 Spouse,Oct 2026 Self,Oct 2026 Mom,Sep 2026 Self"
+	want := "Nov 2026 Self,Nov 2026 Spouse,Oct 2026 Self,Oct 2026 Mom,Oct 2026 Spouse,Sep 2026 Self,Sep 2026 Mom,Sep 2026 Spouse"
 	if got := strings.Join(blocks(d), ","); got != want {
 		t.Errorf("blocks %s", got)
 	}
@@ -60,18 +60,18 @@ func TestTxFooter(t *testing.T) { // T-02
 			t.Errorf("footer %q lacks %q", foot, want)
 		}
 	}
-	if d.Find(`[data-testid="tx-block"] .meter i`).Length() != 15 {
+	if d.Find(`[data-testid="tx-block"] .meter i`).Length() != 24 {
 		t.Error("each block needs a bar of three parts")
 	}
 }
 
 func TestTxNoExpenses(t *testing.T) { // T-03
 	d := txPage(t, "")
-	sep := d.Find(`[data-testid="tx-block"]`).Last()
+	sep := d.Find(`[data-testid="tx-block"]`).Eq(6) // Mom, September: nothing listed
 	if !strings.Contains(sep.Find(".empty").Text(), "No expenses listed. Everything except loan interest is untracked.") {
 		t.Errorf("sep: %q", sep.Text())
 	}
-	if !strings.Contains(sep.Find(".txfoot").Text(), "untracked ₹72,900 · 100%") {
+	if !strings.Contains(sep.Find(".txfoot").Text(), "untracked ₹21,000 · 100%") {
 		t.Errorf("foot %q", sep.Find(".txfoot").Text())
 	}
 }
@@ -82,7 +82,7 @@ func TestTxWithdrawals(t *testing.T) { // T-04 (as H), UT-6.2
 		t.Fatalf("blocks %s", got)
 	}
 	r := rows(d.Find(`[data-testid="tx-block"]`))
-	if len(r) != 1 || !strings.Contains(r[0], "SBI FD 2026 → HDFC Savings") || !strings.Contains(r[0], "₹1,00,000") {
+	if len(r) != 1 || !strings.Contains(r[0], "SBI FD 2026 → HDFC Savings") || !strings.Contains(r[0], "₹1,50,000") {
 		t.Errorf("rows %q", r)
 	}
 	if d.Find(`button[name=kind][value=withdrawals]`).HasClass("on") == false {
@@ -91,7 +91,7 @@ func TestTxWithdrawals(t *testing.T) { // T-04 (as H), UT-6.2
 }
 
 func TestTxFilters(t *testing.T) { // T-05
-	if got := strings.Join(blocks(txPage(t, "?category=Rent")), ","); got != "Nov 2026 Self,Oct 2026 Self" {
+	if got := strings.Join(blocks(txPage(t, "?category=Rent")), ","); got != "Nov 2026 Self,Oct 2026 Self,Sep 2026 Self" {
 		t.Errorf("category: %s", got)
 	}
 	d := txPage(t, "?category=Rent")
@@ -104,7 +104,7 @@ func TestTxFilters(t *testing.T) { // T-05
 	if got := strings.Join(blocks(txPage(t, "?account=SBI+Savings")), ","); got != "Oct 2026 Mom" {
 		t.Errorf("account: %s", got)
 	}
-	if got := strings.Join(blocks(txPage(t, "?from=2026-10&to=2026-10")), ","); got != "Oct 2026 Self,Oct 2026 Mom" {
+	if got := strings.Join(blocks(txPage(t, "?from=2026-10&to=2026-10")), ","); got != "Oct 2026 Self,Oct 2026 Mom,Oct 2026 Spouse" {
 		t.Errorf("range: %s", got)
 	}
 	// default range is the last 3 months, so a narrower "from" drops Sep
@@ -126,7 +126,7 @@ func TestTxEmptyState(t *testing.T) {
 
 func TestTxScope(t *testing.T) { // T-07
 	d := txPage(t, "", scopeCookie("spouse"))
-	if got := strings.Join(blocks(d), ","); got != "Nov 2026 Spouse" {
+	if got := strings.Join(blocks(d), ","); got != "Nov 2026 Spouse,Oct 2026 Spouse,Sep 2026 Spouse" {
 		t.Errorf("blocks %s", got)
 	}
 }
@@ -152,7 +152,8 @@ func TestTxFootersD058(t *testing.T) { // untracked = spent − loan interest �
 		"Nov 2026 Spouse": "Spent ₹62,100 tracked ₹26,000 loan interest — untracked ₹36,100 · 58%",
 		"Oct 2026 Self":   "Spent ₹98,400 tracked ₹60,600 loan interest ₹17,930 untracked ₹19,870 · 25%",
 		"Oct 2026 Mom":    "Spent ₹21,000 tracked ₹12,400 loan interest — untracked ₹8,600 · 41%",
-		"Sep 2026 Self":   "Spent ₹91,000 tracked ₹0 loan interest ₹18,100 untracked ₹72,900 · 100%",
+		"Sep 2026 Self":   "Spent ₹1,00,200 tracked ₹74,800 loan interest ₹18,100 untracked ₹7,300 · 9%",
+		"Sep 2026 Mom":    "Spent ₹21,000 tracked ₹0 loan interest — untracked ₹21,000 · 100%",
 	}
 	d.Find(`[data-testid="tx-block"]`).Each(func(_ int, b *goquery.Selection) {
 		key := strings.TrimSpace(b.Find(".month").Text()) + " " + strings.TrimSpace(b.Find(".who").Text())

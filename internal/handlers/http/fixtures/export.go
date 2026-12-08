@@ -5,7 +5,6 @@ import (
 	"encoding/csv"
 	"fmt"
 	"sort"
-	"strings"
 	"time"
 )
 
@@ -13,8 +12,8 @@ import (
 // check-ins in a month range, for one active profile or "all".
 func ExportCSV(profile string, from, to time.Time) (transactions, flows string) {
 	money := func(p int64) string { return fmt.Sprintf("%d.%02d", p/100, p%100) }
-	inScope := func(name string) (string, bool) {
-		p, ok := ProfileBySlug(strings.ToLower(name))
+	inScope := func(slug string) (string, bool) {
+		p, ok := ProfileBySlug(slug)
 		return p.Name, ok && (profile == "all" || profile == p.Slug())
 	}
 	inRange := func(t time.Time) bool { return monthKey(t) >= monthKey(from) && monthKey(t) <= monthKey(to) }
@@ -40,7 +39,7 @@ func ExportCSV(profile string, from, to time.Time) (transactions, flows string) 
 		}
 	}
 	for _, c := range ciDefs {
-		name, ok := inScope(c.name)
+		name, ok := inScope(c.slug)
 		if !ok || !inRange(c.date) {
 			continue
 		}
