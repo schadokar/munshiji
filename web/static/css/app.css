@@ -1,0 +1,19 @@
+@font-face{font-family:"JetBrains Mono";font-weight:400;src:url(/static/fonts/jetbrains-mono-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"JetBrains Mono";font-weight:700;src:url(/static/fonts/jetbrains-mono-latin-700-normal.woff2) format("woff2")}
+
+:root{
+  --paper:#f4ebe0; --surface:#f9f2e8; --ink:#1d1b18; --muted:#6f6961; --line:#ddd3c5; --accent:#b2d491;
+  --income:#3f8f4e; --spending:#d0683a; --invested:#2f86ce; --cash:#2a9d8f; --loans:#e3ae3c; --untracked:#a69d91;
+  --outline:1.5px solid var(--ink); --shadow:1.5px 2.5px 0 var(--ink); --radius:12px;
+}
+body{margin:0;background:var(--paper);color:var(--ink);font:13px/1.5 "JetBrains Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+main{max-width:960px;margin:0 auto;padding:24px}
+.muted{color:var(--muted)}
+.num{font-size:28px;font-weight:700;margin:4px 0}
+.card{background:var(--surface);border:var(--outline);box-shadow:var(--shadow);border-radius:var(--radius);padding:16px}
+button{font:inherit;font-weight:700;background:var(--accent);color:var(--ink);border:var(--outline);box-shadow:var(--shadow);border-radius:8px;padding:6px 14px;cursor:pointer}
+input{font:inherit;color:var(--ink);background:var(--surface);border:var(--outline);border-radius:8px;padding:6px 10px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:400}
+.r{text-align:right}

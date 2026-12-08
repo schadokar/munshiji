@@ -1,0 +1,14 @@
+{{define "title"}}Preview{{end}}
+{{define "content"}}
+<h1>munshiji UI preview</h1>
+<section class="card" data-testid="sample-card">
+  <h2>Net worth</h2>
+  <p class="num">{{inr .NetWorth}}</p>
+  <p class="muted">{{inrShort .NetWorth}} · savings rate {{pct .SavingsRate}} · as of {{date .AsOf}}</p>
+  <table>
+    <tr><th>Account</th><th class="r">Balance</th></tr>
+    {{range .Rows}}<tr><td>{{.Name}}</td><td class="r">{{inr .Paise}}</td></tr>{{end}}
+  </table>
+  <p><button type="button">+ Check-in</button> <input aria-label="Sample" placeholder="Amount"></p>
+</section>
+{{end}}
