@@ -72,3 +72,25 @@ func TestLoad_ParentMustExist(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 }
+
+// Load runs again after a restore while requests read the pack: run with -race.
+func TestLoad_SafeToRepeatWhileReading(t *testing.T) {
+	s := New(fakeSource{base: basePack()}, fakeUsed{})
+	if err := s.Load(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		for i := 0; i < 200; i++ {
+			s.Kind("savings")
+			s.Pack()
+		}
+	}()
+	for i := 0; i < 200; i++ {
+		if err := s.Load(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	<-done
+}

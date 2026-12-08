@@ -2,6 +2,12 @@
 -- Conventions (D-028): STRICT tables; id TEXT ULID; money INTEGER minor units; dates TEXT 'YYYY-MM-DD';
 -- timestamps TEXT RFC 3339 UTC; foreign_keys=ON per connection; created_at/updated_at on every table;
 -- IF NOT EXISTS so the file applies idempotently at startup; retire rows with archived_at (NULL = active).
+--
+-- Schema version (backup manifests and restore checks read it back with PRAGMA user_version).
+-- Bump rule: raise the number whenever the schema changes after the first publish, together with
+-- a new numbered migration. Before the first publish this single file may still change and the
+-- number stays 1. A restore refuses a backup whose version is higher than the running app's.
+PRAGMA user_version = 1;
 
 -- ===== Group 1: household, logins, sessions, profiles =====
 

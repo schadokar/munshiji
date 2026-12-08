@@ -19,12 +19,14 @@ import (
 	"golang.org/x/term"
 
 	"github.com/schadokar/munshiji/catalogue"
+	"github.com/schadokar/munshiji/internal/adapters/backupdir"
 	"github.com/schadokar/munshiji/internal/adapters/clock"
 	"github.com/schadokar/munshiji/internal/adapters/packyaml"
 	"github.com/schadokar/munshiji/internal/config"
 	handlers "github.com/schadokar/munshiji/internal/handlers/http"
 	"github.com/schadokar/munshiji/internal/repository/sqlite"
 	"github.com/schadokar/munshiji/internal/usecase/auth"
+	"github.com/schadokar/munshiji/internal/usecase/backup"
 	cat "github.com/schadokar/munshiji/internal/usecase/catalogue"
 	"github.com/schadokar/munshiji/internal/usecase/market"
 	"github.com/schadokar/munshiji/internal/version"
@@ -60,9 +62,10 @@ func run(ctx context.Context, args []string, in io.Reader, out io.Writer) error 
 
 // app is the wired-up core: DB, market pack, catalogue and auth.
 type app struct {
-	db   *sql.DB
-	auth *auth.Service
-	cat  *cat.Service
+	db     *sql.DB
+	auth   *auth.Service
+	cat    *cat.Service
+	backup *backup.Service
 }
 
 func newApp(ctx context.Context) (*app, error) {
@@ -81,7 +84,8 @@ func newApp(ctx context.Context) (*app, error) {
 	}
 	clk := clock.System{}
 	c := cat.New(catalogue.Embedded{}, sqlite.NewCatalogueStore(db), clk)
-	return &app{db: db, auth: auth.New(sqlite.NewAuthStore(db), clk, packs, c), cat: c}, nil
+	bk := backup.New(backup.Config{DataDir: cfg.DataDir, AppVersion: version.Version}, sqlite.NewBackupStore(db), sqlite.NewAuthStore(db), backupdir.FS{}, clk, packs, c)
+	return &app{db: db, auth: auth.New(sqlite.NewAuthStore(db), clk, packs, c), cat: c, backup: bk}, nil
 }
 
 func resetPassword(ctx context.Context, login string, in io.Reader, out io.Writer) error {
@@ -152,6 +156,8 @@ func serve(ctx context.Context) error {
 			return err
 		}
 	}
+
+	a.backup.Start(ctx, func(msg string, err error) { slog.Error(msg, "err", err) })
 
 	srv := &http.Server{Addr: cfg.Addr, Handler: handlers.New(version.Version), ReadHeaderTimeout: 10 * time.Second}
 	errc := make(chan error, 1)

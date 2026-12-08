@@ -26,12 +26,14 @@ type ledgerEnv struct {
 	db        *sql.DB
 	packs     *market.Service
 	clk       *clock.Fake
+	dir       string // the data dir
 	sir, maya models.Profile
 }
 
 func newLedgerEnv(t *testing.T) *ledgerEnv {
 	t.Helper()
-	db, err := Open(filepath.Join(t.TempDir(), "m.db"))
+	dir := t.TempDir()
+	db, err := Open(filepath.Join(dir, "m.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -43,7 +45,7 @@ func newLedgerEnv(t *testing.T) *ledgerEnv {
 		t.Fatal(err)
 	}
 	hh := household.New(NewProfileStore(db), NewTagStore(db), clk)
-	e := &ledgerEnv{hh: hh, db: db, packs: packs, clk: clk}
+	e := &ledgerEnv{hh: hh, db: db, packs: packs, clk: clk, dir: dir}
 	e.led = ledger.New(NewLedgerStore(db), NewProfileStore(db), NewTagStore(db), NewCatalogueStore(db), packs, clk)
 	e.sir, _ = hh.CreateProfile(ctx, "Sir")
 	e.maya, _ = hh.CreateProfile(ctx, "Maya")
