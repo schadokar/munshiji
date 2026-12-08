@@ -113,6 +113,9 @@ func TestCompute_T7_03_to_05_February(t *testing.T) {
 	if f.Warning {
 		t.Error("unexpected warning")
 	}
+	if f.MoneyLent != inr(0) {
+		t.Errorf("money lent = %v", f.MoneyLent)
+	}
 	l, ok := f.Loans["loan"]
 	if !ok || l.EMIPaid != 30000_00 || l.Interest != 25000_00 || l.Principal != 5000_00 {
 		t.Errorf("per-loan figures = %+v", f.Loans)

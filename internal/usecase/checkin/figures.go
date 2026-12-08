@@ -10,6 +10,7 @@ import (
 // They are computed on read and never stored. A baseline check-in has none.
 type Figures struct {
 	Baseline        bool
+	MoneyLent       models.Money // closing total of receivable accounts, base currency (set for baselines too)
 	Income          models.Money
 	CashOpening     models.Money // cash + receivable, base currency
 	CashClosing     models.Money
@@ -58,9 +59,6 @@ func (s *sum) sub(m models.Money) {
 // accounts must hold every account that appears in either check-in. Each check-in is
 // converted to base with its own FX rates.
 func Compute(base models.Currency, accounts map[models.ID]models.Account, prev *models.Checkin, cur models.Checkin) (Figures, error) {
-	if prev == nil {
-		return Figures{Baseline: true}, nil
-	}
 	toBase := func(ck *models.Checkin, id models.ID, amount int64) (models.Money, error) {
 		a, ok := accounts[id]
 		if !ok {
@@ -77,11 +75,12 @@ func Compute(base models.Currency, accounts map[models.ID]models.Account, prev *
 		}
 		return models.Money{}, fmt.Errorf("no %s rate on the %s check-in: %w", a.Currency, ck.CheckedOn, models.ErrInvalid)
 	}
-	cash := func(ck *models.Checkin) (models.Money, error) {
+	// balances adds up the accounts `want` selects; liabilities count negative.
+	balances := func(ck *models.Checkin, want func(models.Account) bool) (models.Money, error) {
 		s := newSum(base)
 		for _, b := range ck.Balances {
 			a := accounts[b.AccountID]
-			if a.Class != "cash" && a.Class != "receivable" {
+			if !want(a) {
 				continue
 			}
 			v, err := toBase(ck, b.AccountID, b.Amount)
@@ -97,12 +96,20 @@ func Compute(base models.Currency, accounts map[models.ID]models.Account, prev *
 		return s.m, s.err
 	}
 
+	isCash := func(a models.Account) bool { return a.Class == "cash" || a.Class == "receivable" }
 	var f Figures
 	var err error
-	if f.CashOpening, err = cash(prev); err != nil {
+	if f.CashClosing, err = balances(&cur, isCash); err != nil {
 		return f, err
 	}
-	if f.CashClosing, err = cash(&cur); err != nil {
+	if f.MoneyLent, err = balances(&cur, func(a models.Account) bool { return a.Class == "receivable" }); err != nil {
+		return f, err
+	}
+	if prev == nil { // a baseline carries balances only, no flows
+		f.Baseline = true
+		return f, nil
+	}
+	if f.CashOpening, err = balances(prev, isCash); err != nil {
 		return f, err
 	}
 
