@@ -7,6 +7,7 @@ package db
 import (
 	"context"
 	"database/sql"
+	"fmt"
 )
 
 type DBTX interface {
@@ -20,12 +21,108 @@ func New(db DBTX) *Queries {
 	return &Queries{db: db}
 }
 
+func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
+	q := Queries{db: db}
+	var err error
+	if q.countHouseholdsStmt, err = db.PrepareContext(ctx, countHouseholds); err != nil {
+		return nil, fmt.Errorf("error preparing query CountHouseholds: %w", err)
+	}
+	if q.deactivateStaleCatalogueStmt, err = db.PrepareContext(ctx, deactivateStaleCatalogue); err != nil {
+		return nil, fmt.Errorf("error preparing query DeactivateStaleCatalogue: %w", err)
+	}
+	if q.getCatalogueVersionStmt, err = db.PrepareContext(ctx, getCatalogueVersion); err != nil {
+		return nil, fmt.Errorf("error preparing query GetCatalogueVersion: %w", err)
+	}
+	if q.setCatalogueVersionStmt, err = db.PrepareContext(ctx, setCatalogueVersion); err != nil {
+		return nil, fmt.Errorf("error preparing query SetCatalogueVersion: %w", err)
+	}
+	if q.upsertCatalogueItemStmt, err = db.PrepareContext(ctx, upsertCatalogueItem); err != nil {
+		return nil, fmt.Errorf("error preparing query UpsertCatalogueItem: %w", err)
+	}
+	return &q, nil
+}
+
+func (q *Queries) Close() error {
+	var err error
+	if q.countHouseholdsStmt != nil {
+		if cerr := q.countHouseholdsStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing countHouseholdsStmt: %w", cerr)
+		}
+	}
+	if q.deactivateStaleCatalogueStmt != nil {
+		if cerr := q.deactivateStaleCatalogueStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing deactivateStaleCatalogueStmt: %w", cerr)
+		}
+	}
+	if q.getCatalogueVersionStmt != nil {
+		if cerr := q.getCatalogueVersionStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing getCatalogueVersionStmt: %w", cerr)
+		}
+	}
+	if q.setCatalogueVersionStmt != nil {
+		if cerr := q.setCatalogueVersionStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing setCatalogueVersionStmt: %w", cerr)
+		}
+	}
+	if q.upsertCatalogueItemStmt != nil {
+		if cerr := q.upsertCatalogueItemStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing upsertCatalogueItemStmt: %w", cerr)
+		}
+	}
+	return err
+}
+
+func (q *Queries) exec(ctx context.Context, stmt *sql.Stmt, query string, args ...interface{}) (sql.Result, error) {
+	switch {
+	case stmt != nil && q.tx != nil:
+		return q.tx.StmtContext(ctx, stmt).ExecContext(ctx, args...)
+	case stmt != nil:
+		return stmt.ExecContext(ctx, args...)
+	default:
+		return q.db.ExecContext(ctx, query, args...)
+	}
+}
+
+func (q *Queries) query(ctx context.Context, stmt *sql.Stmt, query string, args ...interface{}) (*sql.Rows, error) {
+	switch {
+	case stmt != nil && q.tx != nil:
+		return q.tx.StmtContext(ctx, stmt).QueryContext(ctx, args...)
+	case stmt != nil:
+		return stmt.QueryContext(ctx, args...)
+	default:
+		return q.db.QueryContext(ctx, query, args...)
+	}
+}
+
+func (q *Queries) queryRow(ctx context.Context, stmt *sql.Stmt, query string, args ...interface{}) *sql.Row {
+	switch {
+	case stmt != nil && q.tx != nil:
+		return q.tx.StmtContext(ctx, stmt).QueryRowContext(ctx, args...)
+	case stmt != nil:
+		return stmt.QueryRowContext(ctx, args...)
+	default:
+		return q.db.QueryRowContext(ctx, query, args...)
+	}
+}
+
 type Queries struct {
-	db DBTX
+	db                           DBTX
+	tx                           *sql.Tx
+	countHouseholdsStmt          *sql.Stmt
+	deactivateStaleCatalogueStmt *sql.Stmt
+	getCatalogueVersionStmt      *sql.Stmt
+	setCatalogueVersionStmt      *sql.Stmt
+	upsertCatalogueItemStmt      *sql.Stmt
 }
 
 func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 	return &Queries{
-		db: tx,
+		db:                           tx,
+		tx:                           tx,
+		countHouseholdsStmt:          q.countHouseholdsStmt,
+		deactivateStaleCatalogueStmt: q.deactivateStaleCatalogueStmt,
+		getCatalogueVersionStmt:      q.getCatalogueVersionStmt,
+		setCatalogueVersionStmt:      q.setCatalogueVersionStmt,
+		upsertCatalogueItemStmt:      q.upsertCatalogueItemStmt,
 	}
 }
