@@ -113,6 +113,10 @@ func TestCompute_T7_03_to_05_February(t *testing.T) {
 	if f.Warning {
 		t.Error("unexpected warning")
 	}
+	l, ok := f.Loans["loan"]
+	if !ok || l.EMIPaid != 30000_00 || l.Interest != 25000_00 || l.Principal != 5000_00 {
+		t.Errorf("per-loan figures = %+v", f.Loans)
+	}
 }
 
 func march(withWithdrawal bool) models.Checkin {
