@@ -13,13 +13,20 @@ import (
 )
 
 // Funcs are the template funcs available to every page.
-var Funcs = template.FuncMap{"inr": inr, "inrShort": inrShort, "pct": pct, "date": date}
+var Funcs = template.FuncMap{"inr": inr, "inrShort": inrShort, "pct": pct, "date": date, "abs": abs, "lower": strings.ToLower}
 
 // inr formats paise as ₹12,34,567 (models.FormatINR) with a typographic minus.
 func inr(paise int64) string { return minus(models.FormatINR(paise)) }
 
 // inrShort is the card form, ₹12.3 L / ₹1.2 Cr (models.FormatINRShort).
 func inrShort(paise int64) string { return minus(models.FormatINRShort(paise)) }
+
+func abs(n int64) int64 {
+	if n < 0 {
+		return -n
+	}
+	return n
+}
 
 func minus(s string) string { return strings.Replace(s, "-", "−", 1) }
 
