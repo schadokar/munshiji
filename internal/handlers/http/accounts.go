@@ -1,0 +1,465 @@
+package handlers
+
+import (
+	"errors"
+	"fmt"
+	"math"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/schadokar/munshiji/internal/handlers/http/view"
+	"github.com/schadokar/munshiji/internal/models"
+	"github.com/schadokar/munshiji/internal/usecase/ledger"
+	"github.com/schadokar/munshiji/internal/usecase/loan"
+)
+
+type acctView struct {
+	shellPage
+	view.AccountsPage
+}
+
+var currencies = []string{"INR", "USD", "EUR"}
+
+func initials(name string) string {
+	var b strings.Builder
+	for _, r := range name {
+		if r >= 'A' && r <= 'Z' || r >= 'a' && r <= 'z' {
+			b.WriteRune(r)
+		}
+		if b.Len() == 2 {
+			break
+		}
+	}
+	return strings.ToUpper(b.String())
+}
+
+func groupOf(a models.AccountRow) string {
+	switch {
+	case a.ParentID != "" || a.Kind == "brokerage":
+		return "Brokerages"
+	case a.Class == "loan":
+		return "Loans"
+	case a.Nature == "liability":
+		return "Credit cards"
+	case a.Class == "receivable":
+		return "Money lent"
+	case a.Class == "investment":
+		return "Investments"
+	}
+	return "Cash & bank"
+}
+
+// accountsPage is the grouped balance sheet (D-045), valued at each owner's latest check-in.
+func (s *Server) accountsPage(w http.ResponseWriter, r *http.Request, c *reqCtx) error {
+	ctx := r.Context()
+	rows, err := s.Ledger.ListAccounts(ctx, c.Scope, true)
+	if err != nil {
+		return err
+	}
+	vals, err := s.Report.AccountValues(ctx, c.Scope)
+	if err != nil {
+		return err
+	}
+	profiles, err := s.Household.ListProfiles(ctx, true)
+	if err != nil {
+		return err
+	}
+	owners := profileNames(profiles)
+
+	var pg view.AccountsPage
+	toRow := func(a models.AccountRow) view.AcctRow {
+		v := vals.ByAccount[a.ID]
+		row := view.AcctRow{ID: string(a.ID), Name: a.Name, Kind: a.KindLabel, Owner: owners[a.ProfileID], Tag: a.TagName, Initials: initials(a.Name),
+			Value: v.Value, New: !v.HasPrev, Unlinked: a.Unlinked, Child: a.ParentID != ""}
+		if v.HasPrev {
+			row.Delta = v.Value - v.Prev
+			row.Good = (a.Nature == "asset") == (row.Delta > 0)
+		}
+		return row
+	}
+	groups := map[string]*view.AcctGroup{}
+	order := []string{"Cash & bank", "Brokerages", "Investments", "Money lent", "Credit cards", "Loans"}
+	for _, t := range order {
+		groups[t] = &view.AcctGroup{Title: t}
+	}
+	add := func(a models.AccountRow) {
+		g := groups[groupOf(a)]
+		g.Rows = append(g.Rows, toRow(a))
+		g.Total += vals.ByAccount[a.ID].Value
+	}
+	for _, a := range rows {
+		switch {
+		case a.Archived:
+			pg.Archived = append(pg.Archived, toRow(a))
+		case a.ParentID == "":
+			add(a)
+			for _, ch := range rows { // holdings sit right under their brokerage (D-055)
+				if ch.ParentID == a.ID && !ch.Archived {
+					add(ch)
+				}
+			}
+		}
+	}
+	assets, liabs := view.AcctSheet{Title: "Assets"}, view.AcctSheet{Title: "Liabilities"}
+	for _, t := range order[:4] {
+		if g := groups[t]; len(g.Rows) > 0 {
+			assets.Groups, assets.Total = append(assets.Groups, *g), assets.Total+g.Total
+		}
+	}
+	for _, t := range order[4:] {
+		if g := groups[t]; len(g.Rows) > 0 {
+			liabs.Groups, liabs.Total = append(liabs.Groups, *g), liabs.Total+g.Total
+		}
+	}
+	pg.Sheets = []view.AcctSheet{assets, liabs}
+	pg.Assets, pg.Liabilities, pg.NetWorth = assets.Total, liabs.Total, assets.Total-liabs.Total
+	pg.ShowArchived, pg.ArchivedCount = r.URL.Query().Get("archived") == "1", len(pg.Archived)
+	var asOf []string
+	for _, id := range c.Scope.IDs() {
+		if d, ok := vals.AsOf[id]; ok {
+			t, _ := time.Parse("2006-01-02", d)
+			asOf = append(asOf, owners[id]+" "+t.Format("2 Jan"))
+		}
+	}
+	pg.AsOf = strings.Join(asOf, " · ")
+	return s.render(w, http.StatusOK, "accounts.html", acctView{s.shell(r, c, "Accounts"), pg})
+}
+
+// ---- the drawer ----
+
+// emiFormula is the standard EMI: P·r·(1+r)^n ÷ ((1+r)^n − 1), r = annual rate ÷ 12.
+func emiFormula(principal, annualPct float64, months int) float64 {
+	r := annualPct / 1200
+	if r == 0 {
+		return principal / float64(months)
+	}
+	pow := math.Pow(1+r, float64(months))
+	return principal * r * pow / (pow - 1)
+}
+
+// emiFor reads the loan fields of a form and returns the formula's EMI in rupees, if they are usable.
+func emiFor(v url.Values) (float64, bool) {
+	p, ok := parseAmount(v.Get("principal"))
+	rate, err := strconv.ParseFloat(v.Get("rate"), 64)
+	n, err2 := strconv.Atoi(v.Get("tenure"))
+	if !ok || p <= 0 || err != nil || rate <= 0 || err2 != nil || n <= 0 {
+		return 0, false
+	}
+	return emiFormula(float64(p)/100, rate, n), true
+}
+
+func emiHint(emi float64) string {
+	return fmt.Sprintf("Formula gives %s. Keep the bank's figure if it differs.", models.FormatINR(int64(math.Round(emi))*100))
+}
+
+func (s *Server) kindMap() (map[string]models.Kind, []models.Kind) {
+	list := s.Market.Pack().Kinds
+	m := map[string]models.Kind{}
+	for _, k := range list {
+		m[k.ID] = k
+	}
+	return m, list
+}
+
+// drawerFor builds the drawer from form values. Which blocks show follows the kind (D-046, D-055).
+func (s *Server) drawerFor(r *http.Request, c *reqCtx, v url.Values, editID string, errs map[string]string) (view.AccountDrawer, error) {
+	ctx := r.Context()
+	kinds, list := s.kindMap()
+	kind := v.Get("kind")
+	if _, ok := kinds[kind]; !ok {
+		kind = "savings"
+	}
+	k := kinds[kind]
+	owner := v.Get("owner")
+	if _, ok := s.activeProfile(c, owner); !ok {
+		owner = ""
+		if _, ok := s.activeProfile(c, c.ScopeID); ok {
+			owner = c.ScopeID
+		} else if len(c.Profiles) > 0 {
+			owner = string(c.Profiles[0].ID)
+		}
+	}
+	d := view.AccountDrawer{Edit: editID != "", EditID: editID, Title: "Add account", NameLabel: "Name", Name: v.Get("name"),
+		Kind: kind, KindLabel: k.Label, Owner: owner, Currency: v.Get("currency"), Tag: v.Get("tag"), Parent: v.Get("parent"),
+		KindGroups: view.KindGroups(list), Currencies: currencies, Errors: errs,
+		CatalogueID: v.Get("catalogue_id"), Principal: v.Get("principal"), Rate: v.Get("rate"), Tenure: v.Get("tenure"),
+		Start: v.Get("start"), EMI: v.Get("emi"), EMITouched: v.Get("emi_touched") == "1"}
+	if d.Currency == "" {
+		d.Currency = string(s.Market.Pack().BaseCurrency)
+	}
+	for _, p := range c.Profiles {
+		d.Owners = append(d.Owners, view.Opt{ID: string(p.ID), Name: p.Name})
+	}
+	tags, err := s.Household.ListTags(ctx, false)
+	if err != nil {
+		return d, err
+	}
+	for _, t := range tags {
+		d.Tags = append(d.Tags, t.Name)
+	}
+	if k.RequiresParent == "brokerage" && owner != "" {
+		d.ShowBrokerage = true
+		scope, err := models.NewScope(models.ID(owner))
+		if err != nil {
+			return d, err
+		}
+		rows, err := s.Ledger.ListAccounts(ctx, scope, false)
+		if err != nil {
+			return d, err
+		}
+		for _, a := range rows {
+			if a.Kind == k.RequiresParent {
+				d.Brokerages = append(d.Brokerages, view.Opt{ID: string(a.ID), Name: a.Name})
+			}
+		}
+	}
+	if k.Catalogue != "" && editID == "" {
+		d.ShowCatalogue, d.CatType = true, k.Catalogue
+		d.CatLabel = map[string]string{"bank": "Bank", "brokerage": "Brokerage firm", "mf": "Fund"}[k.Catalogue]
+		d.NameLabel = "Name (filled from the list, or typed)"
+	}
+	if d.LoanTerms = k.Class == "loan"; d.LoanTerms {
+		if emi, ok := emiFor(v); ok {
+			d.EMIHint = emiHint(emi)
+			if !d.EMITouched {
+				d.EMI = amountText(int64(math.Round(emi)) * 100)
+			}
+		}
+	}
+	if d.Edit {
+		d.Title = "Edit account"
+		d.HistoryHref = "/reports?tab=timeline&account=" + editID
+		goals, err := s.Goals.ListGoals(ctx, c.Scope, false)
+		if err != nil {
+			return d, err
+		}
+		var names []string
+		for _, g := range goals {
+			for _, f := range g.Funding {
+				if string(f.AccountID) == editID {
+					names = append(names, g.Goal.Name)
+				}
+			}
+		}
+		d.GoalsText = strings.Join(names, ", ")
+	}
+	return d, nil
+}
+
+func (s *Server) drawerGet(w http.ResponseWriter, r *http.Request, c *reqCtx) error {
+	q := r.URL.Query()
+	if id := q.Get("edit"); id != "" {
+		if _, err := s.Ledger.GetAccount(r.Context(), models.ID(id)); err != nil {
+			return err
+		}
+	}
+	d, err := s.drawerFor(r, c, q, q.Get("edit"), nil)
+	if err != nil {
+		return err
+	}
+	return s.block(w, http.StatusOK, "drawer", d)
+}
+
+// editGet opens the drawer on a saved account.
+func (s *Server) editGet(w http.ResponseWriter, r *http.Request, c *reqCtx) error {
+	ctx := r.Context()
+	a, err := s.Ledger.GetAccount(ctx, models.ID(r.PathValue("id")))
+	if err != nil {
+		return err
+	}
+	v := url.Values{"name": {a.Name}, "kind": {a.Kind}, "owner": {string(a.ProfileID)}, "currency": {string(a.Currency)}, "parent": {string(a.ParentID)}, "emi_touched": {"1"}}
+	if a.TagID != "" {
+		tags, err := s.Household.ListTags(ctx, true)
+		if err != nil {
+			return err
+		}
+		for _, t := range tags {
+			if t.ID == a.TagID {
+				v.Set("tag", t.Name)
+			}
+		}
+	}
+	if a.Class == "loan" {
+		l, err := s.Loans.GetLoan(ctx, a.ID)
+		if err != nil {
+			return err
+		}
+		v.Set("principal", amountText(l.Principal))
+		v.Set("rate", ppmText(l.CurrentRatePPM))
+		v.Set("tenure", strconv.Itoa(l.TenureMonths))
+		v.Set("start", l.StartOn)
+		v.Set("emi", amountText(l.EMI))
+	}
+	d, err := s.drawerFor(r, c, v, string(a.ID), nil)
+	if err != nil {
+		return err
+	}
+	kinds, _ := s.kindMap()
+	if kinds[a.Kind].Catalogue != "" {
+		d.LinkNote = "Not linked to the catalogue (typed by hand)."
+		if a.CatalogueItemID != "" {
+			d.LinkNote = "Linked to the catalogue."
+		}
+	}
+	return s.block(w, http.StatusOK, "drawer", d)
+}
+
+// emiGet refreshes the EMI hint, and the EMI field unless the bank's figure was typed.
+func (s *Server) emiGet(w http.ResponseWriter, r *http.Request, c *reqCtx) error {
+	q := r.URL.Query()
+	emi, ok := emiFor(q)
+	data := struct {
+		Hint, EMI string
+		Touched   bool
+	}{Touched: q.Get("emi_touched") == "1"}
+	if ok {
+		data.Hint, data.EMI = emiHint(emi), amountText(int64(math.Round(emi))*100)
+	}
+	return s.block(w, http.StatusOK, "emi", data)
+}
+
+// catalogueSearch lists catalogue items of one type whose name contains every word of q (D-055).
+func (s *Server) catalogueSearch(w http.ResponseWriter, r *http.Request, c *reqCtx) error {
+	typ, q := r.URL.Query().Get("type"), strings.TrimSpace(r.URL.Query().Get("q"))
+	var items []models.CatalogueItem
+	if q != "" {
+		var err error
+		if items, err = s.Catalogue.Search(r.Context(), s.Market.Pack().Market, typ, q, 8); err != nil {
+			return err
+		}
+	} else if typ != "bank" && typ != "brokerage" && typ != "mf" {
+		return fmt.Errorf("unknown catalogue type %q: %w", typ, models.ErrInvalid)
+	}
+	return s.block(w, http.StatusOK, "catres", map[string]any{"Items": items, "Query": strings.ToLower(q)})
+}
+
+// fieldOf guesses which drawer field a usecase message is about, so it shows next to that field.
+func fieldOf(msg string) string {
+	m := strings.ToLower(msg)
+	for _, f := range []string{"parent", "catalogue", "tag", "currency", "loan", "profile"} {
+		if strings.Contains(m, f) {
+			switch f {
+			case "catalogue":
+				return "name"
+			case "loan":
+				return "principal"
+			case "profile":
+				return "owner"
+			}
+			return f
+		}
+	}
+	return "name"
+}
+
+// accountSave creates or edits an account (step 5 rules); on errors the drawer comes back with what was typed (X-14).
+func (s *Server) accountSave(w http.ResponseWriter, r *http.Request, c *reqCtx) error {
+	ctx := r.Context()
+	r.ParseForm()
+	v := r.PostForm
+	editID := models.ID(v.Get("edit"))
+	errs := map[string]string{}
+
+	var cur models.Account
+	if editID != "" {
+		a, err := s.Ledger.GetAccount(ctx, editID)
+		if err != nil {
+			return err
+		}
+		cur = a
+		v.Set("kind", a.Kind) // the kind never changes after saving (D-046)
+		v.Set("owner", string(a.ProfileID))
+	}
+	kinds, _ := s.kindMap()
+	k, kindOK := kinds[v.Get("kind")]
+	name := strings.TrimSpace(v.Get("name"))
+	if name == "" {
+		errs["name"] = "Name is required."
+	}
+	if !kindOK {
+		errs["kind"] = "Choose a kind."
+	}
+	if _, ok := s.activeProfile(c, v.Get("owner")); !ok && editID == "" {
+		errs["owner"] = "Choose an owner."
+	}
+	var tagID models.ID
+	if t := strings.TrimSpace(v.Get("tag")); t != "" {
+		tags, err := s.Household.ListTags(ctx, true)
+		if err != nil {
+			return err
+		}
+		for _, x := range tags {
+			if strings.EqualFold(x.Name, t) {
+				tagID = x.ID
+			}
+		}
+		if tagID == "" {
+			errs["tag"] = "Unknown tag."
+		}
+	}
+	var terms *models.LoanTerms
+	if kindOK && k.Class == "loan" {
+		terms = &models.LoanTerms{}
+		var ok bool
+		if terms.Principal, ok = parseAmount(v.Get("principal")); !ok || terms.Principal <= 0 {
+			errs["principal"] = "Enter the principal."
+		}
+		if ppm, ok := parseScaled(v.Get("rate"), 4); !ok || ppm <= 0 || ppm > 1_000_000 {
+			errs["rate"] = "Enter the annual rate in percent."
+		} else {
+			terms.AnnualRatePPM = ppm
+		}
+		if n, err := strconv.Atoi(v.Get("tenure")); err != nil || n <= 0 {
+			errs["tenure"] = "Enter the tenure in months."
+		} else {
+			terms.TenureMonths = n
+		}
+		if _, err := time.Parse("2006-01-02", v.Get("start")); err != nil {
+			errs["start"] = "Enter the start date."
+		} else {
+			terms.StartOn = v.Get("start")
+		}
+		if emi, ok := parseAmount(v.Get("emi")); !ok {
+			errs["emi"] = "EMI must be a number."
+		} else if emi > 0 {
+			terms.EMI = emi
+		} else if f, ok := emiFor(v); ok {
+			terms.EMI = int64(math.Round(f)) * 100 // not typed: the formula's figure
+		}
+	}
+	if len(errs) == 0 {
+		var err error
+		if editID != "" {
+			err = s.Ledger.EditAccount(ctx, editID, ledger.EditAccountInput{Name: name, Kind: cur.Kind, TagID: tagID, CatalogueItemID: cur.CatalogueItemID})
+			if err == nil && terms != nil {
+				err = s.Loans.EditTerms(ctx, editID, loan.TermsInput{Principal: terms.Principal, TenureMonths: terms.TenureMonths, StartOn: terms.StartOn, EMI: terms.EMI})
+			}
+		} else {
+			_, err = s.Ledger.CreateAccount(ctx, ledger.CreateAccountInput{ProfileID: models.ID(v.Get("owner")), Name: name, Kind: v.Get("kind"),
+				Currency: v.Get("currency"), TagID: tagID, ParentID: models.ID(v.Get("parent")), CatalogueItemID: v.Get("catalogue_id"), Loan: terms})
+		}
+		switch {
+		case err == nil:
+			return redirect(w, r, "/accounts")
+		case errors.Is(err, models.ErrInvalid) || errors.Is(err, models.ErrConflict):
+			errs[fieldOf(err.Error())] = cleanMessage(err)
+		default:
+			return err
+		}
+	}
+	d, err := s.drawerFor(r, c, v, string(editID), errs)
+	if err != nil {
+		return err
+	}
+	return s.block(w, http.StatusUnprocessableEntity, "drawer", d)
+}
+
+func (s *Server) accountArchive(w http.ResponseWriter, r *http.Request, c *reqCtx) error {
+	if err := s.Ledger.ArchiveAccount(r.Context(), models.ID(r.PathValue("id"))); err != nil {
+		return err
+	}
+	return redirect(w, r, "/accounts")
+}

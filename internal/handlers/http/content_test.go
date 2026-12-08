@@ -1,0 +1,359 @@
+package handlers
+
+import (
+	"net/http"
+	"net/url"
+	"strings"
+	"testing"
+
+	"github.com/PuerkitoBio/goquery"
+
+	"github.com/schadokar/munshiji/internal/models"
+)
+
+// T-13.3: each page shows real data from "Shubham's February": the same numbers the UI fixtures
+// and the usecase tests use (spent 50,000, untracked 8,000, loan interest 25,000, ...).
+
+func TestDashboard_T13_03(t *testing.T) {
+	e := newSeeded(t)
+	d, _ := e.page("/")
+	if got := text(d, `.pagehead .month b`); got != "Feb 2027" {
+		t.Fatalf("month = %q (default is the latest month with check-ins)", got)
+	}
+	paise := func(label string) string {
+		v, _ := d.Find(`[data-testid=kpi-` + label + `]`).Attr("data-paise")
+		return v
+	}
+	if paise("income") != "15000000" || paise("spent") != "5000000" || paise("invested") != "1000000" {
+		t.Errorf("KPIs = income %s spent %s invested %s", paise("income"), paise("spent"), paise("invested"))
+	}
+	if got := text(d, `[data-testid=kpi-rate]`); got != "67%" { // (10,000 + 5,000 + 85,000) / 1,50,000
+		t.Errorf("savings rate = %q", got)
+	}
+	// the funnel adds up per D-057 and names every sink (UT-3.2)
+	data := d.Find(`#sankey-data`).Text()
+	for _, n := range []string{"Groceries", "Dining out", "Untracked", "Loan interest", "Invested", "Loan principal repaid", "Added to cash", "Salary"} {
+		if !strings.Contains(data, `"name":"`+n+`"`) {
+			t.Errorf("sankey lacks %q", n)
+		}
+	}
+	// Priya has not checked in for February: a due chip, and her state in the note
+	if got := text(d, `[data-testid=due-chip]`); got != "Check-in due · Priya" {
+		t.Errorf("due chip = %q", got)
+	}
+	if note := text(d, `[data-testid=funnel-note]`); !strings.Contains(note, "Shubham 28 Feb") || !strings.Contains(note, "Priya: no check-in yet") {
+		t.Errorf("funnel note = %q", note)
+	}
+	// net worth: assets 4,51,000 - liabilities 30,20,000
+	if got := text(d, `[data-testid=nw-value]`); got != "−₹25,69,000" {
+		t.Errorf("net worth = %q", got)
+	}
+	// an empty month shows the empty state with a link to start the check-in (UT-3.3)
+	d, _ = e.page("/?month=2026-06")
+	if d.Find(`[data-testid=dash-empty]`).Length() != 1 {
+		t.Error("no empty state for a month without check-ins")
+	}
+	// January is a baseline: no flows to draw (the funnel says so)
+	d, _ = e.page("/?month=2027-01")
+	if !strings.Contains(text(d, `[data-testid=dash-warning]`), "baseline") {
+		t.Errorf("baseline month: %q", text(d, `[data-testid=dash-warning]`))
+	}
+	// the next-month arrow stops at the latest month
+	d, _ = e.page("/")
+	if d.Find(`a[data-testid=month-next]`).Length() != 0 {
+		t.Error("› offered past the latest month")
+	}
+}
+
+func TestDashboard_NegativeSpendingWarns(t *testing.T) {
+	e := newSeeded(t)
+	mar := e.feb
+	mar.ID, mar.CheckedOn, mar.Transactions = "", "2027-03-31", nil
+	mar.Balances = nil
+	for _, b := range e.feb.Balances {
+		if b.AccountID == e.acc["HDFC Salary"] {
+			b.Amount = rupees(475000) // FD matured into HDFC with no withdrawal recorded
+		}
+		if b.AccountID == e.acc["FD1"] {
+			b.Amount = 0
+		}
+		mar.Balances = append(mar.Balances, b)
+	}
+	saved, err := e.deps.Checkins.Create(t.Context(), mar)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, _ := e.page("/")
+	w := text(d, `[data-testid=dash-warning]`)
+	if !strings.Contains(w, "negative") || d.Find(`#sankey-data`).Length() != 0 {
+		t.Fatalf("warning = %q, sankey drawn: %v", w, d.Find(`#sankey-data`).Length() != 0)
+	}
+	if href, _ := d.Find(`[data-testid=dash-warning] a`).Attr("href"); href != "/checkins/"+string(saved.ID) {
+		t.Errorf("warning link = %q", href)
+	}
+}
+
+func TestTransactions_T13_03(t *testing.T) {
+	e := newSeeded(t)
+	d, _ := e.page("/transactions") // the clock reads 10 Mar 2027: the default range is Dec to Mar
+	blocks := d.Find(`[data-testid=tx-block]`)
+	if blocks.Length() != 2 { // Shubham's February, and January's baseline
+		t.Fatalf("blocks = %d", blocks.Length())
+	}
+	feb := blocks.First()
+	rows := feb.Find(`[data-testid=tx-row]`)
+	if rows.Length() != 2 || !strings.Contains(rows.First().Text(), "Groceries") || !strings.Contains(rows.First().Text(), "₹12,000") {
+		t.Errorf("rows = %q", feb.Find(`[data-testid=tx-row]`).Text())
+	}
+	foot := feb.Find(".txfoot").Text()
+	for _, want := range []string{"Spent ₹50,000", "tracked ₹17,000", "loan interest ₹25,000", "untracked ₹8,000 · 32%"} {
+		if !strings.Contains(foot, want) {
+			t.Errorf("footer %q lacks %q", foot, want)
+		}
+	}
+	if href, _ := feb.Find(`a.edit`).Attr("href"); href != "/checkins/"+string(e.feb.ID) {
+		t.Errorf("edit link = %q", href)
+	}
+	d, _ = e.page("/transactions?category=Groceries")
+	if d.Find(`[data-testid=tx-row]`).Length() != 1 {
+		t.Errorf("category filter: %d rows", d.Find(`[data-testid=tx-row]`).Length())
+	}
+	d, _ = e.page("/transactions?kind=withdrawals")
+	if d.Find(`[data-testid=tx-empty]`).Length() != 1 {
+		t.Error("withdrawals filter should find nothing")
+	}
+	d, _ = e.page("/transactions?saved=1")
+	if d.Find(`[data-testid=flash]`).Length() != 1 {
+		t.Error("no saved flash")
+	}
+	// Scope: Priya has nothing
+	e.get("/scope?to=" + string(e.priya.ID))
+	d, _ = e.page("/transactions")
+	if d.Find(`[data-testid=tx-empty]`).Length() != 1 {
+		t.Error("Priya's scope shows Shubham's transactions")
+	}
+}
+
+func TestAccounts_T13_03(t *testing.T) {
+	e := newSeeded(t)
+	d, _ := e.page("/accounts")
+	if got := text(d, `[data-testid=nw-assets]`); got != "₹4,51,000" {
+		t.Errorf("assets = %q", got)
+	}
+	if got := text(d, `[data-testid=nw-liabilities]`); got != "₹30,20,000" {
+		t.Errorf("liabilities = %q", got)
+	}
+	if got := text(d, `[data-testid=as-of]`); !strings.Contains(got, "Shubham 28 Feb") {
+		t.Errorf("as of = %q", got)
+	}
+	row := func(name string) *goquery.Selection {
+		return d.Find(`[data-testid=acct-row]`).FilterFunction(func(_ int, s *goquery.Selection) bool { return strings.Contains(s.Find("b").Text(), name) })
+	}
+	hdfc := row("HDFC Salary")
+	if !strings.Contains(hdfc.Text(), "₹2,90,000") || !strings.Contains(hdfc.Text(), "▲ ₹90,000") || !strings.Contains(hdfc.Find(".av").Text(), "HD") {
+		t.Errorf("HDFC row = %q", hdfc.Text())
+	}
+	if !strings.Contains(row("PPFAS").Text(), "unlinked") || !row("PPFAS").HasClass("child") {
+		t.Errorf("PPFAS row = %q (class %v)", row("PPFAS").Text(), row("PPFAS").AttrOr("class", ""))
+	}
+	card := row("ICICI Card")
+	if !strings.Contains(card.Text(), "₹25,000") || !strings.Contains(card.Text(), "▲ ₹5,000") || card.Find(".bad").Length() != 1 {
+		t.Errorf("card row = %q", card.Text())
+	}
+	if !strings.Contains(row("SBI Savings").Find(".new").Text(), "new") {
+		t.Error("an account with no check-in is not marked new")
+	}
+	// archive and "Show archived"
+	if resp, _ := e.post("/accounts/"+string(e.acc["Lent to Ramesh"])+"/archive", nil); resp.StatusCode != http.StatusSeeOther {
+		t.Fatalf("archive = %d", resp.StatusCode)
+	}
+	d, _ = e.page("/accounts?archived=1")
+	if d.Find(`[data-testid=archived-row]`).Length() != 1 || strings.Contains(d.Find(`[data-testid=sheet]`).Text(), "Lent to Ramesh") {
+		t.Error("archived account not moved to the archived list")
+	}
+}
+
+func TestLoans_T13_03(t *testing.T) {
+	e := newSeeded(t)
+	d, _ := e.page("/loans")
+	item := d.Find(`[data-testid=loan-item]`)
+	if item.Length() != 1 || !strings.Contains(item.Text(), "Home loan") || !strings.Contains(item.Text(), "Shubham") {
+		t.Fatalf("items = %q", item.Text())
+	}
+	if got := text(d, `[data-testid=stat-outstanding] .v`); got != "₹29,95,000" {
+		t.Errorf("outstanding = %q", got)
+	}
+	if got := text(d, `[data-testid=stat-rate] .v`); got != "8.50% · ₹30,000" {
+		t.Errorf("rate and EMI = %q", got)
+	}
+	rows := d.Find(`[data-testid=emi-row]`)
+	if rows.Length() != 2 {
+		t.Fatalf("rows = %d", rows.Length())
+	}
+	feb, jan := rows.First().Text(), rows.Last().Text()
+	for _, want := range []string{"28 Feb 2027", "₹30,000", "₹25,000", "₹5,000", "₹29,95,000", "8.50%"} {
+		if !strings.Contains(feb, want) {
+			t.Errorf("February row %q lacks %q", feb, want)
+		}
+	}
+	if !strings.Contains(jan, "baseline") {
+		t.Errorf("first check-in not marked baseline: %q", jan)
+	}
+	if d.Find(`[data-testid=stat-payoff]`).Length() != 1 || d.Find(`[data-testid=rate-row]`).Length() != 1 {
+		t.Error("projection or rate history missing")
+	}
+	if got := text(d, `[data-testid=terms]`); !strings.Contains(got, "₹30,00,000") || !strings.Contains(got, "180 months") {
+		t.Errorf("terms = %q", got)
+	}
+	// Priya has no loans
+	e.get("/scope?to=" + string(e.priya.ID))
+	d, _ = e.page("/loans")
+	if d.Find(`[data-testid=loans-empty]`).Length() != 1 {
+		t.Error("Priya sees a loan")
+	}
+}
+
+func TestLoans_ChangeRate(t *testing.T) {
+	e := newSeeded(t)
+	id := string(e.acc["Home loan"])
+	d, _ := e.page("/loans/" + id + "/rate")
+	if d.Find(`input[name=rate]`).Length() != 1 || d.Find(`input[name=date]`).Length() != 1 {
+		t.Fatal("drawer lacks the rate and date fields")
+	}
+	resp, _ := e.post("/loans/"+id+"/rate", url.Values{"rate": {"9.25"}, "date": {"2027-04-05"}})
+	if resp.StatusCode != http.StatusSeeOther || resp.Header.Get("Location") != "/loans?loan="+id {
+		t.Fatalf("save = %d %q", resp.StatusCode, resp.Header.Get("Location"))
+	}
+	d, _ = e.page("/loans?loan=" + id)
+	if d.Find(`[data-testid=rate-row]`).Length() != 2 || !strings.Contains(text(d, `[data-testid=stat-rate] .v`), "9.25%") {
+		t.Errorf("after the change: %q", text(d, `[data-testid=stat-rate] .v`))
+	}
+	// htmx gets HX-Redirect, not a 303 it would follow into the drawer
+	req, _ := http.NewRequest("POST", e.ts.URL+"/loans/"+id+"/rate", strings.NewReader(url.Values{"rate": {"9.5"}, "date": {"2027-05-05"}}.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req.Header.Set("HX-Request", "true")
+	if resp, _ := e.do(req); resp.Header.Get("HX-Redirect") != "/loans?loan="+id {
+		t.Errorf("HX-Redirect = %q", resp.Header.Get("HX-Redirect"))
+	}
+	for name, f := range map[string]url.Values{
+		"same date": {"rate": {"9"}, "date": {"2027-04-05"}},
+		"no rate":   {"rate": {""}, "date": {"2027-06-05"}},
+		"bad date":  {"rate": {"9"}, "date": {"soon"}},
+		"too high":  {"rate": {"150"}, "date": {"2027-06-05"}},
+	} {
+		resp, body := e.post("/loans/"+id+"/rate", f)
+		if resp.StatusCode != http.StatusUnprocessableEntity || !strings.Contains(body, `class="err"`) {
+			t.Errorf("%s = %d", name, resp.StatusCode)
+		}
+	}
+}
+
+func (e *env) emergencyGoal() models.Goal {
+	e.t.Helper()
+	g, err := e.deps.Goals.CreateGoal(e.t.Context(), goalInput("Emergency fund", rupees(1000000), "", []models.ID{e.sir.ID},
+		models.Allocation{AccountID: e.acc["FD1"], ShareBP: 10000}, models.Allocation{AccountID: e.acc["HDFC Salary"], ShareBP: 10000}))
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	return g
+}
+
+func TestGoals_T13_03(t *testing.T) {
+	e := newSeeded(t)
+	e.emergencyGoal() // FD1 1,00,000 + HDFC 2,90,000 = 3,90,000 of 10,00,000
+	d, _ := e.page("/goals")
+	card := d.Find(`[data-testid=goal-card]`)
+	if card.Length() != 1 {
+		t.Fatalf("cards = %d", card.Length())
+	}
+	txt := card.Text()
+	for _, want := range []string{"Emergency fund", "₹3.9 L", "of ₹10.0 L", "39%", "no target date", "₹6.1 L left"} {
+		if !strings.Contains(txt, want) {
+			t.Errorf("card %q lacks %q", txt, want)
+		}
+	}
+	if !strings.Contains(card.Find(".alloc").Text(), "100% = ₹2.9 L") {
+		t.Errorf("funding = %q", card.Find(".alloc").Text())
+	}
+	// a goal on the Dashboard too
+	d, _ = e.page("/")
+	if !strings.Contains(text(d, `[data-testid=goal]`), "39%") {
+		t.Errorf("dashboard goal = %q", text(d, `[data-testid=goal]`))
+	}
+}
+
+func TestGoals_DrawerSaveArchive(t *testing.T) {
+	e := newSeeded(t)
+	sir := string(e.sir.ID)
+	d, _ := e.page("/goals/drawer")
+	if d.Find(`input[name=member][value="`+sir+`"]`).Length() != 1 {
+		t.Fatal("no member checkbox")
+	}
+	rows := d.Find(`[data-testid=alloc-row]`)
+	if rows.Length() == 0 {
+		t.Fatal("no allocation rows for the default member")
+	}
+	d.Find(`[data-testid=alloc-row]`).Each(func(_ int, s *goquery.Selection) { // UT-8.2: no loan, no money lent, no card
+		for _, bad := range []string{"Home loan", "Lent to Ramesh", "ICICI Card"} {
+			if strings.Contains(s.Text(), bad) {
+				t.Errorf("drawer offers %s", bad)
+			}
+		}
+	})
+	form := url.Values{"name": {"House"}, "target": {"5,00,000"}, "date": {"2028-12"}, "member": {sir}, "pct." + string(e.acc["HDFC Salary"]): {"50"}}
+	resp, _ := e.post("/goals", form)
+	if resp.StatusCode != http.StatusSeeOther || resp.Header.Get("Location") != "/goals" {
+		t.Fatalf("save = %d", resp.StatusCode)
+	}
+	d, _ = e.page("/goals")
+	if txt := d.Find(`[data-testid=goal-card]`).Text(); !strings.Contains(txt, "House") || !strings.Contains(txt, "₹1.5 L") || !strings.Contains(txt, "Dec 2028") {
+		t.Errorf("card = %q", txt)
+	}
+	// over 100% across goals is refused with the account named, before the usecase has to
+	other := url.Values{"name": {"Second"}, "target": {"1,00,000"}, "member": {sir}, "pct." + string(e.acc["HDFC Salary"]): {"60"}}
+	resp, body := e.post("/goals", other)
+	if resp.StatusCode != http.StatusUnprocessableEntity || !strings.Contains(body, "over 100%") || !strings.Contains(body, `value="Second"`) {
+		t.Fatalf("over the cap = %d", resp.StatusCode)
+	}
+	for name, f := range map[string]url.Values{
+		"no name":   {"name": {""}, "target": {"1"}, "member": {sir}},
+		"no target": {"name": {"x"}, "target": {"abc"}, "member": {sir}},
+		"no member": {"name": {"x"}, "target": {"1"}},
+		"bad date":  {"name": {"x"}, "target": {"1"}, "member": {sir}, "date": {"soon"}},
+	} {
+		if resp, _ := e.post("/goals", f); resp.StatusCode != http.StatusUnprocessableEntity {
+			t.Errorf("%s = %d", name, resp.StatusCode)
+		}
+	}
+	// the live preview recomputes the summary and the over-100% state
+	resp, body = e.post("/goals/preview", url.Values{"target": {"5,00,000"}, "member": {sir}, "pct." + string(e.acc["HDFC Salary"]): {"100"}})
+	if resp.StatusCode != 200 || !strings.Contains(body, "₹2,90,000") {
+		t.Errorf("preview = %d %.200s", resp.StatusCode, body)
+	}
+	// archive and unarchive
+	list, _ := e.deps.Goals.ListGoals(t.Context(), e.sirScope(), false)
+	id := string(list[0].Goal.ID)
+	if resp, _ := e.post("/goals/"+id+"/archive", nil); resp.StatusCode != http.StatusSeeOther {
+		t.Fatalf("archive = %d", resp.StatusCode)
+	}
+	d, _ = e.page("/goals?archived=1")
+	if d.Find(`[data-testid=archived-goal]`).Length() != 1 || d.Find(`[data-testid=goal-card]`).Length() != 0 {
+		t.Error("archived goal not listed apart")
+	}
+	if resp, _ := e.post("/goals/"+id+"/unarchive", nil); resp.StatusCode != http.StatusSeeOther {
+		t.Fatalf("unarchive = %d", resp.StatusCode)
+	}
+	// editing a saved goal opens it with its values
+	d, _ = e.page("/goals/drawer?id=" + id)
+	if d.Find(`input[name=name]`).AttrOr("value", "") != "House" || d.Find(`input[name=date]`).AttrOr("value", "") != "2028-12" {
+		t.Errorf("edit drawer: %q / %q", d.Find(`input[name=name]`).AttrOr("value", ""), d.Find(`input[name=date]`).AttrOr("value", ""))
+	}
+}
+
+func (e *env) sirScope() models.Scope {
+	s, err := e.deps.Household.Profile(e.t.Context(), e.sir.ID)
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	return s
+}

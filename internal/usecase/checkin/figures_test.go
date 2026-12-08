@@ -113,6 +113,10 @@ func TestCompute_T7_03_to_05_February(t *testing.T) {
 	if f.Warning {
 		t.Error("unexpected warning")
 	}
+	// net worth: assets 2,90,000 + 1,00,000 + 61,000 = 4,51,000; owed 25,000 + 29,95,000
+	if f.Assets != inr(rs(451000)) || f.Liabilities != inr(rs(3020000)) || f.OpeningNetWorth != inr(rs(350000-3020000)) || f.PrevOn != "2027-01-31" {
+		t.Errorf("net worth figures: assets %v liabilities %v opening %v prev %s", f.Assets, f.Liabilities, f.OpeningNetWorth, f.PrevOn)
+	}
 	if f.MoneyLent != inr(0) {
 		t.Errorf("money lent = %v", f.MoneyLent)
 	}

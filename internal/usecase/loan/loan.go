@@ -141,6 +141,7 @@ type ListRow struct {
 	Name           string
 	ProfileID      models.ID
 	OwnerName      string
+	Principal      int64
 	HasOutstanding bool
 	Outstanding    int64
 	RepaidBP       int64 // share of the principal repaid, in basis points, kept between 0 and 10000
@@ -178,7 +179,7 @@ func (s *Service) ListLoans(ctx context.Context, scope models.Scope) ([]ListRow,
 			}
 		}
 		d := s.detail(l, mine)
-		r := ListRow{AccountID: id, Name: l.Account.Name, ProfileID: pid, OwnerName: owners[pid], HasOutstanding: d.HasOutstanding, Outstanding: d.Outstanding}
+		r := ListRow{AccountID: id, Name: l.Account.Name, Principal: l.Principal, ProfileID: pid, OwnerName: owners[pid], HasOutstanding: d.HasOutstanding, Outstanding: d.Outstanding}
 		if d.HasOutstanding && l.Principal > 0 {
 			r.RepaidBP = max(0, min(10000, (l.Principal-d.Outstanding)*10000/l.Principal))
 		}

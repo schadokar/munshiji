@@ -28,7 +28,13 @@ import (
 	"github.com/schadokar/munshiji/internal/usecase/auth"
 	"github.com/schadokar/munshiji/internal/usecase/backup"
 	cat "github.com/schadokar/munshiji/internal/usecase/catalogue"
+	"github.com/schadokar/munshiji/internal/usecase/checkin"
+	"github.com/schadokar/munshiji/internal/usecase/goal"
+	"github.com/schadokar/munshiji/internal/usecase/household"
+	"github.com/schadokar/munshiji/internal/usecase/ledger"
+	"github.com/schadokar/munshiji/internal/usecase/loan"
 	"github.com/schadokar/munshiji/internal/usecase/market"
+	"github.com/schadokar/munshiji/internal/usecase/report"
 	"github.com/schadokar/munshiji/internal/version"
 )
 
@@ -66,6 +72,7 @@ type app struct {
 	auth   *auth.Service
 	cat    *cat.Service
 	backup *backup.Service
+	web    handlers.Deps
 }
 
 func newApp(ctx context.Context) (*app, error) {
@@ -85,7 +92,19 @@ func newApp(ctx context.Context) (*app, error) {
 	clk := clock.System{}
 	c := cat.New(catalogue.Embedded{}, sqlite.NewCatalogueStore(db), clk)
 	bk := backup.New(backup.Config{DataDir: cfg.DataDir, AppVersion: version.Version}, sqlite.NewBackupStore(db), sqlite.NewAuthStore(db), backupdir.FS{}, clk, packs, c)
-	return &app{db: db, auth: auth.New(sqlite.NewAuthStore(db), clk, packs, c), cat: c, backup: bk}, nil
+	authSvc := auth.New(sqlite.NewAuthStore(db), clk, packs, c)
+
+	profiles, tags, ledgerStore := sqlite.NewProfileStore(db), sqlite.NewTagStore(db), sqlite.NewLedgerStore(db)
+	hh := household.New(profiles, tags, clk)
+	ck := checkin.New(sqlite.NewCheckinStore(db), ledgerStore, ledgerStore, profiles, packs, clk)
+	loans := loan.New(sqlite.NewLoanStore(db), ck, profiles, clk)
+	web := handlers.Deps{
+		Auth: authSvc, Household: hh, Checkins: ck, Loans: loans, Catalogue: c, Market: packs, Clock: clk, Version: version.Version,
+		Ledger: ledger.New(ledgerStore, profiles, tags, sqlite.NewCatalogueStore(db), packs, clk),
+		Goals:  goal.New(sqlite.NewGoalStore(db), ledgerStore, profiles, ck, packs, clk),
+		Report: report.New(ck, ledgerStore, profiles, loans, packs),
+	}
+	return &app{db: db, auth: authSvc, cat: c, backup: bk, web: web}, nil
 }
 
 func resetPassword(ctx context.Context, login string, in io.Reader, out io.Writer) error {
@@ -159,7 +178,7 @@ func serve(ctx context.Context) error {
 
 	a.backup.Start(ctx, func(msg string, err error) { slog.Error(msg, "err", err) })
 
-	srv := &http.Server{Addr: cfg.Addr, Handler: handlers.New(version.Version), ReadHeaderTimeout: 10 * time.Second}
+	srv := &http.Server{Addr: cfg.Addr, Handler: handlers.NewServer(a.web).Handler(), ReadHeaderTimeout: 10 * time.Second}
 	errc := make(chan error, 1)
 	go func() { errc <- srv.ListenAndServe() }()
 	slog.Info("listening", "addr", cfg.Addr, "version", version.Version)
