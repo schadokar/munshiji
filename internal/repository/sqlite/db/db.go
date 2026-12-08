@@ -36,8 +36,20 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.deleteCheckinStmt, err = db.PrepareContext(ctx, deleteCheckin); err != nil {
 		return nil, fmt.Errorf("error preparing query DeleteCheckin: %w", err)
 	}
+	if q.deleteGoalAllocationsStmt, err = db.PrepareContext(ctx, deleteGoalAllocations); err != nil {
+		return nil, fmt.Errorf("error preparing query DeleteGoalAllocations: %w", err)
+	}
+	if q.deleteGoalMemberStmt, err = db.PrepareContext(ctx, deleteGoalMember); err != nil {
+		return nil, fmt.Errorf("error preparing query DeleteGoalMember: %w", err)
+	}
+	if q.deleteGoalMembersStmt, err = db.PrepareContext(ctx, deleteGoalMembers); err != nil {
+		return nil, fmt.Errorf("error preparing query DeleteGoalMembers: %w", err)
+	}
 	if q.deleteLoginStmt, err = db.PrepareContext(ctx, deleteLogin); err != nil {
 		return nil, fmt.Errorf("error preparing query DeleteLogin: %w", err)
+	}
+	if q.deleteMemberAllocationsStmt, err = db.PrepareContext(ctx, deleteMemberAllocations); err != nil {
+		return nil, fmt.Errorf("error preparing query DeleteMemberAllocations: %w", err)
 	}
 	if q.deleteSessionStmt, err = db.PrepareContext(ctx, deleteSession); err != nil {
 		return nil, fmt.Errorf("error preparing query DeleteSession: %w", err)
@@ -56,6 +68,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.getCheckinStmt, err = db.PrepareContext(ctx, getCheckin); err != nil {
 		return nil, fmt.Errorf("error preparing query GetCheckin: %w", err)
+	}
+	if q.getGoalStmt, err = db.PrepareContext(ctx, getGoal); err != nil {
+		return nil, fmt.Errorf("error preparing query GetGoal: %w", err)
 	}
 	if q.getLoanDetailsStmt, err = db.PrepareContext(ctx, getLoanDetails); err != nil {
 		return nil, fmt.Errorf("error preparing query GetLoanDetails: %w", err)
@@ -92,6 +107,15 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.insertFxRateStmt, err = db.PrepareContext(ctx, insertFxRate); err != nil {
 		return nil, fmt.Errorf("error preparing query InsertFxRate: %w", err)
+	}
+	if q.insertGoalStmt, err = db.PrepareContext(ctx, insertGoal); err != nil {
+		return nil, fmt.Errorf("error preparing query InsertGoal: %w", err)
+	}
+	if q.insertGoalAllocationStmt, err = db.PrepareContext(ctx, insertGoalAllocation); err != nil {
+		return nil, fmt.Errorf("error preparing query InsertGoalAllocation: %w", err)
+	}
+	if q.insertGoalMemberStmt, err = db.PrepareContext(ctx, insertGoalMember); err != nil {
+		return nil, fmt.Errorf("error preparing query InsertGoalMember: %w", err)
 	}
 	if q.insertHouseholdStmt, err = db.PrepareContext(ctx, insertHousehold); err != nil {
 		return nil, fmt.Errorf("error preparing query InsertHousehold: %w", err)
@@ -138,6 +162,15 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.listFxRatesStmt, err = db.PrepareContext(ctx, listFxRates); err != nil {
 		return nil, fmt.Errorf("error preparing query ListFxRates: %w", err)
 	}
+	if q.listGoalAllocationsStmt, err = db.PrepareContext(ctx, listGoalAllocations); err != nil {
+		return nil, fmt.Errorf("error preparing query ListGoalAllocations: %w", err)
+	}
+	if q.listGoalIDsByProfilesStmt, err = db.PrepareContext(ctx, listGoalIDsByProfiles); err != nil {
+		return nil, fmt.Errorf("error preparing query ListGoalIDsByProfiles: %w", err)
+	}
+	if q.listGoalMembersStmt, err = db.PrepareContext(ctx, listGoalMembers); err != nil {
+		return nil, fmt.Errorf("error preparing query ListGoalMembers: %w", err)
+	}
 	if q.listIncomeStmt, err = db.PrepareContext(ctx, listIncome); err != nil {
 		return nil, fmt.Errorf("error preparing query ListIncome: %w", err)
 	}
@@ -180,17 +213,26 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.setCategoryArchivedAtStmt, err = db.PrepareContext(ctx, setCategoryArchivedAt); err != nil {
 		return nil, fmt.Errorf("error preparing query SetCategoryArchivedAt: %w", err)
 	}
+	if q.setGoalArchivedAtStmt, err = db.PrepareContext(ctx, setGoalArchivedAt); err != nil {
+		return nil, fmt.Errorf("error preparing query SetGoalArchivedAt: %w", err)
+	}
 	if q.setProfileArchivedAtStmt, err = db.PrepareContext(ctx, setProfileArchivedAt); err != nil {
 		return nil, fmt.Errorf("error preparing query SetProfileArchivedAt: %w", err)
 	}
 	if q.setTagArchivedAtStmt, err = db.PrepareContext(ctx, setTagArchivedAt); err != nil {
 		return nil, fmt.Errorf("error preparing query SetTagArchivedAt: %w", err)
 	}
+	if q.sumOtherActiveSharesStmt, err = db.PrepareContext(ctx, sumOtherActiveShares); err != nil {
+		return nil, fmt.Errorf("error preparing query SumOtherActiveShares: %w", err)
+	}
 	if q.touchSessionStmt, err = db.PrepareContext(ctx, touchSession); err != nil {
 		return nil, fmt.Errorf("error preparing query TouchSession: %w", err)
 	}
 	if q.updateAccountStmt, err = db.PrepareContext(ctx, updateAccount); err != nil {
 		return nil, fmt.Errorf("error preparing query UpdateAccount: %w", err)
+	}
+	if q.updateGoalStmt, err = db.PrepareContext(ctx, updateGoal); err != nil {
+		return nil, fmt.Errorf("error preparing query UpdateGoal: %w", err)
 	}
 	if q.updateLoanDetailsStmt, err = db.PrepareContext(ctx, updateLoanDetails); err != nil {
 		return nil, fmt.Errorf("error preparing query UpdateLoanDetails: %w", err)
@@ -226,9 +268,29 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing deleteCheckinStmt: %w", cerr)
 		}
 	}
+	if q.deleteGoalAllocationsStmt != nil {
+		if cerr := q.deleteGoalAllocationsStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing deleteGoalAllocationsStmt: %w", cerr)
+		}
+	}
+	if q.deleteGoalMemberStmt != nil {
+		if cerr := q.deleteGoalMemberStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing deleteGoalMemberStmt: %w", cerr)
+		}
+	}
+	if q.deleteGoalMembersStmt != nil {
+		if cerr := q.deleteGoalMembersStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing deleteGoalMembersStmt: %w", cerr)
+		}
+	}
 	if q.deleteLoginStmt != nil {
 		if cerr := q.deleteLoginStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing deleteLoginStmt: %w", cerr)
+		}
+	}
+	if q.deleteMemberAllocationsStmt != nil {
+		if cerr := q.deleteMemberAllocationsStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing deleteMemberAllocationsStmt: %w", cerr)
 		}
 	}
 	if q.deleteSessionStmt != nil {
@@ -259,6 +321,11 @@ func (q *Queries) Close() error {
 	if q.getCheckinStmt != nil {
 		if cerr := q.getCheckinStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing getCheckinStmt: %w", cerr)
+		}
+	}
+	if q.getGoalStmt != nil {
+		if cerr := q.getGoalStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing getGoalStmt: %w", cerr)
 		}
 	}
 	if q.getLoanDetailsStmt != nil {
@@ -319,6 +386,21 @@ func (q *Queries) Close() error {
 	if q.insertFxRateStmt != nil {
 		if cerr := q.insertFxRateStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing insertFxRateStmt: %w", cerr)
+		}
+	}
+	if q.insertGoalStmt != nil {
+		if cerr := q.insertGoalStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing insertGoalStmt: %w", cerr)
+		}
+	}
+	if q.insertGoalAllocationStmt != nil {
+		if cerr := q.insertGoalAllocationStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing insertGoalAllocationStmt: %w", cerr)
+		}
+	}
+	if q.insertGoalMemberStmt != nil {
+		if cerr := q.insertGoalMemberStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing insertGoalMemberStmt: %w", cerr)
 		}
 	}
 	if q.insertHouseholdStmt != nil {
@@ -396,6 +478,21 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing listFxRatesStmt: %w", cerr)
 		}
 	}
+	if q.listGoalAllocationsStmt != nil {
+		if cerr := q.listGoalAllocationsStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listGoalAllocationsStmt: %w", cerr)
+		}
+	}
+	if q.listGoalIDsByProfilesStmt != nil {
+		if cerr := q.listGoalIDsByProfilesStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listGoalIDsByProfilesStmt: %w", cerr)
+		}
+	}
+	if q.listGoalMembersStmt != nil {
+		if cerr := q.listGoalMembersStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listGoalMembersStmt: %w", cerr)
+		}
+	}
 	if q.listIncomeStmt != nil {
 		if cerr := q.listIncomeStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing listIncomeStmt: %w", cerr)
@@ -466,6 +563,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing setCategoryArchivedAtStmt: %w", cerr)
 		}
 	}
+	if q.setGoalArchivedAtStmt != nil {
+		if cerr := q.setGoalArchivedAtStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing setGoalArchivedAtStmt: %w", cerr)
+		}
+	}
 	if q.setProfileArchivedAtStmt != nil {
 		if cerr := q.setProfileArchivedAtStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing setProfileArchivedAtStmt: %w", cerr)
@@ -476,6 +578,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing setTagArchivedAtStmt: %w", cerr)
 		}
 	}
+	if q.sumOtherActiveSharesStmt != nil {
+		if cerr := q.sumOtherActiveSharesStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing sumOtherActiveSharesStmt: %w", cerr)
+		}
+	}
 	if q.touchSessionStmt != nil {
 		if cerr := q.touchSessionStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing touchSessionStmt: %w", cerr)
@@ -484,6 +591,11 @@ func (q *Queries) Close() error {
 	if q.updateAccountStmt != nil {
 		if cerr := q.updateAccountStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing updateAccountStmt: %w", cerr)
+		}
+	}
+	if q.updateGoalStmt != nil {
+		if cerr := q.updateGoalStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing updateGoalStmt: %w", cerr)
 		}
 	}
 	if q.updateLoanDetailsStmt != nil {
@@ -544,13 +656,18 @@ type Queries struct {
 	countHouseholdsStmt          *sql.Stmt
 	deactivateStaleCatalogueStmt *sql.Stmt
 	deleteCheckinStmt            *sql.Stmt
+	deleteGoalAllocationsStmt    *sql.Stmt
+	deleteGoalMemberStmt         *sql.Stmt
+	deleteGoalMembersStmt        *sql.Stmt
 	deleteLoginStmt              *sql.Stmt
+	deleteMemberAllocationsStmt  *sql.Stmt
 	deleteSessionStmt            *sql.Stmt
 	deleteSessionsExceptStmt     *sql.Stmt
 	getAccountStmt               *sql.Stmt
 	getCatalogueItemStmt         *sql.Stmt
 	getCatalogueVersionStmt      *sql.Stmt
 	getCheckinStmt               *sql.Stmt
+	getGoalStmt                  *sql.Stmt
 	getLoanDetailsStmt           *sql.Stmt
 	getLoginByIDStmt             *sql.Stmt
 	getLoginByUsernameStmt       *sql.Stmt
@@ -563,6 +680,9 @@ type Queries struct {
 	insertCheckinStmt            *sql.Stmt
 	insertContributionStmt       *sql.Stmt
 	insertFxRateStmt             *sql.Stmt
+	insertGoalStmt               *sql.Stmt
+	insertGoalAllocationStmt     *sql.Stmt
+	insertGoalMemberStmt         *sql.Stmt
 	insertHouseholdStmt          *sql.Stmt
 	insertIncomeStmt             *sql.Stmt
 	insertLoanDetailsStmt        *sql.Stmt
@@ -578,6 +698,9 @@ type Queries struct {
 	listCheckinsByProfilesStmt   *sql.Stmt
 	listContributionsStmt        *sql.Stmt
 	listFxRatesStmt              *sql.Stmt
+	listGoalAllocationsStmt      *sql.Stmt
+	listGoalIDsByProfilesStmt    *sql.Stmt
+	listGoalMembersStmt          *sql.Stmt
 	listIncomeStmt               *sql.Stmt
 	listKindsInUseStmt           *sql.Stmt
 	listLoanIDsByProfilesStmt    *sql.Stmt
@@ -592,10 +715,13 @@ type Queries struct {
 	setAccountArchivedAtStmt     *sql.Stmt
 	setCatalogueVersionStmt      *sql.Stmt
 	setCategoryArchivedAtStmt    *sql.Stmt
+	setGoalArchivedAtStmt        *sql.Stmt
 	setProfileArchivedAtStmt     *sql.Stmt
 	setTagArchivedAtStmt         *sql.Stmt
+	sumOtherActiveSharesStmt     *sql.Stmt
 	touchSessionStmt             *sql.Stmt
 	updateAccountStmt            *sql.Stmt
+	updateGoalStmt               *sql.Stmt
 	updateLoanDetailsStmt        *sql.Stmt
 	updatePasswordHashStmt       *sql.Stmt
 	upsertCatalogueItemStmt      *sql.Stmt
@@ -609,13 +735,18 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		countHouseholdsStmt:          q.countHouseholdsStmt,
 		deactivateStaleCatalogueStmt: q.deactivateStaleCatalogueStmt,
 		deleteCheckinStmt:            q.deleteCheckinStmt,
+		deleteGoalAllocationsStmt:    q.deleteGoalAllocationsStmt,
+		deleteGoalMemberStmt:         q.deleteGoalMemberStmt,
+		deleteGoalMembersStmt:        q.deleteGoalMembersStmt,
 		deleteLoginStmt:              q.deleteLoginStmt,
+		deleteMemberAllocationsStmt:  q.deleteMemberAllocationsStmt,
 		deleteSessionStmt:            q.deleteSessionStmt,
 		deleteSessionsExceptStmt:     q.deleteSessionsExceptStmt,
 		getAccountStmt:               q.getAccountStmt,
 		getCatalogueItemStmt:         q.getCatalogueItemStmt,
 		getCatalogueVersionStmt:      q.getCatalogueVersionStmt,
 		getCheckinStmt:               q.getCheckinStmt,
+		getGoalStmt:                  q.getGoalStmt,
 		getLoanDetailsStmt:           q.getLoanDetailsStmt,
 		getLoginByIDStmt:             q.getLoginByIDStmt,
 		getLoginByUsernameStmt:       q.getLoginByUsernameStmt,
@@ -628,6 +759,9 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		insertCheckinStmt:            q.insertCheckinStmt,
 		insertContributionStmt:       q.insertContributionStmt,
 		insertFxRateStmt:             q.insertFxRateStmt,
+		insertGoalStmt:               q.insertGoalStmt,
+		insertGoalAllocationStmt:     q.insertGoalAllocationStmt,
+		insertGoalMemberStmt:         q.insertGoalMemberStmt,
 		insertHouseholdStmt:          q.insertHouseholdStmt,
 		insertIncomeStmt:             q.insertIncomeStmt,
 		insertLoanDetailsStmt:        q.insertLoanDetailsStmt,
@@ -643,6 +777,9 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		listCheckinsByProfilesStmt:   q.listCheckinsByProfilesStmt,
 		listContributionsStmt:        q.listContributionsStmt,
 		listFxRatesStmt:              q.listFxRatesStmt,
+		listGoalAllocationsStmt:      q.listGoalAllocationsStmt,
+		listGoalIDsByProfilesStmt:    q.listGoalIDsByProfilesStmt,
+		listGoalMembersStmt:          q.listGoalMembersStmt,
 		listIncomeStmt:               q.listIncomeStmt,
 		listKindsInUseStmt:           q.listKindsInUseStmt,
 		listLoanIDsByProfilesStmt:    q.listLoanIDsByProfilesStmt,
@@ -657,10 +794,13 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		setAccountArchivedAtStmt:     q.setAccountArchivedAtStmt,
 		setCatalogueVersionStmt:      q.setCatalogueVersionStmt,
 		setCategoryArchivedAtStmt:    q.setCategoryArchivedAtStmt,
+		setGoalArchivedAtStmt:        q.setGoalArchivedAtStmt,
 		setProfileArchivedAtStmt:     q.setProfileArchivedAtStmt,
 		setTagArchivedAtStmt:         q.setTagArchivedAtStmt,
+		sumOtherActiveSharesStmt:     q.sumOtherActiveSharesStmt,
 		touchSessionStmt:             q.touchSessionStmt,
 		updateAccountStmt:            q.updateAccountStmt,
+		updateGoalStmt:               q.updateGoalStmt,
 		updateLoanDetailsStmt:        q.updateLoanDetailsStmt,
 		updatePasswordHashStmt:       q.updatePasswordHashStmt,
 		upsertCatalogueItemStmt:      q.upsertCatalogueItemStmt,

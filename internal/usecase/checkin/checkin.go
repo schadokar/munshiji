@@ -340,6 +340,11 @@ func (s *Service) Preview(ctx context.Context, in models.Checkin) (Figures, erro
 	return s.figuresOf(ctx, in)
 }
 
+// LatestCheckin returns the profile's most recent check-in, or ErrNotFound.
+func (s *Service) LatestCheckin(ctx context.Context, profile models.ID) (models.Checkin, error) {
+	return s.store.PreviousCheckin(ctx, profile, "9999-12-31", "")
+}
+
 // PrefillLine is one account row of a new check-in form.
 type PrefillLine struct {
 	AccountID models.ID
