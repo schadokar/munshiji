@@ -6,58 +6,22 @@ import (
 	"html/template"
 	"io"
 	"io/fs"
-	"strconv"
 	"strings"
 	"time"
+
+	"github.com/schadokar/munshiji/internal/models"
 )
 
 // Funcs are the template funcs available to every page.
 var Funcs = template.FuncMap{"inr": inr, "inrShort": inrShort, "pct": pct, "date": date}
 
-// group applies Indian digit grouping: 1234567 -> 12,34,567.
-func group(n int64) string {
-	s := strconv.FormatInt(n, 10)
-	if len(s) <= 3 {
-		return s
-	}
-	head, tail := s[:len(s)-3], s[len(s)-3:]
-	var parts []string
-	for len(head) > 2 {
-		parts = append([]string{head[len(head)-2:]}, parts...)
-		head = head[:len(head)-2]
-	}
-	parts = append([]string{head}, parts...)
-	return strings.Join(parts, ",") + "," + tail
-}
+// inr formats paise as ₹12,34,567 (models.FormatINR) with a typographic minus.
+func inr(paise int64) string { return minus(models.FormatINR(paise)) }
 
-// inr formats paise as ₹12,34,567; paise appear only when non-zero.
-func inr(paise int64) string {
-	sign := ""
-	if paise < 0 {
-		sign, paise = "-", -paise
-	}
-	out := sign + "₹" + group(paise/100)
-	if p := paise % 100; p != 0 {
-		out += fmt.Sprintf(".%02d", p)
-	}
-	return out
-}
+// inrShort is the card form, ₹12.3 L / ₹1.2 Cr (models.FormatINRShort).
+func inrShort(paise int64) string { return minus(models.FormatINRShort(paise)) }
 
-// inrShort uses lakh/crore (one decimal) from ₹1 lakh up.
-func inrShort(paise int64) string {
-	abs, sign := paise, ""
-	if paise < 0 {
-		abs, sign = -paise, "-"
-	}
-	rupees := float64(abs) / 100
-	switch {
-	case rupees >= 1e7:
-		return sign + "₹" + trim(rupees/1e7) + " Cr"
-	case rupees >= 1e5:
-		return sign + "₹" + trim(rupees/1e5) + " L"
-	}
-	return inr(paise)
-}
+func minus(s string) string { return strings.Replace(s, "-", "−", 1) }
 
 func trim(f float64) string {
 	return strings.TrimSuffix(fmt.Sprintf("%.1f", f), ".0")

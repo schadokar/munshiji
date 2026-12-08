@@ -1,0 +1,13 @@
+{{define "title"}}Sign in{{end}}
+{{define "content"}}
+<div class="screen"><div class="authbox">
+  {{template "brand" "Your household ledger"}}
+  <form method="post" action="/login">
+    <input type="hidden" name="next" value="{{.Next}}">
+    {{template "error" .Error}}
+    <label class="field"><span>Username</span><input name="username" value="{{.Username}}" autocomplete="username" required></label>
+    <label class="field"><span>Password</span><input type="password" name="password" autocomplete="current-password" required></label>
+    <button type="submit" class="wide">Sign in</button>
+  </form>
+</div></div>
+{{end}}

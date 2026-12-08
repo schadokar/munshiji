@@ -17,3 +17,17 @@ table{width:100%;border-collapse:collapse}
 th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
 th{color:var(--muted);font-weight:400}
 .r{text-align:right}
+
+/* auth pages */
+.screen{min-height:80vh;display:grid;place-items:center}
+.authbox{width:340px;background:var(--surface);border:var(--outline);box-shadow:var(--shadow);border-radius:var(--radius);padding:28px}
+.brand{display:flex;gap:10px;align-items:center;margin-bottom:18px}
+.brand .name{font-weight:700;font-size:17px;line-height:1.2}
+.steps{display:flex;gap:6px;margin-bottom:16px}
+.steps i{flex:1;height:4px;border-radius:9px;background:var(--line)}
+.steps i.on{background:var(--accent)}
+.field{display:block;margin-bottom:12px}
+.field span{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+.field input,.field select{width:100%;box-sizing:border-box;font:inherit;color:var(--ink);background:var(--paper);border:var(--outline);border-radius:8px;padding:8px 10px}
+.wide{width:100%}
+.error{background:#f6ddd0;border:1.5px solid var(--spending);border-radius:8px;padding:8px 10px;margin:0 0 12px}

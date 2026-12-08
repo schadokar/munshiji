@@ -1,22 +1,33 @@
-// Package fixtures holds dummy data from "Shubham's February" (test-cases.md).
+// Package fixtures holds the dummy household used by the preview and the handler tests.
+// Numbers match design/ui-*.html; pages add to this as they are built.
 package fixtures
 
-type Profile struct{ ID, Name string }
-
-type Account struct {
-	Name, Kind, Class, Owner string
+type Profile struct {
+	Name     string
+	Archived bool
 }
 
-var Profiles = []Profile{{"shubham", "Shubham"}, {"priya", "Priya"}}
+type Login struct {
+	Username string
+	Owner    bool
+}
+
+// Password is the one fake password every fixture login accepts.
+const Password = "correct-horse-1"
+
+var Profiles = []Profile{{"Self", false}, {"Spouse", false}, {"Mom", false}, {"Dad", true}}
+
+var Logins = []Login{{"shubham", true}, {"priya", false}}
+
+// Account is a sample account: kind, class and the latest value in paise.
+type Account struct {
+	Name, Kind, Class, Owner string
+	Paise                    int64
+}
 
 var Accounts = []Account{
-	{"HDFC Salary", "savings", "cash", "Shubham"},
-	{"ICICI Card", "credit card", "cash", "Shubham"},
-	{"FD1", "fixed deposit", "investment", "Shubham"},
-	{"Zerodha Coin", "brokerage", "cash", "Shubham"},
-	{"PPFAS Flexi Cap – Direct Growth", "mutual fund", "investment", "Shubham"},
-	{"Home loan", "home loan", "loan", "Shubham"},
-	{"Lent to Ramesh", "money lent", "receivable", "Shubham"},
-	{"SBI Savings", "savings", "cash", "Priya"},
-	{"US Brokerage", "brokerage", "cash", "Priya"},
+	{"HDFC Savings", "Savings", "cash", "Self", 18420000},
+	{"Axis Bluechip", "Mutual fund", "investment", "Self", 61000000},
+	{"ICICI Amazon Card", "Credit card", "cash", "Self", -3240000},
+	{"Home loan · HDFC", "Home loan", "loan", "Self", -248000000},
 }
