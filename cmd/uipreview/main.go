@@ -246,11 +246,11 @@ type scopeOpt struct{ Slug, Name string }
 
 // shellPage is what every signed-in page renders with; later pages add their own fields.
 type shellPage struct {
-	Title, Task, Path, ScopeName, CheckinHref, Initials, For, Version string
-	Nav                                                               []navItem
-	Scopes                                                            []scopeOpt
-	Accounts                                                          []fixtures.Account
-	Profiles                                                          []fixtures.Profile
+	Title, Task, Path, ScopeName, CheckinHref, Initials, For, Version, LastBackup string
+	Nav                                                                           []navItem
+	Scopes                                                                        []scopeOpt
+	Accounts                                                                      []fixtures.Account
+	Profiles                                                                      []fixtures.Profile
 }
 
 // currentScope reads the scope cookie; anything unknown or archived means Household.
@@ -266,7 +266,7 @@ func currentScope(r *http.Request) (slug, name string) {
 func newShell(r *http.Request, user string) shellPage {
 	slug, name := currentScope(r)
 	sp := shellPage{Path: r.URL.Path, ScopeName: name, Nav: nav, Initials: strings.ToUpper(user[:min(2, len(user))]),
-		CheckinHref: "/checkins/new", Version: versionLabel(), Accounts: fixtures.AccountsIn(slug), Profiles: fixtures.ActiveProfiles()}
+		CheckinHref: "/checkins/new", Version: versionLabel(), LastBackup: "today 09:12", Accounts: fixtures.AccountsIn(slug), Profiles: fixtures.ActiveProfiles()}
 	if slug != "household" {
 		sp.CheckinHref += "?profile=" + slug
 	}

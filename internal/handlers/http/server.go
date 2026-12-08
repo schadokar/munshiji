@@ -14,8 +14,10 @@ import (
 	"github.com/schadokar/munshiji/internal/handlers/http/view"
 	"github.com/schadokar/munshiji/internal/models"
 	"github.com/schadokar/munshiji/internal/usecase/auth"
+	"github.com/schadokar/munshiji/internal/usecase/backup"
 	"github.com/schadokar/munshiji/internal/usecase/catalogue"
 	"github.com/schadokar/munshiji/internal/usecase/checkin"
+	"github.com/schadokar/munshiji/internal/usecase/export"
 	"github.com/schadokar/munshiji/internal/usecase/goal"
 	"github.com/schadokar/munshiji/internal/usecase/household"
 	"github.com/schadokar/munshiji/internal/usecase/ledger"
@@ -37,6 +39,9 @@ type Deps struct {
 	Report    *report.Service
 	Catalogue *catalogue.Service
 	Market    *market.Service
+	Backup    *backup.Service
+	Export    *export.Service
+	DataDir   string // shows where overlay.yaml lives
 	Clock     models.Clock
 	Version   string
 	Log       *slog.Logger
@@ -103,7 +108,29 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /goals/{id}/archive", s.guarded(s.goalArchive(true)))
 	mux.HandleFunc("POST /goals/{id}/unarchive", s.guarded(s.goalArchive(false)))
 
-	mux.HandleFunc("/", s.guarded(s.placeholder)) // checkins list, reports, settings: later UI tasks
+	mux.HandleFunc("GET /reports", s.guarded(s.reportsPage))
+
+	mux.HandleFunc("GET /settings", s.guarded(s.settingsPage))
+	mux.HandleFunc("GET /settings/{section}", s.guarded(s.settingsPage))
+	mux.HandleFunc("GET /settings/drawer", s.guarded(s.settingsDrawer))
+	mux.HandleFunc("POST /settings/mylogin/password", s.guarded(s.changePassword))
+	mux.HandleFunc("POST /settings/mylogin/signout-others", s.guarded(s.signOutOthers))
+	mux.HandleFunc("POST /settings/profiles", s.guarded(s.saveProfile))
+	mux.HandleFunc("POST /settings/profiles/archive", s.guarded(s.archiveProfile))
+	mux.HandleFunc("POST /settings/tags", s.guarded(s.saveTag))
+	mux.HandleFunc("POST /settings/tags/archive", s.guarded(s.archiveTag))
+	mux.HandleFunc("POST /settings/categories", s.guarded(s.saveCategory))
+	mux.HandleFunc("POST /settings/categories/archive", s.guarded(s.archiveCategory))
+	// owner only (D-022): a member gets 403
+	mux.HandleFunc("POST /settings/logins", s.guarded(ownerOnly(s.addLogin)))
+	mux.HandleFunc("POST /settings/logins/reset", s.guarded(ownerOnly(s.resetLogin)))
+	mux.HandleFunc("POST /settings/logins/remove", s.guarded(ownerOnly(s.removeLogin)))
+	mux.HandleFunc("GET /settings/backup/download", s.guarded(ownerOnly(s.downloadBackup)))
+	mux.HandleFunc("GET /settings/backup/export", s.guarded(ownerOnly(s.exportCSV)))
+	mux.HandleFunc("POST /settings/backup/auto", s.guarded(ownerOnly(s.saveAuto)))
+	mux.HandleFunc("POST /settings/backup/restore", s.guarded(ownerOnly(s.restore)))
+
+	mux.HandleFunc("/", s.guarded(s.placeholder)) // the check-ins list arrives with U-11
 	return s.recoverer(s.logRequests(s.securityHeaders(s.sameOrigin(mux))))
 }
 

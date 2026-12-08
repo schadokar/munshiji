@@ -7,6 +7,7 @@ package db
 
 import (
 	"context"
+	"database/sql"
 )
 
 const countHouseholds = `-- name: CountHouseholds :one
@@ -18,4 +19,22 @@ func (q *Queries) CountHouseholds(ctx context.Context) (int64, error) {
 	var count int64
 	err := row.Scan(&count)
 	return count, err
+}
+
+const setBackupSettings = `-- name: SetBackupSettings :execrows
+UPDATE household SET backup_dir = ?, backup_keep = ?, updated_at = ? WHERE id = 'household'
+`
+
+type SetBackupSettingsParams struct {
+	BackupDir  sql.NullString
+	BackupKeep int64
+	UpdatedAt  string
+}
+
+func (q *Queries) SetBackupSettings(ctx context.Context, arg SetBackupSettingsParams) (int64, error) {
+	result, err := q.exec(ctx, q.setBackupSettingsStmt, setBackupSettings, arg.BackupDir, arg.BackupKeep, arg.UpdatedAt)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }

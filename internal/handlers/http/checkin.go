@@ -482,6 +482,13 @@ func (s *Server) parseCheckin(r *http.Request, d *ciData) *postedCheckin {
 			continue
 		}
 		if n := money(row("wd", k, "val")); n != 0 { // one amount: both sides are taken as equal
+			from, to := models.ID(row("wd", k, "from")), models.ID(row("wd", k, "to"))
+			fa, okF := d.account(from)
+			ta, okT := d.account(to)
+			if okF && okT && fa.Currency != ta.Currency {
+				p.problems = append(p.problems, fmt.Sprintf("%s and %s are in different currencies (%s, %s): a withdrawal between them needs both amounts, which this form cannot take yet. Record it from a same-currency account.", fa.Name, ta.Name, fa.Currency, ta.Currency))
+				continue
+			}
 			in.Transactions = append(in.Transactions, models.Transaction{FromAccountID: models.ID(row("wd", k, "from")), ToAccountID: models.ID(row("wd", k, "to")),
 				FromAmount: n, ToAmount: n, Note: row("wd", k, "note")})
 		}

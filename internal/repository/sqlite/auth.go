@@ -158,3 +158,28 @@ func (s *AuthStore) TouchSession(ctx context.Context, tokenHash string, now time
 func (s *AuthStore) DeleteSession(ctx context.Context, tokenHash string) error {
 	return gen.New(s.db).DeleteSession(ctx, tokenHash)
 }
+
+func (s *AuthStore) RevokeOthers(ctx context.Context, loginID models.ID, keepTokenHash string) error {
+	return gen.New(s.db).DeleteSessionsExcept(ctx, gen.DeleteSessionsExceptParams{LoginID: string(loginID), TokenHash: keepTokenHash})
+}
+
+func (s *AuthStore) DeleteAllSessions(ctx context.Context) error {
+	return gen.New(s.db).DeleteAllSessions(ctx)
+}
+
+func (s *AuthStore) CountSessions(ctx context.Context, loginID models.ID) (int, error) {
+	n, err := gen.New(s.db).CountSessions(ctx, string(loginID))
+	return int(n), err
+}
+
+func (s *AuthStore) ListLogins(ctx context.Context) ([]auth.LoginInfo, error) {
+	rows, err := gen.New(s.db).ListLoginsWithLastSeen(ctx)
+	out := make([]auth.LoginInfo, len(rows))
+	for i, r := range rows {
+		out[i] = auth.LoginInfo{Login: models.Login{ID: models.ID(r.ID), Username: r.Username, IsOwner: r.IsOwner == 1, CreatedAt: parseTS(r.CreatedAt)}}
+		if r.LastSeen != "" {
+			out[i].LastSeen = parseTS(r.LastSeen)
+		}
+	}
+	return out, err
+}

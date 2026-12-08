@@ -17,13 +17,17 @@ import (
 	"github.com/PuerkitoBio/goquery"
 
 	"github.com/schadokar/munshiji/catalogue"
+	"github.com/schadokar/munshiji/internal/adapters/backupdir"
 	"github.com/schadokar/munshiji/internal/adapters/clock"
+	"github.com/schadokar/munshiji/internal/adapters/csvexport"
 	"github.com/schadokar/munshiji/internal/adapters/packyaml"
 	"github.com/schadokar/munshiji/internal/models"
 	"github.com/schadokar/munshiji/internal/repository/sqlite"
 	"github.com/schadokar/munshiji/internal/usecase/auth"
+	"github.com/schadokar/munshiji/internal/usecase/backup"
 	cat "github.com/schadokar/munshiji/internal/usecase/catalogue"
 	"github.com/schadokar/munshiji/internal/usecase/checkin"
+	"github.com/schadokar/munshiji/internal/usecase/export"
 	"github.com/schadokar/munshiji/internal/usecase/goal"
 	"github.com/schadokar/munshiji/internal/usecase/household"
 	"github.com/schadokar/munshiji/internal/usecase/ledger"
@@ -71,7 +75,10 @@ func newEnv(t *testing.T) *env {
 	catalogueSvc := cat.New(catalogue.Embedded{}, sqlite.NewCatalogueStore(db), clk)
 	ck := checkin.New(sqlite.NewCheckinStore(db), ledgerStore, ledgerStore, profiles, packs, clk)
 	loans := loan.New(sqlite.NewLoanStore(db), ck, profiles, clk)
+	dataDir := t.TempDir()
+	bk := backup.New(backup.Config{DataDir: dataDir, AppVersion: "v-test"}, sqlite.NewBackupStore(db), sqlite.NewAuthStore(db), backupdir.FS{}, clk, packs, catalogueSvc)
 	deps := Deps{
+		Backup: bk, DataDir: dataDir, Export: export.New(ck, ledgerStore, ledgerStore, profiles, packs, csvexport.Encoder{}),
 		Auth: auth.New(sqlite.NewAuthStore(db), clk, packs, catalogueSvc), Household: household.New(profiles, tags, clk),
 		Ledger: ledger.New(ledgerStore, profiles, tags, sqlite.NewCatalogueStore(db), packs, clk), Checkins: ck, Loans: loans,
 		Goals: goal.New(sqlite.NewGoalStore(db), ledgerStore, profiles, ck, packs, clk), Report: report.New(ck, ledgerStore, profiles, loans, packs),
@@ -233,4 +240,19 @@ func newAnon(e *env) *env {
 
 func goalInput(name string, target int64, on string, members []models.ID, allocs ...models.Allocation) goal.Input {
 	return goal.Input{Name: name, TargetAmount: target, TargetOn: on, Members: members, Allocations: allocs}
+}
+
+// addAccount creates an account through the usecase; parent is another fixture account's name.
+func (e *env) addAccount(name, kind string, owner models.ID, parent, currency string) models.ID {
+	e.t.Helper()
+	in := ledger.CreateAccountInput{ProfileID: owner, Name: name, Kind: kind, Currency: currency}
+	if parent != "" {
+		in.ParentID = e.acc[parent]
+	}
+	a, err := e.deps.Ledger.CreateAccount(e.t.Context(), in)
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	e.acc[name] = a.ID
+	return a.ID
 }
