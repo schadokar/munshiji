@@ -2,6 +2,7 @@ package main
 
 import (
 	"net/http"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -45,8 +46,8 @@ func (a *app) rateGet(w http.ResponseWriter, r *http.Request, _ string) {
 	a.block(w, 200, "ratedrawer", view.RateDrawer{LoanID: l.ID, LoanName: l.Name, Date: a.now().Format("2006-01-02")})
 }
 
-// rateSave adds a rate row from a date. Rows are never changed, so a date that is not after the
-// last row is refused (D-044).
+// rateSave adds a rate row from a date, in date order, so a missed past change can be back-filled.
+// Rows are never changed, and a date that already has a row is refused (D-044).
 func (a *app) rateSave(w http.ResponseWriter, r *http.Request, _ string) {
 	r.ParseForm()
 	l, ok := a.findLoan(r.PathValue("id"))
@@ -62,10 +63,12 @@ func (a *app) rateSave(w http.ResponseWriter, r *http.Request, _ string) {
 	date, err := time.Parse("2006-01-02", r.PostFormValue("date"))
 	if err != nil {
 		errs["date"] = "Enter the effective date."
-	} else if last := l.Rates[len(l.Rates)-1].From; date.Equal(last) {
-		errs["date"] = "A rate from this date already exists."
-	} else if date.Before(last) {
-		errs["date"] = "Date must be after the last rate change (" + last.Format("2 Jan 2006") + ")."
+	} else {
+		for _, x := range l.Rates {
+			if x.From.Equal(date) {
+				errs["date"] = "A rate from this date already exists."
+			}
+		}
 	}
 	if len(errs) > 0 {
 		a.block(w, http.StatusUnprocessableEntity, "ratedrawer", view.RateDrawer{LoanID: l.ID, LoanName: l.Name,
@@ -76,6 +79,7 @@ func (a *app) rateSave(w http.ResponseWriter, r *http.Request, _ string) {
 	for i := range a.loans {
 		if a.loans[i].ID == l.ID {
 			a.loans[i].Rates = append(a.loans[i].Rates, fixtures.Rate{From: date, Pct: pct})
+			sort.Slice(a.loans[i].Rates, func(x, y int) bool { return a.loans[i].Rates[x].From.Before(a.loans[i].Rates[y].From) })
 		}
 	}
 	a.mu.Unlock()
