@@ -522,8 +522,8 @@ func zipTo(w http.ResponseWriter, filename string, files map[string][]byte, orde
 
 // downloadBackup is "Backup now" (D-018): a database snapshot, the overlay file and a manifest.
 func (a *app) downloadBackup(w http.ResponseWriter, r *http.Request, _ string) {
-	files := map[string][]byte{"database.sqlite": []byte("SQLite format 3 (preview snapshot)"), "overlay.yaml": []byte("# custom instruments\n"), "manifest.json": a.manifest()}
-	zipTo(w, "munshiji-"+a.now().Format("20060102-1504")+".zip", files, []string{"database.sqlite", "overlay.yaml", "manifest.json"})
+	files := map[string][]byte{"db.sqlite": []byte("SQLite format 3 (preview snapshot)"), "overlay.yaml": []byte("# custom instruments\n"), "manifest.json": a.manifest()}
+	zipTo(w, "munshiji-"+a.now().Format("20060102-1504")+".zip", files, []string{"db.sqlite", "overlay.yaml", "manifest.json"})
 }
 
 func (a *app) saveAuto(w http.ResponseWriter, r *http.Request, user string) {
@@ -597,7 +597,7 @@ func (a *app) restore(w http.ResponseWriter, r *http.Request, user string) {
 	}
 	a.mu.Lock()
 	now := a.now()
-	a.backups = append([]backupItem{{"safety-" + now.Format("20060102-1504") + ".zip", now}}, a.backups...)
+	a.backups = append([]backupItem{{"munshiji-pre-restore-" + now.Format("20060102-1504") + ".zip", now}}, a.backups...)
 	a.sessions = map[string]sess{}
 	a.mu.Unlock()
 	http.SetCookie(w, &http.Cookie{Name: "session", Value: "", Path: "/", MaxAge: -1})
@@ -619,5 +619,5 @@ func (a *app) exportCSV(w http.ResponseWriter, r *http.Request, _ string) {
 	}
 	tx, fl := fixtures.ExportCSV(profile, from, to)
 	zipTo(w, "munshiji-export-"+from.Format("2006-01")+"-"+to.Format("2006-01")+".zip",
-		map[string][]byte{"transactions.csv": []byte(tx), "investment_flows.csv": []byte(fl)}, []string{"transactions.csv", "investment_flows.csv"})
+		map[string][]byte{"transactions.csv": []byte(tx), "checkin_flows.csv": []byte(fl)}, []string{"transactions.csv", "checkin_flows.csv"})
 }

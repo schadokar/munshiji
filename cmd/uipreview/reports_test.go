@@ -52,7 +52,7 @@ func TestSummaryTable(t *testing.T) { // R-02, UT-9.1, R-04
 		t.Error("percent mini bar missing")
 	}
 	tot := d.Find(`[data-testid="sum-total"]`)
-	for col, want := range map[string]string{"income": "₹19,57,200", "spent": "₹10,82,598", "interest": "₹93,298", "invested": "₹4,50,000", "principal": "₹3,17,202", "cash": "₹1,07,400",
+	for col, want := range map[string]string{"income": "₹19,57,200", "spent": "₹10,82,598", "interest": "₹93,298", "invested": "₹4,50,000", "principal": "₹3,17,202", "cash": "₹2,57,400",
 		"spent-pct": "55%", "inv-pct": "23%", "prin-pct": "16%"} {
 		if got := cell(tot, col); got != want {
 			t.Errorf("total %s = %q, want %q", col, got, want)

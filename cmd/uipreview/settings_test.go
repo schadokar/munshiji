@@ -386,7 +386,7 @@ func TestBackupDownloadAndAuto(t *testing.T) { // S-15, S-16
 		SchemaVersion int    `json:"schema_version"`
 		CreatedAt     string `json:"created_at"`
 	}
-	if _, ok := files["database.sqlite"]; !ok {
+	if _, ok := files["db.sqlite"]; !ok {
 		t.Error("no database snapshot")
 	}
 	if _, ok := files["overlay.yaml"]; !ok {
@@ -423,7 +423,7 @@ func TestRestore(t *testing.T) { // UT-10.2, S-17 (server side), S-19
 	if _, off := btn.Attr("disabled"); !off || d.Find(`input[name=confirm][data-confirm="RESTORE"]`).Length() != 1 {
 		t.Error("Restore must start disabled with the typed-confirmation input")
 	}
-	good := zipOf(map[string]string{"database.sqlite": "x", "overlay.yaml": "", "manifest.json": `{"app_version":"v0.9","schema_version":1,"created_at":"2026-12-01T10:00:00Z"}`})
+	good := zipOf(map[string]string{"db.sqlite": "x", "overlay.yaml": "", "manifest.json": `{"app_version":"v0.9","schema_version":1,"created_at":"2026-12-01T10:00:00Z"}`})
 	for name, tc := range map[string]struct {
 		confirm string
 		file    []byte
@@ -433,7 +433,7 @@ func TestRestore(t *testing.T) { // UT-10.2, S-17 (server side), S-19
 		"wrong text":      {"restore", good, "RESTORE"},
 		"no file":         {"RESTORE", nil, "file"},
 		"not a zip":       {"RESTORE", []byte("hello"), "backup"},
-		"no manifest":     {"RESTORE", zipOf(map[string]string{"database.sqlite": "x"}), "manifest"},
+		"no manifest":     {"RESTORE", zipOf(map[string]string{"db.sqlite": "x"}), "manifest"},
 		"newer schema":    {"RESTORE", zipOf(map[string]string{"manifest.json": `{"app_version":"v9","schema_version":99}`}), "newer"},
 	} {
 		res := upload(t, e, c, tc.confirm, tc.file)
@@ -452,8 +452,8 @@ func TestRestore(t *testing.T) { // UT-10.2, S-17 (server side), S-19
 		t.Error("restore signs everyone out")
 	}
 	d = settings(t, e, "/settings/backup", signedIn(e, "shubham"))
-	if !strings.Contains(txt(d.Find(`[data-testid="backup-item"]`).First()), "safety") {
-		t.Errorf("safety snapshot missing: %q", txt(d.Find(`[data-testid="backup-item"]`).First()))
+	if !strings.Contains(txt(d.Find(`[data-testid="backup-item"]`).First()), "pre-restore") {
+		t.Errorf("pre-restore snapshot missing: %q", txt(d.Find(`[data-testid="backup-item"]`).First()))
 	}
 }
 
@@ -470,11 +470,11 @@ func TestExportCSV(t *testing.T) { // D-019
 	f := get("from=2026-10&to=2026-11&profile=self")
 	tx := f["transactions.csv"]
 	if !strings.HasPrefix(tx, "date,profile,kind,category,account,note,amount\n") || !strings.Contains(tx, "2026-11-30,Self,expense,Rent,HDFC Savings,Nov rent,35000.00") ||
-		!strings.Contains(tx, "2026-10-31,Self,withdrawal,,SBI FD 2026 → HDFC Savings,FD matured,100000.00") || strings.Contains(tx, "Spouse") || strings.Contains(tx, "2026-09") {
+		!strings.Contains(tx, "2026-10-31,Self,withdrawal,,SBI FD 2026 → HDFC Savings,FD matured,150000.00") || strings.Contains(tx, "Spouse") || strings.Contains(tx, "2026-09") {
 		t.Errorf("transactions.csv:\n%s", tx)
 	}
-	if _, ok := f["investment_flows.csv"]; !ok {
-		t.Error("no investment_flows.csv")
+	if _, ok := f["checkin_flows.csv"]; !ok {
+		t.Error("no checkin_flows.csv")
 	}
 	if all := get("from=2026-10&to=2026-11&profile=all")["transactions.csv"]; !strings.Contains(all, "Spouse") || strings.Contains(all, "Dad") {
 		t.Error("all profiles means every active profile")

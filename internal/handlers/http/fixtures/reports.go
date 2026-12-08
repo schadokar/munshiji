@@ -10,72 +10,23 @@ import (
 	"github.com/schadokar/munshiji/internal/models"
 )
 
-// rm is one profile's month in rupees: income, tracked, untracked (excl. interest, D-058),
-// loan interest, loan principal repaid, invested.
-type rm struct{ inc, tr, un, li, pr, inv int64 }
+// profileRM is one profile's figures for a month, if it checked in (see figures.go).
+func profileRM(slug, key string) (fig, bool) { return figureOf(slug, key) }
 
-// Household figures per month are those of design/ui-07-reports.html. Spouse and Mom are fixed
-// profiles of their own; Self is what is left (and owns the home loan). Mom has no Nov check-in.
-var householdRM = []struct {
-	key string
-	rm
-}{
-	{"2026-06", rm{318000, 98000, 78000, 0, 0, 72500}},
-	{"2026-07", rm{321000, 104500, 55200, 19833, 22267, 72500}},
-	{"2026-08", rm{326000, 112000, 48900, 19676, 222424, 72500}},
-	{"2026-09", rm{322000, 99800, 58300, 18100, 24000, 72500}},
-	{"2026-10", rm{339000, 121400, 63800, 17930, 24170, 72500}},
-	{"2026-11", rm{331200, 85500, 63900, 17759, 24341, 87500}},
-}
-
-var (
-	spouseRM    = rm{100000, 25000, 30000, 0, 0, 22500}
-	spouseNovRM = rm{118000, 26000, 36100, 0, 0, 35000}
-	momRM       = rm{29000, 12400, 8600, 0, 0, 5000}
-)
-
-func sub(a, b rm) rm {
-	return rm{a.inc - b.inc, a.tr - b.tr, a.un - b.un, a.li - b.li, a.pr - b.pr, a.inv - b.inv}
-}
-
-// profileRM is one profile's figures for a month, if it checked in.
-func profileRM(slug, key string) (rm, bool) {
-	for _, h := range householdRM {
-		if h.key != key {
-			continue
-		}
-		spouse, mom, momThere := spouseRM, momRM, key != "2026-11"
-		if key == "2026-11" {
-			spouse = spouseNovRM
-		}
-		switch slug {
-		case "spouse":
-			return spouse, true
-		case "mom":
-			return mom, momThere
-		}
-		self := sub(h.rm, spouse)
-		if momThere {
-			self = sub(self, mom)
-		}
-		return self, true
-	}
-	return rm{}, false
-}
-
-func addTo(r *view.SummaryRow, x rm) {
+func addTo(r *view.SummaryRow, x fig) {
 	r.Income += paise(x.inc)
 	r.Tracked += paise(x.tr)
 	r.Untracked += paise(x.un)
 	r.Interest += paise(x.li)
 	r.Principal += paise(x.pr)
 	r.Invested += paise(x.inv)
+	r.Withdrawals += paise(x.wd)
 }
 
 // finish works out spent, added to cash and the % of income (D-057: income = spent + invested + principal + cash).
 func finish(r *view.SummaryRow) {
 	r.Spent = r.Tracked + r.Untracked + r.Interest
-	r.Cash = r.Income - r.Spent - r.Invested - r.Principal
+	r.Cash = r.Income + r.Withdrawals - r.Spent - r.Invested - r.Principal
 	if r.Income > 0 {
 		pct := func(n int64) int { return int(math.Round(float64(n) * 100 / float64(r.Income))) }
 		r.SpentPct, r.InvPct, r.PrinPct = pct(r.Spent), pct(r.Invested), pct(r.Principal)
@@ -122,6 +73,7 @@ func ReportsSummary(scope string, from, to time.Time) view.SummaryPage {
 		pg.Total.Interest += r.Interest
 		pg.Total.Invested += r.Invested
 		pg.Total.Principal += r.Principal
+		pg.Total.Withdrawals += r.Withdrawals
 		chart.Labels = append(chart.Labels, strings.Fields(r.Month)[0])
 		for i, v := range []int64{r.Income, r.Spent, r.Invested, r.Principal} {
 			chart.Series[i].Data = append(chart.Series[i].Data, v)

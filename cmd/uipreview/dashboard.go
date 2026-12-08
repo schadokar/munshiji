@@ -22,5 +22,9 @@ func (a *app) dashboard(w http.ResponseWriter, r *http.Request, user string) {
 	sp := newShell(r, user)
 	sp.Title = "Dashboard"
 	slug, _ := currentScope(r)
-	a.render(w, 200, "dashboard.html", dashView{sp, fixtures.Dashboard(slug, month)})
+	pg := fixtures.Dashboard(slug, month)
+	if a.empty {
+		pg = view.DashboardPage{Welcome: true}
+	}
+	a.render(w, 200, "dashboard.html", dashView{sp, pg})
 }

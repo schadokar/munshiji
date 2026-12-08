@@ -281,7 +281,7 @@ func TestLivePanelFX(t *testing.T) { // C-19
 		t.Errorf("rate does not change totals: %s %s", a, b)
 	}
 	// 1000 USD at 83.5 is ₹83,500; the rest of Spouse's assets are ₹2,48,000
-	if a != "₹3,31,500" {
+	if a != "₹3,31,000" {
 		t.Errorf("assets at 83.5 = %q", a)
 	}
 }

@@ -119,6 +119,7 @@ type DashboardPage struct {
 	Month, PrevHref, NextHref string // NextHref empty on the latest month
 	Due                       []DueChip
 	HasData                   bool
+	Welcome                   bool // a brand-new install: no check-in at all (D-10)
 	FunnelNote                string
 	KPIs                      []KPI // income, spent, invested
 	SavingsRate               int
