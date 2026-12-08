@@ -8,10 +8,13 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
+	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"syscall"
 	"time"
@@ -160,6 +163,49 @@ func readNewPassword(in io.Reader, out io.Writer) (string, error) {
 	return p1, nil
 }
 
+// openBrowser starts the default browser on a URL. Tests replace it.
+var openBrowser = systemOpen
+
+func systemOpen(url string) error {
+	var cmd *exec.Cmd
+	switch runtime.GOOS {
+	case "darwin":
+		cmd = exec.Command("open", url)
+	case "windows":
+		cmd = exec.Command("rundll32", "url.dll,FileProtocolHandler", url)
+	default:
+		cmd = exec.Command("xdg-open", url)
+	}
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	go cmd.Wait() // reap it
+	return nil
+}
+
+// browserURL is the address a browser can use: a wildcard listen address means this machine.
+func browserURL(addr string) string {
+	host, port, err := net.SplitHostPort(addr)
+	if err != nil {
+		return "http://" + addr
+	}
+	if host == "" || host == "0.0.0.0" || host == "::" {
+		host = "127.0.0.1"
+	}
+	return "http://" + net.JoinHostPort(host, port)
+}
+
+// openInBrowser opens the app in the default browser (R-17), unless MUNSHIJI_NO_BROWSER=1 (the
+// Docker image sets it). A failure is only logged: the URL is in the log line above anyway.
+func openInBrowser(addr string, getenv func(string) string, open func(string) error) {
+	if getenv("MUNSHIJI_NO_BROWSER") == "1" {
+		return
+	}
+	if err := open(browserURL(addr)); err != nil {
+		slog.Warn("could not open the browser; open "+browserURL(addr)+" yourself", "err", err)
+	}
+}
+
 func serve(ctx context.Context) error {
 	cfg, err := config.Load()
 	if err != nil {
@@ -182,9 +228,14 @@ func serve(ctx context.Context) error {
 	a.backup.Start(ctx, func(msg string, err error) { slog.Error(msg, "err", err) })
 
 	srv := &http.Server{Addr: cfg.Addr, Handler: handlers.NewServer(a.web).Handler(), ReadHeaderTimeout: 10 * time.Second}
+	ln, err := net.Listen("tcp", cfg.Addr) // listen first, so the browser never finds a closed port
+	if err != nil {
+		return err
+	}
 	errc := make(chan error, 1)
-	go func() { errc <- srv.ListenAndServe() }()
+	go func() { errc <- srv.Serve(ln) }()
 	slog.Info("listening", "addr", cfg.Addr, "version", version.Version)
+	openInBrowser(cfg.Addr, os.Getenv, openBrowser)
 
 	select {
 	case err := <-errc:
