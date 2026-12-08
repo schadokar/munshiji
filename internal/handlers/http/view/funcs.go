@@ -13,13 +13,28 @@ import (
 )
 
 // Funcs are the template funcs available to every page.
-var Funcs = template.FuncMap{"inr": inr, "inrShort": inrShort, "pct": pct, "date": date, "abs": abs, "lower": strings.ToLower}
+var Funcs = template.FuncMap{"inr": inr, "inrShort": inrShort, "pct": pct, "date": date, "abs": abs, "lower": strings.ToLower,
+	"add": func(a, b int64) int64 { return a + b }, "hx": hx, "dict": dict}
 
 // inr formats paise as ₹12,34,567 (models.FormatINR) with a typographic minus.
 func inr(paise int64) string { return minus(models.FormatINR(paise)) }
 
 // inrShort is the card form, ₹12.3 L / ₹1.2 Cr (models.FormatINRShort).
 func inrShort(paise int64) string { return minus(models.FormatINRShort(paise)) }
+
+// hx is the attribute set that makes an input refresh the Live panel (300 ms after typing stops).
+func hx() template.HTMLAttr {
+	return `hx-post="/checkins/preview" hx-trigger="input changed delay:300ms" hx-target="#live" hx-include="#checkin"`
+}
+
+// dict builds a map so one template can hand several values to another.
+func dict(kv ...any) map[string]any {
+	m := map[string]any{}
+	for i := 0; i+1 < len(kv); i += 2 {
+		m[kv[i].(string)] = kv[i+1]
+	}
+	return m
+}
 
 func abs(n int64) int64 {
 	if n < 0 {
@@ -42,9 +57,18 @@ func date(t time.Time) string { return t.Format("2 Jan 2006") }
 // Render executes layout "base" with the named page merged in. shell.html defines the default
 // "body" (sidebar + top bar around "content"); auth pages override "body".
 func Render(w io.Writer, fsys fs.FS, page string, data any) error {
-	t, err := template.New("").Funcs(Funcs).ParseFS(fsys, "templates/base.html", "templates/shell.html", "templates/"+page)
+	t, err := template.New("").Funcs(Funcs).ParseFS(fsys, "templates/base.html", "templates/shell.html", "templates/partials/*.html", "templates/"+page)
 	if err != nil {
 		return err
 	}
 	return t.ExecuteTemplate(w, "base", data)
+}
+
+// RenderBlock executes one named block from templates/partials (htmx fragments).
+func RenderBlock(w io.Writer, fsys fs.FS, block string, data any) error {
+	t, err := template.New("").Funcs(Funcs).ParseFS(fsys, "templates/partials/*.html")
+	if err != nil {
+		return err
+	}
+	return t.ExecuteTemplate(w, block, data)
 }

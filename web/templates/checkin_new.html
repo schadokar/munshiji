@@ -1,6 +1,6 @@
 {{define "title"}}New check-in{{end}}
 {{define "content"}}
-{{if .For}}<p class="muted">Check-in form for <b data-testid="checkin-for">{{.For}}</b> comes in U-4.</p>
+{{if .ExistsID}}<p class="warning" role="alert" data-testid="exists">{{.For}} already has a check-in for {{.Month}}. <a href="/checkins/{{.ExistsID}}">Edit it →</a></p>
 {{else}}
 <section class="card" data-testid="pick-profile">
   <h2>Whose check-in?</h2>

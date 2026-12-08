@@ -55,23 +55,23 @@ func TestTxBlocksNewestFirst(t *testing.T) { // T-01, X-06
 func TestTxFooter(t *testing.T) { // T-02
 	d := txPage(t, "")
 	foot := strings.Join(strings.Fields(d.Find(`[data-testid="tx-block"]`).First().Find(".txfoot").Text()), " ")
-	for _, want := range []string{"Spent ₹1,05,900", "tracked ₹59,500", "untracked ₹46,400 · 44%"} {
+	for _, want := range []string{"Spent ₹1,05,059", "tracked ₹59,500", "loan interest ₹17,759", "untracked ₹27,800 · 32%"} {
 		if !strings.Contains(foot, want) {
 			t.Errorf("footer %q lacks %q", foot, want)
 		}
 	}
-	if d.Find(`[data-testid="tx-block"] .meter`).Length() != 5 {
-		t.Error("each block needs a tracked/untracked bar")
+	if d.Find(`[data-testid="tx-block"] .meter i`).Length() != 15 {
+		t.Error("each block needs a bar of three parts")
 	}
 }
 
 func TestTxNoExpenses(t *testing.T) { // T-03
 	d := txPage(t, "")
 	sep := d.Find(`[data-testid="tx-block"]`).Last()
-	if !strings.Contains(sep.Find(".empty").Text(), "No expenses listed. All of this check-in's spending is untracked.") {
+	if !strings.Contains(sep.Find(".empty").Text(), "No expenses listed. Everything except loan interest is untracked.") {
 		t.Errorf("sep: %q", sep.Text())
 	}
-	if !strings.Contains(sep.Find(".txfoot").Text(), "untracked ₹91,000 · 100%") {
+	if !strings.Contains(sep.Find(".txfoot").Text(), "untracked ₹72,900 · 100%") {
 		t.Errorf("foot %q", sep.Find(".txfoot").Text())
 	}
 }
@@ -144,4 +144,29 @@ func TestTxReadOnly(t *testing.T) { // UT-6.3
 			t.Errorf("unexpected field %q", n)
 		}
 	})
+}
+
+func TestTxFootersD058(t *testing.T) { // untracked = spent − loan interest − expenses
+	d := txPage(t, "")
+	want := map[string]string{
+		"Nov 2026 Spouse": "Spent ₹62,100 tracked ₹26,000 loan interest — untracked ₹36,100 · 58%",
+		"Oct 2026 Self":   "Spent ₹98,400 tracked ₹60,600 loan interest ₹17,930 untracked ₹19,870 · 25%",
+		"Oct 2026 Mom":    "Spent ₹21,000 tracked ₹12,400 loan interest — untracked ₹8,600 · 41%",
+		"Sep 2026 Self":   "Spent ₹91,000 tracked ₹0 loan interest ₹18,100 untracked ₹72,900 · 100%",
+	}
+	d.Find(`[data-testid="tx-block"]`).Each(func(_ int, b *goquery.Selection) {
+		key := strings.TrimSpace(b.Find(".month").Text()) + " " + strings.TrimSpace(b.Find(".who").Text())
+		if w, ok := want[key]; ok {
+			var cells []string
+			b.Find(".txfoot").Children().Each(func(_ int, c *goquery.Selection) { cells = append(cells, strings.TrimSpace(c.Text())) })
+			got := strings.Join(strings.Fields(strings.Join(cells, " ")), " ")
+			if got != w {
+				t.Errorf("%s footer %q, want %q", key, got, w)
+			}
+			delete(want, key)
+		}
+	})
+	if len(want) != 0 {
+		t.Errorf("blocks not found: %v", want)
+	}
 }

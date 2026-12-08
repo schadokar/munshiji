@@ -49,6 +49,12 @@ func (a *app) handler() http.Handler {
 	mux.HandleFunc("POST /logout", a.guarded(a.logout))
 	mux.HandleFunc("GET /{$}", a.guarded(a.dashboard))
 	mux.HandleFunc("GET /transactions", a.guarded(a.transactions))
+	mux.HandleFunc("GET /checkins/new", a.guarded(a.checkinNew))
+	mux.HandleFunc("GET /checkins/rows/{kind}", a.guarded(a.rows))
+	mux.HandleFunc("GET /checkins/{id}", a.guarded(a.checkinEdit))
+	mux.HandleFunc("POST /checkins/preview", a.guarded(a.preview))
+	mux.HandleFunc("POST /checkins/{id}/delete", a.guarded(a.deleteCheckin))
+	mux.HandleFunc("POST /checkins", a.guarded(a.saveCheckin))
 	mux.HandleFunc("/", a.guarded(a.page))
 	return mux
 }
@@ -163,13 +169,6 @@ func newShell(r *http.Request, user string) shellPage {
 
 func (a *app) page(w http.ResponseWriter, r *http.Request, user string) {
 	sp := newShell(r, user)
-	if r.URL.Path == "/checkins/new" {
-		if p, ok := fixtures.ProfileBySlug(r.URL.Query().Get("profile")); ok {
-			sp.For = p.Name
-		}
-		a.render(w, 200, "checkin_new.html", sp)
-		return
-	}
 	task, ok := tasks[r.URL.Path]
 	if !ok {
 		http.NotFound(w, r)

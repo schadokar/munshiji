@@ -412,7 +412,7 @@ func TestCheckinButton(t *testing.T) { // UT-2.3, X-07
 	if strings.Join(who, ",") != "Self,Spouse,Mom" {
 		t.Errorf("profile choices %v", who)
 	}
-	if got := page(e, "/checkins/new?profile=mom", c).Find(`[data-testid="checkin-for"]`).Text(); got != "Mom" {
+	if got := page(e, "/checkins/new?profile=mom", c).Find(".head .select").Text(); got != "Mom" {
 		t.Errorf("check-in for %q", got)
 	}
 }
