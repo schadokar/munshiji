@@ -1,5 +1,6 @@
 {{define "title"}}Transactions{{end}}
 {{define "content"}}
+{{if .Saved}}<p class="notice" data-testid="flash">Check-in saved.</p>{{end}}
 <p class="muted">read-only · entered inside check-ins</p>
 <form method="get" action="/transactions" class="filters">
   <label>From <input type="month" name="from" value="{{.From}}"></label>
@@ -24,10 +25,10 @@
     <span class="cat">{{if .Colour}}<i class="sq" style="background:{{.Colour}}"></i>{{end}}{{.Category}}</span>
     <span class="muted">{{.Account}}</span><span>{{if .Note}}{{.Note}}{{else}}<span class="muted">—</span>{{end}}</span>
     <span class="r">{{inr .Paise}}</span></div>
-  {{else}}<div class="empty">{{if $.Withdrawals}}No withdrawals.{{else}}No expenses listed. All of this check-in's spending is untracked.{{end}}</div>{{end}}
+  {{else}}<div class="empty">{{if $.Withdrawals}}No withdrawals.{{else}}No expenses listed. Everything except loan interest is untracked.{{end}}</div>{{end}}
   <div class="txfoot"><span>Spent <b>{{inr .Spent}}</b></span>
-    <span class="meter" title="tracked vs untracked"><i style="width:{{.TrackedPct}}%;background:var(--spending)"></i><i style="width:{{.UntrackedPct}}%;background:var(--untracked)"></i></span>
-    <span>tracked {{inr .Tracked}}</span><span class="muted">untracked {{inr .Untracked}} · {{.UntrackedPct}}%</span></div>
+    <span class="meter" title="tracked, loan interest, untracked"><i style="width:{{.TrackedBar}}%;background:var(--spending)"></i><i style="width:{{.InterestBar}}%;background:var(--loans)"></i><i style="width:{{.UntrackedBar}}%;background:var(--untracked)"></i></span>
+    <span>tracked {{inr .Tracked}}</span><span>loan interest {{if .Interest}}{{inr .Interest}}{{else}}—{{end}}</span><span class="muted">untracked {{inr .Untracked}} · {{.UntrackedPct}}%</span></div>
 </section>
 {{else}}
 <p class="card" data-testid="tx-empty">No transactions match these filters.</p>

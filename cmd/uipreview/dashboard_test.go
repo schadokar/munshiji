@@ -85,8 +85,8 @@ func TestDashHouseholdNumbers(t *testing.T) { // D-01, UT-3.1, UT-3.1b, UT-3.2
 	var s sankey
 	chart(t, d, "sankey-data", &s)
 	in, out := flows(s)
-	want := map[string]int64{"Rent": 3500000, "Groceries": 1850000, "Utilities": 900000, "Other tracked": 2200000,
-		"Untracked": 6490000, "Loan interest": 1775900, "Invested": 8750000, "Loan principal repaid": 2434100, "Added to cash": 5220000}
+	want := map[string]int64{"Rent": 3500000, "Groceries": 1850000, "Utilities": 900000, "Other tracked": 2300000,
+		"Untracked": 6390000, "Loan interest": 1775900, "Invested": 8750000, "Loan principal repaid": 2434100, "Added to cash": 5220000}
 	var inSum, outSum int64
 	for k, v := range want {
 		if out[k] != v {

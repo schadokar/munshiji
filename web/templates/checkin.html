@@ -1,0 +1,91 @@
+{{define "title"}}Check-in · {{.Profile}}{{end}}
+{{define "content"}}
+<div class="cipage">
+<div class="cicol">
+<form id="checkin" method="post" action="/checkins">
+  <input type="hidden" name="profile" value="{{.Slug}}">
+  <input type="hidden" name="edit" value="{{.ID}}">
+  {{if .Error}}<p class="error" data-testid="error" role="alert">{{.Error}}{{if .ErrorHref}} <a href="{{.ErrorHref}}">Edit it →</a>{{end}}</p>{{end}}
+  <div class="head">
+    <span class="select">{{.Profile}}</span>
+    <input type="date" name="date" value="{{.DateISO}}" aria-label="Check-in date">
+    <span class="pill">{{if .Edit}}Editing the check-in of {{.Date}}{{else}}Prefilled from {{.PrefilledFrom}}{{end}}</span>
+    <span class="spacer"></span>
+    <button type="button" class="link" id="expandAll">Expand all</button>
+  </div>
+
+  <section class="card sec" id="s1">
+    <header><span class="n">1</span><h2>Assets</h2><span class="sum" id="sumA">{{inr .Panel.Assets}}</span><span class="chev">▾</span></header>
+    <div class="body">
+      {{range .Assets}}<div class="group"><b>{{.Title}}</b>{{if eq .Title "Brokerages"}} <span>(cash = unused funds; holdings sit underneath)</span>{{end}}</div>
+      {{range .Rows}}{{template "acctrow" .}}{{end}}{{end}}
+      <div class="hint">Missing an account? <a href="/accounts">Add it in Accounts</a>.</div>
+    </div>
+  </section>
+
+  <section class="card sec" id="s2">
+    <header><span class="n">2</span><h2>Liabilities</h2><span class="sum" id="sumL">{{inr .Panel.Liabilities}}</span><span class="chev">▾</span></header>
+    <div class="body">
+      {{range .Liabilities}}<div class="group"><b>{{.Title}}</b></div>
+      {{range .Rows}}{{template "acctrow" .}}{{end}}{{end}}
+      <div class="hint">Enter what you owe as a positive number. Missing one? <a href="/accounts">Add it in Accounts</a>.</div>
+    </div>
+  </section>
+
+  <section class="card sec" id="s3">
+    <header><span class="n">3</span><h2>Income</h2><span class="sum" id="sumI">{{inr .Panel.Income}}</span><span class="chev">▾</span></header>
+    <div class="body">
+      <div id="inc-rows">{{range .Income}}{{template "incrow" .}}{{end}}</div>
+      <button type="button" class="link" id="addi" hx-get="/checkins/rows/income?profile={{.Slug}}" hx-vals="js:{k: Date.now()}" hx-target="#inc-rows" hx-swap="beforeend">+ add income line</button>
+    </div>
+  </section>
+
+  <section class="card sec" id="s4">
+    <header><span class="n">4</span><h2>Contributions</h2><span class="sum" id="sumC">{{inr .Panel.Contributions}}</span><span class="chev">▾</span></header>
+    <div class="body">
+      {{range .Contributions}}{{template "conrow" .}}{{end}}
+      <div class="hint">Money you put into investments and loans this month (SIPs, deposits, EMIs).</div>
+    </div>
+  </section>
+
+  <section class="card sec" id="s5">
+    <header><span class="n">5</span><h2>Expenses</h2><span class="sum" id="sumX">{{inr .Panel.Tracked}}</span><span class="chev">▾</span></header>
+    <div class="body">
+      <div class="subtabs"><button type="button" class="on" data-tab="exp">Expenses</button><button type="button" data-tab="wd" title="Investment or loan to your own cash account (FD maturity, MF redemption)">Withdrawals ({{len .Withdrawals}})</button></div>
+      <div id="tab-exp">
+        <div class="xrow h"><span>Paid from</span><span>Category</span><span>Note</span><span class="r">Amount</span><span></span></div>
+        <div id="exp-rows">{{range .Expenses}}{{template "exprow" dict "Row" . "From" $.PaidFrom "Cats" $.Categories}}{{end}}</div>
+        <button type="button" class="link" id="addx" hx-get="/checkins/rows/expense?profile={{.Slug}}" hx-vals="js:{k: Date.now()}" hx-target="#exp-rows" hx-swap="beforeend">+ add expense</button>
+        <div class="hint">Optional detail. Whatever isn't listed here shows as <b>untracked</b>. Card bills and transfers between your own accounts need no entry: the balances already show them.</div>
+      </div>
+      <div id="tab-wd" hidden>
+        <div class="xrow h"><span>From</span><span>To</span><span>Note</span><span class="r">Amount</span><span></span></div>
+        <div id="wd-rows">{{range .Withdrawals}}{{template "wdrow" dict "Row" . "From" $.WithdrawFrom "To" $.WithdrawTo}}{{end}}</div>
+        <button type="button" class="link" id="addw" hx-get="/checkins/rows/withdrawal?profile={{.Slug}}" hx-vals="js:{k: Date.now()}" hx-target="#wd-rows" hx-swap="beforeend">+ add withdrawal</button>
+      </div>
+    </div>
+  </section>
+
+  {{if .FX}}
+  <section class="card sec" id="s6">
+    <header><span class="n">6</span><h2>FX rates</h2><span class="sum">—</span><span class="chev">▾</span></header>
+    <div class="body">
+      {{range .FX}}<div class="row"><div class="name"><b>1 {{.Currency}} =</b> <small>₹ at this check-in</small></div><div></div>
+        <input class="amt" name="fx.{{.Currency}}" value="{{.Value}}" aria-label="{{.Currency}} rate" inputmode="decimal" pattern="[0-9]+(\.[0-9]+)?" required {{hx}}></div>{{end}}
+    </div>
+  </section>
+  {{end}}
+
+  <div class="actions"><a class="btn" href="/checkins">Cancel</a><button type="submit">Save check-in</button></div>
+</form>
+{{if .Edit}}
+<details class="delete"><summary>Delete this check-in</summary>
+  <p>This also removes its expenses and withdrawals.</p>
+  <form method="post" action="/checkins/{{.ID}}/delete"><button type="submit">Confirm delete</button></form>
+</details>
+{{end}}
+</div>
+<aside class="card live" id="live">{{template "live" .Panel}}</aside>
+</div>
+<script src="/static/js/checkin.js" defer></script>
+{{end}}

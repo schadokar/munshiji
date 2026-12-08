@@ -18,11 +18,12 @@ type TxRow struct {
 
 // TxBlock is one check-in; the totals cover the whole check-in, not just the filtered rows.
 type TxBlock struct {
-	ID, Profile               string
-	Date                      time.Time
-	Rows                      []TxRow
-	Spent, Tracked, Untracked int64
-	TrackedPct, UntrackedPct  int
+	ID, Profile                           string
+	Date                                  time.Time
+	Rows                                  []TxRow
+	Spent, Tracked, Interest, Untracked   int64
+	UntrackedPct                          int // of spent − loan interest (D-058)
+	TrackedBar, InterestBar, UntrackedBar int // widths of the bar, % of spent
 }
 
 // TransactionsPage is everything the Transactions template shows.

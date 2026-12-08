@@ -31,11 +31,11 @@ var months = map[string]map[string]pm{
 		"self": {"30 Nov", "ci-self-nov", lines{"Salary": 210000, "Interest & dividends": 3200},
 			lines{"Rent": 35000, "Groceries": 14500, "Utilities": 3200, "Other tracked": 6800}, 27800, 17759, 52500, 24341},
 		"spouse": {"28 Nov", "ci-spouse-nov", lines{"Salary": 90000, "Side income": 21200, "Interest & dividends": 6800},
-			lines{"Groceries": 4000, "Utilities": 5800, "Other tracked": 15200}, 37100, 0, 35000, 0},
+			lines{"Groceries": 4000, "Utilities": 5800, "Other tracked": 16200}, 36100, 0, 35000, 0},
 	},
 	"2026-10": {
 		"self": {"31 Oct", "ci-self-oct", lines{"Salary": 210000},
-			lines{"Rent": 35000, "Groceries": 13900, "Other tracked": 11700}, 19900, 17900, 45000, 24200},
+			lines{"Rent": 35000, "Groceries": 13900, "Other tracked": 11700}, 19870, 17930, 45000, 24200},
 		"spouse": {"30 Oct", "ci-spouse-oct", lines{"Salary": 90000, "Side income": 10000},
 			lines{"Groceries": 20000, "Utilities": 8000, "Other tracked": 30000}, 25700, 0, 22500, 0},
 		"mom": {"31 Oct", "ci-mom-oct", lines{"Salary": 20000, "Interest & dividends": 9000},

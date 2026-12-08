@@ -1,0 +1,57 @@
+package view
+
+type Opt struct{ ID, Name string }
+
+// CheckinRow is one account row: a balance (or amount owed) input.
+type CheckinRow struct {
+	ID, Name, Kind, Tag, Note, Value, Currency string
+	Prev                                       int64
+	Child, New, Baseline                       bool
+	EMI                                        int64
+}
+
+type CheckinGroup struct {
+	Title string
+	Rows  []CheckinRow
+}
+
+// LineRow is an income line or a contribution (Key is the form key, Acc the account it feeds).
+type LineRow struct {
+	Key, Name, Acc, Value string
+	Prev                  int64
+}
+
+type ExpenseRow struct{ Key, Acc, Cat, Note, Value string }
+
+type WithdrawalRow struct{ Key, From, To, Note, Value string }
+
+type FXRow struct{ Currency, Value string }
+
+// LivePanel is the sticky summary (D-041, D-057). Percent strings are of income.
+type LivePanel struct {
+	Assets, Liabilities, NetWorth, NWChange int64
+	Since                                   string
+	Income, Contributions                   int64
+	Invested, Principal, ToCash             int64
+	InvestedPct, PrincipalPct, ToCashPct    string
+	Spent, Tracked, Untracked, LoanInterest int64
+	UntrackedPct                            string
+	Withdrawals                             int64
+	Identity, Warning                       bool
+	Notices                                 []string
+}
+
+// CheckinForm is everything the check-in page shows.
+type CheckinForm struct {
+	Profile, Slug, ID, Date, DateISO, PrefilledFrom string // ID empty for a new check-in
+	Edit                                            bool
+	Error, ErrorHref                                string // save error shown at the top of the form
+	Assets, Liabilities                             []CheckinGroup
+	Income, Contributions                           []LineRow
+	Expenses                                        []ExpenseRow
+	Withdrawals                                     []WithdrawalRow
+	PaidFrom, WithdrawFrom, WithdrawTo              []Opt
+	Categories                                      []string
+	FX                                              []FXRow
+	Panel                                           LivePanel
+}

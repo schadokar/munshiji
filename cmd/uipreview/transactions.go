@@ -11,6 +11,7 @@ import (
 type txView struct {
 	shellPage
 	view.TransactionsPage
+	Saved bool
 }
 
 // transactions reads the filter from the query string; the default range is the last 3 months.
@@ -32,5 +33,5 @@ func (a *app) transactions(w http.ResponseWriter, r *http.Request, user string) 
 	sp := newShell(r, user)
 	sp.Title = "Transactions"
 	slug, _ := currentScope(r)
-	a.render(w, 200, "transactions.html", txView{sp, fixtures.Transactions(slug, q)})
+	a.render(w, 200, "transactions.html", txView{sp, fixtures.Transactions(slug, q), r.URL.Query().Get("saved") == "1"})
 }
