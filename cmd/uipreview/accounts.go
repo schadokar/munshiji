@@ -128,7 +128,7 @@ func (a *app) drawerFor(v url.Values, editID string, errs map[string]string, sco
 	}
 	if d.Edit {
 		d.Title = "Edit account"
-		d.GoalsText = fixtures.GoalsUsing(editID)
+		d.GoalsText = a.goalsUsing(editID)
 		d.HistoryHref = "/reports?tab=timeline&account=" + editID
 	}
 	return d
@@ -376,4 +376,15 @@ func (a *app) archiveAccount(w http.ResponseWriter, r *http.Request, _ string) {
 		return
 	}
 	http.Redirect(w, r, "/accounts", http.StatusSeeOther)
+}
+
+// goalsUsing names the active goals that fund an account (D-034), read from the Goals page's data.
+func (a *app) goalsUsing(id string) string {
+	var names []string
+	for _, g := range a.goalsSnapshot() {
+		if g.Alloc[id] > 0 && !g.Archived {
+			names = append(names, g.Name)
+		}
+	}
+	return strings.Join(names, ", ")
 }

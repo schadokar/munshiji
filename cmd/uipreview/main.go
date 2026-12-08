@@ -71,6 +71,7 @@ func (a *app) handler() http.Handler {
 	mux.HandleFunc("POST /logout", a.guarded(a.logout))
 	mux.HandleFunc("GET /{$}", a.guarded(a.dashboard))
 	mux.HandleFunc("GET /transactions", a.guarded(a.transactions))
+	mux.HandleFunc("GET /reports", a.guarded(a.reportsPage))
 	mux.HandleFunc("GET /goals", a.guarded(a.goalsPage))
 	mux.HandleFunc("GET /goals/drawer", a.guarded(a.goalDrawerGet))
 	mux.HandleFunc("POST /goals/preview", a.guarded(a.goalPreview))
@@ -167,7 +168,7 @@ var nav = []navItem{
 // placeholders: the task that builds each page.
 var tasks = map[string]string{
 	"/checkins": "U-4", "/transactions": "U-6",
-	"/reports": "U-9", "/settings": "U-10",
+	"/settings": "U-10",
 }
 
 type scopeOpt struct{ Slug, Name string }
