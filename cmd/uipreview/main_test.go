@@ -356,10 +356,10 @@ func TestScopeChangesData(t *testing.T) { // X-05 (as H), X-06
 		d := page(e, p, cs...)
 		return d.Find(`[data-testid="scope-accounts"]`).Text()
 	}
-	household := accounts("/accounts", c)
+	household := accounts("/loans", c)
 	self := ""
 	for _, p := range navPaths {
-		if p != "/transactions" && p != "/" { // these show scoped check-ins instead (TestTxScope, TestDashSelfScope)
+		if p != "/transactions" && p != "/" && p != "/accounts" { // these show scoped check-ins instead (TestTxScope, TestDashSelfScope)
 			self = accounts(p, c, sc)
 			if !strings.Contains(self, "HDFC Savings") || strings.Contains(self, "Kotak") || strings.Contains(self, "SBI FD") {
 				t.Errorf("%s: Self scope shows %q", p, self)
@@ -448,4 +448,18 @@ func TestIdleExpiry(t *testing.T) { // X-12
 	if res.StatusCode != 303 || loc(res) != "/login?next=%2Faccounts" {
 		t.Errorf("after 7 idle days: %d %q", res.StatusCode, loc(res))
 	}
+}
+
+// doHX is do with the header htmx sends.
+func doHX(e *env, method, path string, form url.Values, cookies ...*http.Cookie) *http.Response {
+	e.t.Helper()
+	req := httptest.NewRequest(method, path, strings.NewReader(form.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req.Header.Set("HX-Request", "true")
+	for _, c := range cookies {
+		req.AddCookie(c)
+	}
+	rec := httptest.NewRecorder()
+	e.app.handler().ServeHTTP(rec, req)
+	return rec.Result()
 }

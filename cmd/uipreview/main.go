@@ -11,8 +11,11 @@ import (
 	"sync"
 	"time"
 
+	"github.com/schadokar/munshiji/catalogue"
+	"github.com/schadokar/munshiji/internal/adapters/packyaml"
 	"github.com/schadokar/munshiji/internal/handlers/http/fixtures"
 	"github.com/schadokar/munshiji/internal/handlers/http/view"
+	"github.com/schadokar/munshiji/internal/models"
 	"github.com/schadokar/munshiji/web"
 )
 
@@ -34,10 +37,27 @@ type app struct {
 	setupDone bool
 	failed    map[string][]time.Time
 	sessions  map[string]time.Time // username -> last seen
+	accts     []fixtures.Acct      // the Accounts page's data; the preview adds, edits and archives in memory
+	kindList  []models.Kind        // the India pack's kinds (D-008)
+	kinds     map[string]models.Kind
+	catalogue []models.CatalogueItem // the embedded market catalogue (D-055)
 }
 
 func newApp(setupDone bool, now func() time.Time) *app {
-	return &app{now: now, setupDone: setupDone, failed: map[string][]time.Time{}, sessions: map[string]time.Time{}}
+	pack, err := packyaml.Source{}.Base()
+	if err != nil {
+		log.Fatal(err)
+	}
+	snap, err := catalogue.Embedded{}.Snapshot()
+	if err != nil {
+		log.Fatal(err)
+	}
+	a := &app{now: now, setupDone: setupDone, failed: map[string][]time.Time{}, sessions: map[string]time.Time{},
+		accts: fixtures.SeedAccounts(), kindList: pack.Kinds, kinds: map[string]models.Kind{}, catalogue: snap.Items}
+	for _, k := range pack.Kinds {
+		a.kinds[k.ID] = k
+	}
+	return a
 }
 
 func (a *app) handler() http.Handler {
@@ -49,6 +69,13 @@ func (a *app) handler() http.Handler {
 	mux.HandleFunc("POST /logout", a.guarded(a.logout))
 	mux.HandleFunc("GET /{$}", a.guarded(a.dashboard))
 	mux.HandleFunc("GET /transactions", a.guarded(a.transactions))
+	mux.HandleFunc("GET /accounts", a.guarded(a.accountsPage))
+	mux.HandleFunc("GET /accounts/drawer", a.guarded(a.drawerGet))
+	mux.HandleFunc("GET /accounts/emi", a.guarded(a.emiGet))
+	mux.HandleFunc("GET /accounts/{id}/edit", a.guarded(a.editGet))
+	mux.HandleFunc("POST /accounts", a.guarded(a.saveAccount))
+	mux.HandleFunc("POST /accounts/{id}/archive", a.guarded(a.archiveAccount))
+	mux.HandleFunc("GET /catalogue/search", a.guarded(a.catalogueSearch))
 	mux.HandleFunc("GET /checkins/new", a.guarded(a.checkinNew))
 	mux.HandleFunc("GET /checkins/rows/{kind}", a.guarded(a.rows))
 	mux.HandleFunc("GET /checkins/{id}", a.guarded(a.checkinEdit))
@@ -128,7 +155,7 @@ var nav = []navItem{
 
 // placeholders: the task that builds each page.
 var tasks = map[string]string{
-	"/checkins": "U-4", "/accounts": "U-5", "/transactions": "U-6",
+	"/checkins": "U-4", "/transactions": "U-6",
 	"/loans": "U-7", "/goals": "U-8", "/reports": "U-9", "/settings": "U-10",
 }
 
