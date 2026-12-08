@@ -166,10 +166,9 @@ func TestChangeRate(t *testing.T) { // UT-7.3, N-06, N-07, X-14
 		err  string
 		msg  string
 	}{
-		"same date":    {url.Values{"rate": {"9"}, "date": {"2026-12-01"}}, "date", "already"},
-		"earlier date": {url.Values{"rate": {"9"}, "date": {"2026-01-01"}}, "date", "after"},
-		"bad rate":     {url.Values{"rate": {"abc"}, "date": {"2027-01-01"}}, "rate", "rate"},
-		"no date":      {url.Values{"rate": {"9"}}, "date", "date"},
+		"same date": {url.Values{"rate": {"9"}, "date": {"2026-12-01"}}, "date", "already"},
+		"bad rate":  {url.Values{"rate": {"abc"}, "date": {"2027-01-01"}}, "rate", "rate"},
+		"no date":   {url.Values{"rate": {"9"}}, "date", "date"},
 	} {
 		res := e.do("POST", "/loans/home-loan/rate", v.form, c)
 		if res.StatusCode != 422 {
@@ -221,5 +220,25 @@ func TestLoansScope(t *testing.T) { // N-10, X-05
 	}
 	if d.Find(`[data-testid="loan-item"]`).Length() != 0 {
 		t.Error("Mom has no loans")
+	}
+}
+
+func TestChangeRateBackfill(t *testing.T) { // an earlier date is inserted in date order (only the same date is refused)
+	e := newEnv(t, true)
+	c := signedIn(e, "shubham")
+	if res := e.do("POST", "/loans/home-loan/rate", url.Values{"rate": {"9"}, "date": {"2026-01-01"}}, c); res.StatusCode != 303 {
+		t.Fatalf("back-filled rate: %d", res.StatusCode)
+	}
+	d := page(e, "/loans?loan=home-loan", c)
+	var h []string
+	d.Find(`[data-testid="rate-row"]`).Each(func(_ int, s *goquery.Selection) { h = append(h, txt(s)) })
+	if strings.Join(h, "|") != "8.50% from Jul 2026 · current|9.00% from Jan 2026|8.40% from Jul 2023|7.25% from Jan 2023" {
+		t.Errorf("history %v", h)
+	}
+	if !strings.Contains(stat(d, "rate"), "8.50%") {
+		t.Error("the current rate is the newest by date, not the last added")
+	}
+	if res := e.do("POST", "/loans/home-loan/rate", url.Values{"rate": {"9.5"}, "date": {"2026-01-01"}}, c); res.StatusCode != 422 {
+		t.Errorf("same date again: %d", res.StatusCode)
 	}
 }
