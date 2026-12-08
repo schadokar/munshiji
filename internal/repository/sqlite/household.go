@@ -49,7 +49,11 @@ type ProfileStore struct{ db *sql.DB }
 func NewProfileStore(db *sql.DB) *ProfileStore { return &ProfileStore{db} }
 
 func toProfile(r gen.Profile) models.Profile {
-	return models.Profile{ID: models.ID(r.ID), Name: r.Name, Archived: r.ArchivedAt.Valid}
+	p := models.Profile{ID: models.ID(r.ID), Name: r.Name, Archived: r.ArchivedAt.Valid}
+	if r.ArchivedAt.Valid {
+		p.ArchivedAt = parseTS(r.ArchivedAt.String)
+	}
+	return p
 }
 
 func (s *ProfileStore) ListProfiles(ctx context.Context, includeArchived bool) ([]models.Profile, error) {
