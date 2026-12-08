@@ -1,0 +1,28 @@
+# India market pack (D-008). Nature: asset | liability.
+# Class: cash | investment | loan | receivable (D-032, D-047).
+market: in
+base_currency: INR
+
+kinds:
+  - {id: savings,          label: Savings account,   nature: asset,     class: cash, catalogue: bank}
+  - {id: current_account,  label: Current account,   nature: asset,     class: cash, catalogue: bank}
+  - {id: cash_in_hand,     label: Cash in hand,      nature: asset,     class: cash}
+  - {id: credit_card,      label: Credit card,       nature: liability, class: cash}
+  - {id: brokerage,        label: Brokerage account, nature: asset,     class: cash, catalogue: brokerage}
+  - {id: mutual_fund,      label: Mutual fund,       nature: asset,     class: investment, catalogue: mf, requires_parent: brokerage}
+  - {id: stock,            label: Stock,             nature: asset,     class: investment, requires_parent: brokerage}
+  - {id: fixed_deposit,    label: Fixed deposit,     nature: asset,     class: investment}
+  - {id: recurring_deposit, label: Recurring deposit, nature: asset,    class: investment}
+  - {id: ppf,              label: PPF,               nature: asset,     class: investment}
+  - {id: epf,              label: EPF,               nature: asset,     class: investment}
+  - {id: nps,              label: NPS,               nature: asset,     class: investment}
+  - {id: gold,             label: Gold,              nature: asset,     class: investment}
+  - {id: home_loan,        label: Home loan,         nature: liability, class: loan}
+  - {id: car_loan,         label: Car loan,          nature: liability, class: loan}
+  - {id: personal_loan,    label: Personal loan,     nature: liability, class: loan}
+  - {id: education_loan,   label: Education loan,    nature: liability, class: loan}
+  - {id: money_lent,       label: Money lent,        nature: asset,     class: receivable}
+
+categories:
+  income: [Salary, Side income, Interest, Dividends, Rent received, Gift received, Other income]
+  expense: [Rent, Groceries, Utilities, Dining out, Transport, Shopping, Health, Education, Travel, Entertainment, Insurance, Family transfer, Other]

@@ -1,0 +1,25 @@
+Scheme Code;ISIN Div Payout/ ISIN Growth;ISIN Div Reinvestment;Scheme Name;Plan;Option;Net Asset Value;Date
+ 
+Open Ended Schemes(Equity Scheme - Flexi Cap Fund)
+ 
+PPFAS Mutual Fund
+ 
+122639;INF879O01027;-;Parag Parikh Flexi Cap Fund;Direct Plan;Growth;96.8562;07-Dec-2026
+153964;-;INF879O01308;Parag Parikh Flexi Cap Fund;Direct Plan;Monthly IDCW Payout;96.8562;07-Dec-2026
+122640;INF879O01019;-;Parag Parikh Flexi Cap Fund;Regular Plan;Growth;88.1102;07-Dec-2026
+ 
+HDFC Mutual Fund
+ 
+118955;INF179K01VQ7;-;HDFC Flexi Cap Fund;Direct Plan;Growth Option;1500.1;07-Dec-2026
+118956;INF179K01VR5;-;HDFC Flexi Cap Fund;Regular Plan;Growth Option;1400.1;07-Dec-2026
+118957;-;INF179K01VS3;HDFC Flexi Cap Fund;Direct Plan;IDCW Option;100.1;07-Dec-2026
+118958;INF179K01VT1;-;HDFC Flexi Cap Fund;Direct Plan;Growth Option - Bonus;100.1;07-Dec-2026
+118959;INF179K01VU9;-;HDFC Flexi Cap Fund;Direct Plan;Dividend;100.1;07-Dec-2026
+;INF179K01VV7;-;HDFC Flexi Cap Fund No Code;Direct Plan;Growth;100.1;07-Dec-2026
+ 
+Open Ended Schemes(Children’s Fund - Childrens' Fund)
+ 
+Axis Mutual Fund
+ 
+135762;INF846K01WO1;-;Axis Children's Fund;Direct Plan;Growth Option;31.8971;08-Dec-2026
+135764;INF846K01WR4;-;Axis Children's Fund;Direct Plan;Growth Option;32.5071;08-Dec-2026
