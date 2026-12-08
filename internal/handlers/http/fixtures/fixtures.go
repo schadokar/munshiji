@@ -5,8 +5,10 @@ package fixtures
 import "strings"
 
 type Profile struct {
-	Name     string
-	Archived bool
+	Name       string
+	Archived   bool
+	ID         string // stays when the profile is renamed; it is the URL and cookie slug
+	ArchivedOn string // "Mar 2026", for the Settings list
 }
 
 type Login struct {
@@ -17,23 +19,10 @@ type Login struct {
 // Password is the one fake password every fixture login accepts.
 const Password = "correct-horse-1"
 
-var Profiles = []Profile{{"Self", false}, {"Spouse", false}, {"Mom", false}, {"Dad", true}}
-
 var Logins = []Login{{"shubham", true}, {"priya", false}}
 
-// ActiveProfiles are the profiles that appear in the Scope switcher (Dad is archived).
-func ActiveProfiles() []Profile {
-	var out []Profile
-	for _, p := range Profiles {
-		if !p.Archived {
-			out = append(out, p)
-		}
-	}
-	return out
-}
-
-// Slug is the lowercase name used in URLs and the scope cookie.
-func (p Profile) Slug() string { return strings.ToLower(p.Name) }
+// Slug is the id used in URLs and the scope cookie.
+func (p Profile) Slug() string { return p.ID }
 
 // ProfileBySlug finds an active profile.
 func ProfileBySlug(slug string) (Profile, bool) {
