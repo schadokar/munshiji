@@ -356,10 +356,10 @@ func TestScopeChangesData(t *testing.T) { // X-05 (as H), X-06
 		d := page(e, p, cs...)
 		return d.Find(`[data-testid="scope-accounts"]`).Text()
 	}
-	household := accounts("/reports", c)
+	household := accounts("/checkins", c)
 	self := ""
 	for _, p := range navPaths {
-		if p != "/transactions" && p != "/" && p != "/accounts" && p != "/loans" && p != "/goals" { // these show scoped check-ins instead (TestTxScope, TestDashSelfScope)
+		if p != "/transactions" && p != "/" && p != "/accounts" && p != "/loans" && p != "/goals" && p != "/reports" && p != "/settings" && p != "/checkins" { // these show scoped check-ins instead (TestTxScope, TestDashSelfScope)
 			self = accounts(p, c, sc)
 			if !strings.Contains(self, "HDFC Savings") || strings.Contains(self, "Kotak") || strings.Contains(self, "SBI FD") {
 				t.Errorf("%s: Self scope shows %q", p, self)

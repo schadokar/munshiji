@@ -24,7 +24,7 @@
 
 {{define "exprow"}}<div class="xrow">
   <select name="exp.{{.Row.Key}}.acc" aria-label="Paid from" {{hx}}>{{range .From}}<option value="{{.ID}}"{{if eq .ID $.Row.Acc}} selected{{end}}>{{.Name}}</option>{{end}}</select>
-  <select name="exp.{{.Row.Key}}.cat" aria-label="Category" {{hx}}>{{range .Cats}}<option{{if eq . $.Row.Cat}} selected{{end}}>{{.}}</option>{{end}}</select>
+  <select name="exp.{{.Row.Key}}.cat" aria-label="Category" {{hx}}>{{range .Cats}}<option{{if eq . $.Row.Cat}} selected{{end}}>{{.}}</option>{{end}}{{if and .Row.Cat (not (has .Cats .Row.Cat))}}<option selected>{{.Row.Cat}}</option>{{end}}</select>
   <input type="text" name="exp.{{.Row.Key}}.note" value="{{.Row.Note}}" placeholder="note (optional)" aria-label="Note">
   {{template "amount" dict "Name" (print "exp." .Row.Key ".val") "Value" .Row.Value "Label" "Expense amount"}}
   {{template "remove" print "exp." .Row.Key}}

@@ -7,6 +7,8 @@ import (
 	"log"
 	"net/http"
 	"net/url"
+	"runtime/debug"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -16,6 +18,7 @@ import (
 	"github.com/schadokar/munshiji/internal/handlers/http/fixtures"
 	"github.com/schadokar/munshiji/internal/handlers/http/view"
 	"github.com/schadokar/munshiji/internal/models"
+	"github.com/schadokar/munshiji/internal/version"
 	"github.com/schadokar/munshiji/web"
 )
 
@@ -31,16 +34,39 @@ type authPage struct {
 	Username, Next, Error string
 }
 
+type sess struct {
+	user string
+	last time.Time
+}
+
+// account is a login: the owner manages logins and backups (D-022).
+type account struct {
+	owner bool
+	pass  string
+	last  time.Time
+}
+
+type backupItem struct {
+	name string
+	at   time.Time
+}
+
 type app struct {
 	now       func() time.Time
 	mu        sync.Mutex
 	setupDone bool
 	failed    map[string][]time.Time
-	sessions  map[string]time.Time // username -> last seen
-	goals     []fixtures.Goal      // the Goals page's data, edited in memory
-	loans     []fixtures.Loan      // the Loans page's data; rate changes are kept in memory
-	accts     []fixtures.Acct      // the Accounts page's data; the preview adds, edits and archives in memory
-	kindList  []models.Kind        // the India pack's kinds (D-008)
+	sessions  map[string]sess // token -> who and when last seen
+	users     map[string]*account
+	nextToken int
+	catVer    string       // the embedded catalogue's version
+	backups   []backupItem // newest first
+	autoDir   string
+	autoKeep  int
+	goals     []fixtures.Goal // the Goals page's data, edited in memory
+	loans     []fixtures.Loan // the Loans page's data; rate changes are kept in memory
+	accts     []fixtures.Acct // the Accounts page's data; the preview adds, edits and archives in memory
+	kindList  []models.Kind   // the India pack's kinds (D-008)
 	kinds     map[string]models.Kind
 	catalogue []models.CatalogueItem // the embedded market catalogue (D-055)
 }
@@ -54,10 +80,21 @@ func newApp(setupDone bool, now func() time.Time) *app {
 	if err != nil {
 		log.Fatal(err)
 	}
-	a := &app{now: now, setupDone: setupDone, failed: map[string][]time.Time{}, sessions: map[string]time.Time{},
+	a := &app{now: now, setupDone: setupDone, failed: map[string][]time.Time{}, sessions: map[string]sess{}, users: map[string]*account{}, catVer: snap.Version,
+		autoDir: "~/Library/Application Support/munshiji/backups", autoKeep: 7,
 		accts: fixtures.SeedAccounts(), loans: fixtures.SeedLoans(), goals: fixtures.SeedGoals(), kindList: pack.Kinds, kinds: map[string]models.Kind{}, catalogue: snap.Items}
 	for _, k := range pack.Kinds {
 		a.kinds[k.ID] = k
+	}
+	fixtures.ResetSettings()
+	for _, l := range fixtures.Logins {
+		a.users[l.Username] = &account{owner: l.Owner, pass: fixtures.Password}
+	}
+	a.users["shubham"].last = time.Date(2026, 12, 8, 9, 10, 0, 0, time.UTC)
+	a.users["priya"].last = time.Date(2026, 11, 28, 20, 5, 0, 0, time.UTC)
+	for _, at := range []time.Time{time.Date(2026, 12, 8, 9, 12, 0, 0, time.UTC), time.Date(2026, 12, 7, 8, 55, 0, 0, time.UTC),
+		time.Date(2026, 12, 6, 10, 3, 0, 0, time.UTC), time.Date(2026, 12, 5, 9, 40, 0, 0, time.UTC)} {
+		a.backups = append(a.backups, backupItem{"munshiji-" + at.Format("20060102-1504") + ".zip", at})
 	}
 	return a
 }
@@ -71,6 +108,25 @@ func (a *app) handler() http.Handler {
 	mux.HandleFunc("POST /logout", a.guarded(a.logout))
 	mux.HandleFunc("GET /{$}", a.guarded(a.dashboard))
 	mux.HandleFunc("GET /transactions", a.guarded(a.transactions))
+	mux.HandleFunc("GET /settings", a.guarded(a.settingsPage))
+	mux.HandleFunc("GET /settings/{section}", a.guarded(a.settingsPage))
+	mux.HandleFunc("GET /settings/drawer", a.guarded(a.settingsDrawer))
+	mux.HandleFunc("POST /settings/mylogin/password", a.guarded(a.changePassword))
+	mux.HandleFunc("POST /settings/mylogin/signout-others", a.guarded(a.signOutOthers))
+	mux.HandleFunc("POST /settings/profiles", a.guarded(a.saveProfile))
+	mux.HandleFunc("POST /settings/profiles/archive", a.guarded(a.archiveProfile))
+	mux.HandleFunc("POST /settings/tags", a.guarded(a.saveTag))
+	mux.HandleFunc("POST /settings/tags/archive", a.guarded(a.archiveTag))
+	mux.HandleFunc("POST /settings/categories", a.guarded(a.saveCategory))
+	mux.HandleFunc("POST /settings/categories/archive", a.guarded(a.archiveCategory))
+	mux.HandleFunc("POST /settings/logins", a.settingsGuard(true, a.addLogin))
+	mux.HandleFunc("POST /settings/logins/reset", a.settingsGuard(true, a.resetLogin))
+	mux.HandleFunc("POST /settings/logins/remove", a.settingsGuard(true, a.removeLogin))
+	mux.HandleFunc("GET /settings/backup/download", a.settingsGuard(true, a.downloadBackup))
+	mux.HandleFunc("GET /settings/backup/export", a.settingsGuard(true, a.exportCSV))
+	mux.HandleFunc("POST /settings/backup/auto", a.settingsGuard(true, a.saveAuto))
+	mux.HandleFunc("POST /settings/backup/restore", a.settingsGuard(true, a.restore))
+	mux.HandleFunc("GET /reports", a.guarded(a.reportsPage))
 	mux.HandleFunc("GET /goals", a.guarded(a.goalsPage))
 	mux.HandleFunc("GET /goals/drawer", a.guarded(a.goalDrawerGet))
 	mux.HandleFunc("POST /goals/preview", a.guarded(a.goalPreview))
@@ -105,12 +161,28 @@ func (a *app) render(w http.ResponseWriter, status int, page string, data any) {
 	}
 }
 
-// signIn starts a fake session; the cookie value is the username.
+// signIn starts a fake session: a new token per browser, so "sign out other sessions" has something to end.
 func (a *app) signIn(w http.ResponseWriter, user string) {
 	a.mu.Lock()
-	a.sessions[user] = a.now()
+	a.nextToken++
+	token := user + "." + strconv.Itoa(a.nextToken)
+	a.sessions[token] = sess{user, a.now()}
+	if u := a.users[user]; u != nil {
+		u.last = a.now()
+	}
 	a.mu.Unlock()
-	http.SetCookie(w, &http.Cookie{Name: "session", Value: user, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode})
+	http.SetCookie(w, &http.Cookie{Name: "session", Value: token, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode})
+}
+
+// endSessions ends a user's sessions, except the one token given (empty keeps none).
+func (a *app) endSessions(user, except string) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	for t, s := range a.sessions {
+		if s.user == user && t != except {
+			delete(a.sessions, t)
+		}
+	}
 }
 
 // user returns the signed-in username; a session idle for 7 days is dead (D-021).
@@ -121,13 +193,14 @@ func (a *app) user(r *http.Request) (string, bool) {
 	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	last, ok := a.sessions[c.Value]
-	if !ok || a.now().Sub(last) >= idleLimit {
+	s, ok := a.sessions[c.Value]
+	if !ok || a.now().Sub(s.last) >= idleLimit || a.users[s.user] == nil {
 		delete(a.sessions, c.Value)
 		return "", false
 	}
-	a.sessions[c.Value] = a.now()
-	return c.Value, true
+	s.last = a.now()
+	a.sessions[c.Value] = s
+	return s.user, true
 }
 
 // safeNext only allows paths on this site.
@@ -166,19 +239,18 @@ var nav = []navItem{
 
 // placeholders: the task that builds each page.
 var tasks = map[string]string{
-	"/checkins": "U-4", "/transactions": "U-6",
-	"/reports": "U-9", "/settings": "U-10",
+	"/checkins": "U-4",
 }
 
 type scopeOpt struct{ Slug, Name string }
 
 // shellPage is what every signed-in page renders with; later pages add their own fields.
 type shellPage struct {
-	Title, Task, Path, ScopeName, CheckinHref, Initials, For string
-	Nav                                                      []navItem
-	Scopes                                                   []scopeOpt
-	Accounts                                                 []fixtures.Account
-	Profiles                                                 []fixtures.Profile
+	Title, Task, Path, ScopeName, CheckinHref, Initials, For, Version string
+	Nav                                                               []navItem
+	Scopes                                                            []scopeOpt
+	Accounts                                                          []fixtures.Account
+	Profiles                                                          []fixtures.Profile
 }
 
 // currentScope reads the scope cookie; anything unknown or archived means Household.
@@ -194,7 +266,7 @@ func currentScope(r *http.Request) (slug, name string) {
 func newShell(r *http.Request, user string) shellPage {
 	slug, name := currentScope(r)
 	sp := shellPage{Path: r.URL.Path, ScopeName: name, Nav: nav, Initials: strings.ToUpper(user[:min(2, len(user))]),
-		CheckinHref: "/checkins/new", Accounts: fixtures.AccountsIn(slug), Profiles: fixtures.ActiveProfiles()}
+		CheckinHref: "/checkins/new", Version: versionLabel(), Accounts: fixtures.AccountsIn(slug), Profiles: fixtures.ActiveProfiles()}
 	if slug != "household" {
 		sp.CheckinHref += "?profile=" + slug
 	}
@@ -233,7 +305,9 @@ func (a *app) setScope(w http.ResponseWriter, r *http.Request, _ string) {
 
 func (a *app) logout(w http.ResponseWriter, r *http.Request, user string) {
 	a.mu.Lock()
-	delete(a.sessions, user)
+	if c, err := r.Cookie("session"); err == nil {
+		delete(a.sessions, c.Value)
+	}
 	a.mu.Unlock()
 	http.SetCookie(w, &http.Cookie{Name: "session", Value: "", Path: "/", MaxAge: -1})
 	http.Redirect(w, r, "/login", http.StatusSeeOther)
@@ -268,6 +342,7 @@ func (a *app) setup(w http.ResponseWriter, r *http.Request) {
 	}
 	a.mu.Lock()
 	a.setupDone = true
+	a.users[strings.ToLower(user)] = &account{owner: true, pass: pass}
 	a.mu.Unlock()
 	a.signIn(w, strings.ToLower(user))
 	http.Redirect(w, r, "/", http.StatusSeeOther)
@@ -294,10 +369,8 @@ func (a *app) login(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	locked := len(recent) >= maxFailed
-	ok := false
-	for _, l := range fixtures.Logins {
-		ok = ok || (l.Username == user && r.FormValue("password") == goodPass)
-	}
+	acct := a.users[user]
+	ok := acct != nil && r.FormValue("password") == acct.pass
 	if !locked && !ok {
 		recent = append(recent, a.now())
 	}
@@ -323,4 +396,17 @@ func main() {
 	addr := "127.0.0.1:7071"
 	log.Println("uipreview on http://" + addr)
 	log.Fatal(http.ListenAndServe(addr, newApp(!*fresh, time.Now).handler()))
+}
+
+// versionLabel is the sidebar footer: app version from the git tag plus the short commit (C-10).
+func versionLabel() string {
+	commit := "no-commit"
+	if bi, ok := debug.ReadBuildInfo(); ok {
+		for _, kv := range bi.Settings {
+			if kv.Key == "vcs.revision" && len(kv.Value) >= 7 {
+				commit = kv.Value[:7]
+			}
+		}
+	}
+	return version.Version + " · " + commit
 }
