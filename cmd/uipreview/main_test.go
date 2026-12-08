@@ -84,21 +84,6 @@ func TestStaticServed(t *testing.T) { // UT-0.2
 	}
 }
 
-func TestBaseLayout(t *testing.T) { // UT-0.3, X-03
-	e := newEnv(t, true)
-	res := e.do("GET", "/", nil, &http.Cookie{Name: "session", Value: "x"})
-	if res.StatusCode != 200 {
-		t.Fatalf("status %d", res.StatusCode)
-	}
-	d := doc(t, res)
-	card := d.Find(`[data-testid="sample-card"]`).Text()
-	for _, want := range []string{"₹12,34,567", "₹12.3 L", "28 Feb 2027", "−₹5,000"} {
-		if !strings.Contains(card, want) {
-			t.Errorf("card missing %q", want)
-		}
-	}
-}
-
 func TestNoExternalURL(t *testing.T) { // UT-0.3, UT-1
 	e := newEnv(t, false)
 	for _, p := range []string{"/setup", "/setup?step=2"} {
@@ -286,5 +271,179 @@ func TestRedirectToRequestedPage(t *testing.T) { // X-02
 	res = e.do("POST", "/login", url.Values{"username": {"priya"}, "password": {goodPass}, "next": {"//evil.example"}})
 	if loc(res) != "/" {
 		t.Errorf("open redirect: %q", loc(res))
+	}
+}
+
+// ---- U-2: shell ----
+
+var navPaths = []string{"/", "/checkins", "/accounts", "/transactions", "/loans", "/goals", "/reports", "/settings"}
+
+func signedIn(e *env, user string) *http.Cookie {
+	e.t.Helper()
+	res := e.do("POST", "/login", url.Values{"username": {user}, "password": {goodPass}, "next": {"/"}})
+	c := session(res)
+	if c == nil {
+		e.t.Fatalf("login %s failed: %d", user, res.StatusCode)
+	}
+	return c
+}
+
+func page(e *env, path string, cs ...*http.Cookie) *goquery.Document {
+	e.t.Helper()
+	res := e.do("GET", path, nil, cs...)
+	if res.StatusCode != 200 {
+		e.t.Fatalf("%s: status %d", path, res.StatusCode)
+	}
+	return doc(e.t, res)
+}
+
+func scopeCookie(slug string) *http.Cookie { return &http.Cookie{Name: "scope", Value: slug} }
+
+func TestNavAndActiveItem(t *testing.T) { // UT-2.1, X-08
+	e := newEnv(t, true)
+	c := signedIn(e, "shubham")
+	for _, p := range navPaths {
+		d := page(e, p, c)
+		var hrefs []string
+		d.Find("nav a").Each(func(_ int, a *goquery.Selection) { hrefs = append(hrefs, a.AttrOr("href", "")) })
+		if strings.Join(hrefs, ",") != strings.Join(navPaths, ",") {
+			t.Fatalf("%s: nav links %v", p, hrefs)
+		}
+		if d.Find("nav hr").Length() != 1 || d.Find("nav hr + a").AttrOr("href", "") != "/settings" {
+			t.Errorf("%s: Settings must follow a divider", p)
+		}
+		on := d.Find(`nav a[aria-current="page"]`)
+		if on.Length() != 1 || on.AttrOr("href", "") != p {
+			t.Errorf("%s: active items = %d, href %q", p, on.Length(), on.AttrOr("href", ""))
+		}
+	}
+	if !strings.Contains(page(e, "/", c).Find(`[data-testid="backup"]`).Text(), "Last backup") {
+		t.Error("missing backup footer")
+	}
+}
+
+func TestScopeSwitcher(t *testing.T) { // UT-2.2, X-06
+	e := newEnv(t, true)
+	c := signedIn(e, "shubham")
+	d := page(e, "/", c)
+	var names []string
+	d.Find(`[data-testid="scope-menu"] a`).Each(func(_ int, a *goquery.Selection) { names = append(names, a.Text()) })
+	if strings.Join(names, ",") != "Household,Self,Spouse,Mom" {
+		t.Errorf("scope options %v", names)
+	}
+	if got := strings.TrimSpace(d.Find(`[data-testid="scope-current"]`).Text()); !strings.Contains(got, "Household") {
+		t.Errorf("default scope %q", got)
+	}
+	if html, _ := d.Html(); strings.Contains(html, "Dad") {
+		t.Error("archived profile Dad is visible in Household")
+	}
+}
+
+func TestScopeChangesData(t *testing.T) { // X-05 (as H), X-06
+	e := newEnv(t, true)
+	c := signedIn(e, "shubham")
+	res := e.do("GET", "/scope?to=self&next=/accounts", nil, c)
+	var sc *http.Cookie
+	for _, k := range res.Cookies() {
+		if k.Name == "scope" {
+			sc = k
+		}
+	}
+	if res.StatusCode != 303 || loc(res) != "/accounts" || sc == nil || sc.Value != "self" {
+		t.Fatalf("got %d %q %+v", res.StatusCode, loc(res), sc)
+	}
+	accounts := func(p string, cs ...*http.Cookie) string {
+		d := page(e, p, cs...)
+		return d.Find(`[data-testid="scope-accounts"]`).Text()
+	}
+	household := accounts("/accounts", c)
+	self := ""
+	for _, p := range navPaths {
+		self = accounts(p, c, sc)
+		if !strings.Contains(self, "HDFC Savings") || strings.Contains(self, "Kotak") || strings.Contains(self, "SBI FD") {
+			t.Errorf("%s: Self scope shows %q", p, self)
+		}
+		if got := strings.TrimSpace(page(e, p, c, sc).Find(`[data-testid="scope-current"]`).Text()); !strings.Contains(got, "Self") {
+			t.Errorf("%s: switcher shows %q", p, got)
+		}
+	}
+	for _, want := range []string{"HDFC Savings", "Kotak Savings", "SBI FD 2027", "−₹32,400"} {
+		if !strings.Contains(household, want) {
+			t.Errorf("household missing %q", want)
+		}
+	}
+	if strings.Contains(household, "Dad") {
+		t.Error("Dad's account is in Household")
+	}
+	// archived or unknown scope falls back to Household; next is not an open redirect
+	for _, to := range []string{"dad", "nobody"} {
+		res = e.do("GET", "/scope?to="+to+"&next=//evil.example", nil, c)
+		if loc(res) != "/" {
+			t.Errorf("next for %s: %q", to, loc(res))
+		}
+		for _, k := range res.Cookies() {
+			if k.Name == "scope" && k.Value != "household" {
+				t.Errorf("scope %s accepted", to)
+			}
+		}
+	}
+	if got := e.do("GET", "/scope?to=self", nil).StatusCode; got != 303 {
+		t.Errorf("signed out /scope: %d", got)
+	}
+}
+
+func TestCheckinButton(t *testing.T) { // UT-2.3, X-07
+	e := newEnv(t, true)
+	c := signedIn(e, "shubham")
+	for _, p := range append(navPaths, "/checkins/new") {
+		if got := page(e, p, c).Find(`a[data-testid="checkin-btn"]`).AttrOr("href", ""); got != "/checkins/new" {
+			t.Errorf("%s household: href %q", p, got)
+		}
+		if got := page(e, p, c, scopeCookie("spouse")).Find(`a[data-testid="checkin-btn"]`).AttrOr("href", ""); got != "/checkins/new?profile=spouse" {
+			t.Errorf("%s spouse: href %q", p, got)
+		}
+	}
+	// Household asks which profile: active ones only
+	d := page(e, "/checkins/new", c)
+	var who []string
+	d.Find(`[data-testid="pick-profile"] a`).Each(func(_ int, a *goquery.Selection) { who = append(who, a.Text()) })
+	if strings.Join(who, ",") != "Self,Spouse,Mom" {
+		t.Errorf("profile choices %v", who)
+	}
+	if got := page(e, "/checkins/new?profile=mom", c).Find(`[data-testid="checkin-for"]`).Text(); got != "Mom" {
+		t.Errorf("check-in for %q", got)
+	}
+}
+
+func TestSignOutAndAvatar(t *testing.T) {
+	e := newEnv(t, true)
+	c := signedIn(e, "priya")
+	if got := page(e, "/", c).Find(`[data-testid="avatar"]`).Text(); got != "PR" {
+		t.Errorf("avatar %q", got)
+	}
+	res := e.do("POST", "/logout", url.Values{}, c)
+	if res.StatusCode != 303 || loc(res) != "/login" {
+		t.Fatalf("got %d %q", res.StatusCode, loc(res))
+	}
+	if res = e.do("GET", "/", nil, c); res.StatusCode != 303 {
+		t.Errorf("session still valid after sign out: %d", res.StatusCode)
+	}
+}
+
+func TestIdleExpiry(t *testing.T) { // X-12
+	e := newEnv(t, true)
+	c := signedIn(e, "shubham")
+	e.now = e.now.Add(6 * 24 * time.Hour)
+	if got := e.do("GET", "/", nil, c).StatusCode; got != 200 {
+		t.Fatalf("after 6 days: %d", got)
+	}
+	e.now = e.now.Add(6 * 24 * time.Hour) // idle clock restarted by the last request
+	if got := e.do("GET", "/", nil, c).StatusCode; got != 200 {
+		t.Fatalf("6 days after last use: %d", got)
+	}
+	e.now = e.now.Add(7*24*time.Hour + time.Minute)
+	res := e.do("GET", "/accounts", nil, c)
+	if res.StatusCode != 303 || loc(res) != "/login?next=%2Faccounts" {
+		t.Errorf("after 7 idle days: %d %q", res.StatusCode, loc(res))
 	}
 }

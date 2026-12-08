@@ -32,9 +32,10 @@ func pct(p float64) string { return trim(p) + "%" }
 
 func date(t time.Time) string { return t.Format("2 Jan 2006") }
 
-// Render executes layout "base" with the named page template merged in.
+// Render executes layout "base" with the named page merged in. shell.html defines the default
+// "body" (sidebar + top bar around "content"); auth pages override "body".
 func Render(w io.Writer, fsys fs.FS, page string, data any) error {
-	t, err := template.New("").Funcs(Funcs).ParseFS(fsys, "templates/base.html", "templates/"+page)
+	t, err := template.New("").Funcs(Funcs).ParseFS(fsys, "templates/base.html", "templates/shell.html", "templates/"+page)
 	if err != nil {
 		return err
 	}
