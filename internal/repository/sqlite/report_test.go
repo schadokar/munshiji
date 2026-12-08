@@ -1,0 +1,239 @@
+package sqlite
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	"github.com/schadokar/munshiji/internal/models"
+	"github.com/schadokar/munshiji/internal/usecase/loan"
+	"github.com/schadokar/munshiji/internal/usecase/report"
+)
+
+type reportEnv struct {
+	*ckEnv
+	svc *report.Service
+}
+
+func newReportEnv(t *testing.T) *reportEnv {
+	t.Helper()
+	c := newCkEnv(t)
+	store := NewLedgerStore(c.db)
+	loans := loan.New(NewLoanStore(c.db), c.svc, NewProfileStore(c.db), c.clk)
+	return &reportEnv{c, report.New(c.svc, store, NewProfileStore(c.db), loans, c.packs)}
+}
+
+func (r *reportEnv) sirScope(t *testing.T) models.Scope {
+	t.Helper()
+	s, err := r.hh.Profile(context.Background(), r.sir.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return s
+}
+
+func (r *reportEnv) household(t *testing.T) models.Scope {
+	t.Helper()
+	s, err := r.hh.Household(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return s
+}
+
+func (r *reportEnv) month(t *testing.T, scope models.Scope, from, to string) report.Summary {
+	t.Helper()
+	s, err := r.svc.MonthlySummary(context.Background(), scope, from, to)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return s
+}
+
+// identity checks D-057: income + withdrawals = spent + invested + principal repaid + added to cash.
+func identity(t *testing.T, m report.Month) {
+	t.Helper()
+	lhs, _ := m.Income.Add(m.Withdrawals)
+	rhs, _ := m.Spent.Add(m.Invested)
+	rhs, _ = rhs.Add(m.PrincipalRepaid)
+	rhs, _ = rhs.Add(m.AddedToCash)
+	if lhs != rhs {
+		t.Errorf("%s: income+withdrawals=%v, spent+invested+principal+cash=%v", m.Month, lhs, rhs)
+	}
+}
+
+func TestSummary_T10_01_T10_05_T10_07_FebruaryForShubham(t *testing.T) {
+	r := newReportEnv(t)
+	r.create(t, r.jan())
+	r.create(t, r.feb())
+	s := r.month(t, r.sirScope(t), "2027-01", "2027-02")
+	if len(s.Months) != 2 {
+		t.Fatalf("months = %d", len(s.Months))
+	}
+	jan, feb := s.Months[0], s.Months[1]
+	if !jan.HasBaseline() || jan.Income.Minor != 0 || jan.Spent.Minor != 0 {
+		t.Errorf("january should be a baseline with no flows: %+v", jan)
+	}
+	want := map[string]struct{ got, want models.Money }{
+		"income":    {feb.Income, inrMoney(rupees(150000))},
+		"spent":     {feb.Spent, inrMoney(rupees(50000))},
+		"tracked":   {feb.Tracked, inrMoney(rupees(17000))},
+		"interest":  {feb.LoanInterest, inrMoney(rupees(25000))},
+		"untracked": {feb.Untracked, inrMoney(rupees(8000))},
+		"cash":      {feb.AddedToCash, inrMoney(rupees(85000))},
+		"invested":  {feb.Invested, inrMoney(rupees(10000))}, // T-10.5
+		"principal": {feb.PrincipalRepaid, inrMoney(rupees(5000))},
+	}
+	for name, w := range want {
+		if w.got != w.want {
+			t.Errorf("%s = %v, want %v", name, w.got, w.want)
+		}
+	}
+	identity(t, feb)
+	// 50,000 / 1,50,000 = 33.33%; (10,000 + 5,000 + 85,000) / 1,50,000 = 66.67% (T-10.7)
+	if feb.SpentBP != 3333 || feb.InvestedBP != 667 || feb.PrincipalBP != 333 || feb.SavingsRateBP != 6667 {
+		t.Errorf("percentages = spent %d invested %d principal %d savings %d", feb.SpentBP, feb.InvestedBP, feb.PrincipalBP, feb.SavingsRateBP)
+	}
+	if s.Total.Income != feb.Income || s.Total.Spent != feb.Spent { // January adds nothing
+		t.Errorf("total = %+v", s.Total)
+	}
+}
+
+func TestSummary_T10_02_HouseholdSumsProfiles(t *testing.T) {
+	r := newReportEnv(t)
+	r.create(t, r.jan())
+	r.create(t, r.feb())
+	r.create(t, models.Checkin{ProfileID: r.maya.ID, CheckedOn: "2027-01-31", Balances: r.bal("sbi", int64(100000))})
+	r.create(t, models.Checkin{ProfileID: r.maya.ID, CheckedOn: "2027-02-28", Balances: r.bal("sbi", int64(130000)),
+		Income: []models.IncomeLine{{CategoryID: r.cat["salary"], Amount: rupees(50000)}}}) // spent 20,000, added to cash 30,000
+	s := r.month(t, r.household(t), "2027-02", "2027-02")
+	feb := s.Months[0]
+	if feb.Income != inrMoney(rupees(200000)) || feb.Spent != inrMoney(rupees(70000)) || feb.AddedToCash != inrMoney(rupees(115000)) ||
+		feb.Invested != inrMoney(rupees(10000)) || len(feb.Missing) != 0 || feb.Checkins != 2 {
+		t.Fatalf("household february = %+v", feb)
+	}
+	identity(t, feb)
+}
+
+func TestSummary_T10_03_MissingIsMarkedNotZero(t *testing.T) {
+	r := newReportEnv(t)
+	r.create(t, r.jan())
+	r.create(t, r.feb())
+	s := r.month(t, r.household(t), "2027-02", "2027-03") // Maya never checked in; nobody did in March
+	feb, mar := s.Months[0], s.Months[1]
+	if len(feb.Missing) != 1 || feb.Missing[0].ProfileID != r.maya.ID || feb.Missing[0].Name != "Maya" || feb.Checkins != 1 {
+		t.Errorf("february missing = %+v", feb.Missing)
+	}
+	if len(mar.Missing) != 2 || mar.Checkins != 0 {
+		t.Errorf("march missing = %+v", mar.Missing)
+	}
+	// Sir alone: only March is missing
+	s = r.month(t, r.sirScope(t), "2027-02", "2027-03")
+	if len(s.Months[0].Missing) != 0 || len(s.Months[1].Missing) != 1 {
+		t.Errorf("sir missing = %+v / %+v", s.Months[0].Missing, s.Months[1].Missing)
+	}
+}
+
+func TestSummary_T10_04_MoneyLent(t *testing.T) {
+	r := newReportEnv(t)
+	r.create(t, r.jan())
+	feb := r.feb()
+	feb.Balances = r.bal("hdfc", int64(240000), "card", int64(25000), "fd1", int64(100000), "zer", int64(0),
+		"ppfas", int64(61000), "loan", int64(2995000), "lent", int64(50000)) // lent 50,000 out of HDFC
+	r.create(t, feb)
+	s := r.month(t, r.sirScope(t), "2027-02", "2027-02")
+	if got := s.Months[0].MoneyLent; got != inrMoney(rupees(50000)) {
+		t.Fatalf("money lent = %v", got)
+	}
+	if got := s.Months[0].Spent; got != inrMoney(rupees(50000)) { // lending itself is not spending
+		t.Fatalf("spent = %v", got)
+	}
+}
+
+func TestSummary_T10_06_PrepaymentIsPrincipalNotInvested(t *testing.T) {
+	r := newReportEnv(t)
+	r.create(t, r.jan())
+	feb := r.feb()
+	feb.Contributions = r.contrib("ppfas", int64(10000), "loan", int64(230000)) // EMI 30,000 + prepayment 2,00,000
+	feb.Balances = r.bal("hdfc", int64(90000), "card", int64(25000), "fd1", int64(100000), "zer", int64(0),
+		"ppfas", int64(61000), "loan", int64(2795000), "lent", int64(0))
+	r.create(t, feb)
+	m := r.month(t, r.sirScope(t), "2027-02", "2027-02").Months[0]
+	if m.PrincipalRepaid != inrMoney(rupees(205000)) || m.Invested != inrMoney(rupees(10000)) || m.LoanInterest != inrMoney(rupees(25000)) || m.Spent != inrMoney(rupees(50000)) {
+		t.Fatalf("month = %+v", m)
+	}
+	identity(t, m)
+}
+
+func TestSummary_Validation(t *testing.T) {
+	r := newReportEnv(t)
+	for _, c := range [][2]string{{"2027-13", "2027-14"}, {"2027-03", "2027-01"}, {"27-01", "27-02"}, {"2000-01", "2100-01"}} {
+		if _, err := r.svc.MonthlySummary(context.Background(), r.sirScope(t), c[0], c[1]); !errors.Is(err, models.ErrInvalid) {
+			t.Errorf("%v: %v", c, err)
+		}
+	}
+}
+
+func TestSummary_ZeroIncomeHasNoPercentages(t *testing.T) {
+	r := newReportEnv(t)
+	r.create(t, r.jan())
+	f := r.feb()
+	f.Income = nil
+	r.create(t, f)
+	m := r.month(t, r.sirScope(t), "2027-02", "2027-02").Months[0]
+	if !m.NoIncome || m.SpentBP != 0 || m.SavingsRateBP != 0 {
+		t.Fatalf("month = %+v", m)
+	}
+}
+
+func TestTimeline_Accounts(t *testing.T) {
+	r := newReportEnv(t)
+	ctx := context.Background()
+	r.create(t, r.jan())
+	r.create(t, r.feb())
+	r.create(t, r.mar(true))
+	sir := r.sirScope(t)
+
+	rows, err := r.svc.AccountTimeline(ctx, sir, r.acc["hdfc"])
+	if err != nil || len(rows) != 3 {
+		t.Fatalf("hdfc rows = %+v, %v", rows, err)
+	}
+	if !rows[0].Baseline || rows[0].Value != rupees(200000) {
+		t.Errorf("january = %+v", rows[0])
+	}
+	if rows[1].Value != rupees(290000) || rows[1].Change != rupees(90000) || rows[1].Expenses != rupees(12000) {
+		t.Errorf("february = %+v", rows[1])
+	}
+	if rows[2].WithdrawalsIn != rupees(100000) || rows[2].Change != rupees(185000) {
+		t.Errorf("march = %+v", rows[2])
+	}
+
+	fd, _ := r.svc.AccountTimeline(ctx, sir, r.acc["fd1"])
+	if fd[2].WithdrawalsOut != rupees(100000) || fd[2].Change != -rupees(100000) {
+		t.Errorf("fd1 march = %+v", fd[2])
+	}
+	ppfas, _ := r.svc.AccountTimeline(ctx, sir, r.acc["ppfas"])
+	if ppfas[1].Contributions != rupees(10000) || ppfas[1].Change != rupees(11000) {
+		t.Errorf("ppfas february = %+v", ppfas[1])
+	}
+	card, _ := r.svc.AccountTimeline(ctx, sir, r.acc["card"])
+	if card[1].Value != rupees(25000) || card[1].Expenses != rupees(5000) {
+		t.Errorf("card february = %+v", card[1])
+	}
+
+	l, _ := r.svc.AccountTimeline(ctx, sir, r.acc["loan"])
+	if !l[0].IsLoan || !l[0].Baseline {
+		t.Errorf("loan january = %+v", l[0])
+	}
+	if l[1].EMIPaid != rupees(30000) || l[1].Interest != rupees(25000) || l[1].Principal != rupees(5000) || l[1].RatePPM != 85_000 || l[1].Value != rupees(2995000) {
+		t.Errorf("loan february = %+v", l[1])
+	}
+
+	maya, _ := r.hh.Profile(ctx, r.maya.ID)
+	if _, err := r.svc.AccountTimeline(ctx, maya, r.acc["hdfc"]); !errors.Is(err, models.ErrNotFound) {
+		t.Fatalf("account outside the scope: %v", err)
+	}
+	if _, err := r.svc.AccountTimeline(ctx, sir, "nope"); !errors.Is(err, models.ErrNotFound) {
+		t.Fatalf("unknown account: %v", err)
+	}
+}
