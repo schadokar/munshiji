@@ -140,7 +140,7 @@ button.link:hover{color:var(--ink)}
 .row.child .name{padding-left:24px}
 .row.child .name::before{content:"└ ";color:var(--muted)}
 .amt{width:100%;box-sizing:border-box;text-align:right;padding:6px 8px;border-radius:8px;border:var(--outline);background:#fffaf3;font:inherit}
-.amt:focus{outline:none;box-shadow:var(--shadow);background:#fff}
+.amt:focus{box-shadow:var(--shadow);background:#fff}
 .amt:invalid{border-color:var(--spending);background:#fbe5dc}
 .tag{display:inline-block;font-size:10.5px;padding:0 6px;border-radius:4px;margin-left:6px;border:1px solid}
 .tag.cash{color:var(--cash);border-color:var(--cash)}.tag.inv{color:var(--invested);border-color:var(--invested)}
@@ -347,3 +347,19 @@ button.danger{background:#f6ddd0}
 .card .field input,.card .field select{max-width:420px}
 .card .field input.narrow{width:110px}
 .card .field input.wideinput{width:380px;max-width:none}
+
+/* check-ins list */
+.due{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;padding:10px 16px;background:#f6e3b0}
+.cilist td:nth-child(n+4){text-align:right}
+.cilist th:nth-child(n+2):nth-child(-n+3),.cilist td:nth-child(n+2):nth-child(-n+3){text-align:left}
+.cilist td:last-child{text-align:right}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.welcome{max-width:640px}
+.welcome ol{padding-left:20px}
+.welcome li{margin:14px 0}
+.welcome .btn{margin-left:10px}
+
+/* keyboard focus is always visible */
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--invested);outline-offset:2px}
+.amt:focus-visible{outline-offset:0}
+.due .dot{display:inline-block;margin-right:6px}

@@ -53,7 +53,7 @@ func (a *app) checkinEdit(w http.ResponseWriter, r *http.Request, user string) {
 		http.NotFound(w, r)
 		return
 	}
-	_, date, _ := fixtures.LastCheckin(slug)
+	date, _ := fixtures.CheckinDate(r.PathValue("id"))
 	f, _ := fixtures.Checkin(slug, true, date)
 	sp := newShell(r, user)
 	sp.Title = "Check-in"

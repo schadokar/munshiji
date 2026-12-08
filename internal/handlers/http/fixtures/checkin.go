@@ -61,24 +61,25 @@ var ciDefs = []ciDef{
 	},
 	{slug: "spouse", name: "Spouse", id: "ci-spouse-nov", date: d(2026, 11, 28), prevDate: d(2026, 10, 30),
 		accts: []ciAcct{
-			{id: "kotak", name: "Kotak Savings", kind: "Savings", class: "cash", side: "asset", prev: 80000, val: 96500},
-			{id: "groww", name: "Groww", kind: "Brokerage", class: "cash", side: "asset", note: "unused funds", prev: 1000, val: 1500},
+			{id: "kotak", name: "Kotak Savings", kind: "Savings", class: "cash", side: "asset", prev: 78500, val: 96500},
+			{id: "groww", name: "Groww", kind: "Brokerage", class: "cash", side: "asset", note: "unused funds", prev: 500, val: 1000},
 			{id: "ppfas", name: "Parag Parikh Flexi Cap – Direct Growth", kind: "Mutual fund", class: "investment", side: "asset", parent: "groww", prev: 140000, val: 150000},
-			{id: "usb", name: "US Brokerage", kind: "Brokerage", class: "cash", side: "asset", currency: "USD", note: "unused funds", val: 1000, isNew: true},
-			{id: "mill", name: "HDFC Millennia", kind: "Credit card", class: "cash", side: "liab", prev: 9000, val: 11800},
-			{id: "car", name: "Car loan · SBI", kind: "Car loan", class: "loan", side: "liab", val: 650000, emi: 13414, isNew: true, baseline: true},
+			{id: "usb", name: "US Brokerage", kind: "Brokerage", class: "cash", side: "asset", currency: "USD", note: "unused funds", isNew: true},
+			{id: "mill", name: "HDFC Millennia", kind: "Credit card", class: "cash", side: "liab", prev: 14200, val: 11800},
+			{id: "car", name: "Car loan · SBI", kind: "Car loan", class: "loan", side: "liab", val: 641326, emi: 13414, isNew: true, baseline: true},
 		},
-		income:   []ciLine{{"Salary", "", 90000, 90000}},
-		contribs: []ciLine{{"SIP · Parag Parikh Flexi Cap", "ppfas", 10000, 10000}},
-		expenses: []ciExp{{"mill", "Shopping", "Winter clothes", 11800}, {"kotak", "Transport", "Metro card + cabs", 4200}},
+		income:   []ciLine{{"Salary", "", 90000, 90000}, {"Side income", "", 21200, 21200}, {"Interest & dividends", "", 6800, 6800}},
+		contribs: []ciLine{{"SIP · Parag Parikh Flexi Cap", "ppfas", 35000, 35000}},
+		expenses: []ciExp{{"kotak", "Groceries", "", 4000}, {"kotak", "Utilities", "Electricity", 5800}, {"mill", "Shopping", "Winter clothes", 6200}, {"kotak", "Family transfer", "To Mom", 10000}},
 		fxPrev:   map[string]float64{"USD": 83.5}, fxVal: map[string]float64{"USD": 83.5},
 	},
 	{slug: "mom", name: "Mom", id: "ci-mom-oct", date: d(2026, 10, 31), prevDate: d(2026, 9, 30),
 		accts: []ciAcct{
 			{id: "sbis", name: "SBI Savings", kind: "Savings", class: "cash", side: "asset", prev: 42000, val: 45000},
-			{id: "sbifd", name: "SBI FD 2027", kind: "Fixed deposit", class: "investment", side: "asset", prev: 200000, val: 200000},
+			{id: "sbifd", name: "SBI FD 2027", kind: "Fixed deposit", class: "investment", side: "asset", prev: 195000, val: 200000},
 		},
-		income:   []ciLine{{"Pension", "", 20000, 20000}},
+		income:   []ciLine{{"Pension", "", 20000, 20000}, {"Interest & dividends", "", 9000, 9000}},
+		contribs: []ciLine{{"FD deposit", "sbifd", 5000, 5000}},
 		expenses: []ciExp{{"sbis", "Groceries", "", 9000}, {"sbis", "Health", "Medicines", 3400}},
 	},
 }
@@ -115,9 +116,12 @@ func ciFor(slug string, edit bool) (ciDef, bool) {
 
 // CheckinProfile finds the profile whose saved check-in has this id.
 func CheckinProfile(id string) (string, bool) {
-	for _, c := range ciDefs {
-		if c.id == id {
-			return c.slug, true
+	for key, m := range figures {
+		t, _ := time.Parse("2006-01", key)
+		for slug := range m {
+			if checkinID(slug, t) == id {
+				return slug, true
+			}
 		}
 	}
 	return "", false

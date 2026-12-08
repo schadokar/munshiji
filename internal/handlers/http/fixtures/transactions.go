@@ -2,7 +2,6 @@ package fixtures
 
 import (
 	"sort"
-	"strings"
 	"time"
 
 	"github.com/schadokar/munshiji/internal/handlers/http/view"
@@ -18,36 +17,47 @@ type withdrawal struct {
 	paise          int64
 }
 
+// checkin is one profile's month as the Transactions page shows it, built from figures.go.
 type checkin struct {
-	id, profile string
+	id, profile string // profile is the slug
 	date        time.Time
-	spent       int64
+	spent       int64 // paise
+	interest    int64
 	exp         []expense
 	wd          []withdrawal
 }
 
 func d(y int, m time.Month, day int) time.Time { return time.Date(y, m, day, 0, 0, 0, 0, time.UTC) }
 
-// Sample check-ins from design/ui-04-transactions.html, plus Dad's (archived, never shown).
-var checkins = []checkin{
-	{"ci-self-nov", "Self", d(2026, 11, 30), 10505900, []expense{
-		{"Rent", "HDFC Savings", "Nov rent", 3500000}, {"Groceries", "ICICI Amazon", "BigBasket + local", 1450000},
-		{"Utilities", "HDFC Savings", "Electricity, broadband", 320000}, {"Dining out", "ICICI Amazon", "", 680000}}, nil},
-	{"ci-spouse-nov", "Spouse", d(2026, 11, 28), 6210000, []expense{
-		{"Shopping", "HDFC Millennia", "Winter clothes", 1180000}, {"Transport", "Kotak Savings", "Metro card + cabs", 420000},
-		{"Family transfer", "Kotak Savings", "To Mom", 1000000}}, nil},
-	{"ci-dad-nov", "Dad", d(2026, 11, 29), 2000000, []expense{{"Groceries", "SBI Savings", "", 500000}}, nil},
-	{"ci-self-oct", "Self", d(2026, 10, 31), 9840000, []expense{
-		{"Rent", "HDFC Savings", "Oct rent", 3500000}, {"Groceries", "ICICI Amazon", "", 1390000},
-		{"Health", "HDFC Savings", "Dentist", 650000}, {"Dining out", "ICICI Amazon", "Diwali dinner", 520000}},
-		[]withdrawal{{"SBI FD 2026", "HDFC Savings", "FD matured", 10000000}}},
-	{"ci-mom-oct", "Mom", d(2026, 10, 31), 2100000, []expense{
-		{"Groceries", "SBI Savings", "", 900000}, {"Health", "SBI Savings", "Medicines", 340000}}, nil},
-	{"ci-self-sep", "Self", d(2026, 9, 30), 9100000, nil, nil},
-}
+// checkins lists every check-in, oldest month first, Self then Spouse then Mom.
+var checkins = buildCheckins()
 
-// Loan interest in each check-in (the dashboard fixture has the same figures).
-var loanInterest = map[string]int64{"ci-self-nov": 1775900, "ci-self-oct": 1793000, "ci-self-sep": 1810000}
+func buildCheckins() []checkin {
+	var keys []string
+	for k := range figures {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	var out []checkin
+	for _, key := range keys {
+		month, _ := time.Parse("2006-01", key)
+		for _, slug := range []string{"self", "spouse", "mom"} {
+			f, ok := figureOf(slug, key)
+			if !ok {
+				continue
+			}
+			c := checkin{id: checkinID(slug, month), profile: slug, date: checkinDate(slug, month), spent: paise(f.spent()), interest: paise(f.li)}
+			for _, r := range expenseRows(slug, key, f.tr) {
+				c.exp = append(c.exp, expense{r.cat, r.account, r.note, paise(r.rupees)})
+			}
+			if f.wd > 0 {
+				c.wd = append(c.wd, withdrawal{"SBI FD 2026", "HDFC Savings", "FD matured", paise(f.wd)})
+			}
+			out = append(out, c)
+		}
+	}
+	return out
+}
 
 var colours = map[string]string{"Rent": "#d0683a", "Groceries": "#e8834d", "Utilities": "#e3ae3c", "Dining out": "#d9577a",
 	"Transport": "#7c63d0", "Health": "#2a9d8f", "Shopping": "#2f86ce", "Family transfer": "#a4824e", "Other": "#a69d91"}
@@ -65,7 +75,7 @@ func Transactions(scope string, q view.TxQuery) view.TransactionsPage {
 	list := append([]checkin(nil), checkins...)
 	sort.SliceStable(list, func(i, j int) bool { return list[i].date.After(list[j].date) })
 	for _, c := range list {
-		p, ok := ProfileBySlug(strings.ToLower(c.profile))
+		p, ok := ProfileBySlug(c.profile)
 		if !ok || (scope != "household" && p.Slug() != scope) {
 			continue
 		}
@@ -78,7 +88,7 @@ func Transactions(scope string, q view.TxQuery) view.TransactionsPage {
 		if m := month(c.date); m.Before(q.From) || m.After(q.To) {
 			continue
 		}
-		b := view.TxBlock{ID: c.id, Profile: c.profile, Date: c.date, Spent: c.spent}
+		b := view.TxBlock{ID: c.id, Profile: p.Name, Date: c.date, Spent: c.spent}
 		for _, e := range c.exp {
 			b.Tracked += e.paise
 			if !q.Withdrawals && (q.Category == "" || q.Category == e.cat) && (q.Account == "" || q.Account == e.account) {
@@ -95,7 +105,7 @@ func Transactions(scope string, q view.TxQuery) view.TransactionsPage {
 		if filtering && len(b.Rows) == 0 {
 			continue // blocks with no match are hidden
 		}
-		b.Interest = loanInterest[c.id]
+		b.Interest = c.interest
 		b.Untracked = b.Spent - b.Interest - b.Tracked
 		if base := b.Spent - b.Interest; base > 0 {
 			b.UntrackedPct = int((b.Untracked*100 + base/2) / base)

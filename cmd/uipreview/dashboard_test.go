@@ -139,19 +139,22 @@ func TestDashMonthPicker(t *testing.T) { // D-04, D-05
 	if got := d.Find(`a[data-testid="month-next"]`).AttrOr("href", ""); got != "/?month=2026-11" {
 		t.Errorf("next %q", got)
 	}
-	if paise(t, d, "kpi-income") != 33900000 || paise(t, d, "kpi-spent") != 20310000 || paise(t, d, "kpi-invested") != 7250000 {
+	if paise(t, d, "kpi-income") != 33900000 || paise(t, d, "kpi-spent") != 20313000 || paise(t, d, "kpi-invested") != 7250000 {
 		t.Error("Oct KPIs wrong")
 	}
 	if d.Find(`[data-testid="due-chip"]`).Length() != 0 {
 		t.Error("everyone checked in for Oct")
 	}
-	if strings.Contains(d.Find(`[data-testid="kpi-income-delta"]`).Text(), "vs") {
+	if got := txt(d.Find(`[data-testid="kpi-income-delta"]`)); got != "▲ 5.3% vs Sep" {
+		t.Errorf("Oct income delta %q", got)
+	}
+	if strings.Contains(dash(t, "?month=2026-05").Find(`[data-testid="kpi-income-delta"]`).Text(), "vs") {
 		t.Error("no earlier month, so no delta")
 	}
 }
 
 func TestDashEmptyMonth(t *testing.T) { // D-06, UT-3.3
-	d := dash(t, "?month=2026-09")
+	d := dash(t, "?month=2026-03")
 	e := d.Find(`[data-testid="dash-empty"]`)
 	if e.Length() != 1 {
 		t.Fatal("no empty state")
@@ -165,9 +168,9 @@ func TestDashEmptyMonth(t *testing.T) { // D-06, UT-3.3
 }
 
 func TestDashNegativeSpending(t *testing.T) { // D-07, UT-3.4
-	d := dash(t, "?month=2026-08", scopeCookie("self"))
+	d := dash(t, "?month=2026-05", scopeCookie("self"))
 	w := d.Find(`[data-testid="dash-warning"]`)
-	if !strings.Contains(w.Text(), "unrecorded withdrawal or income?") || w.Find("a").AttrOr("href", "") != "/checkins/ci-self-aug" {
+	if !strings.Contains(w.Text(), "unrecorded withdrawal or income?") || w.Find("a").AttrOr("href", "") != "/checkins/ci-self-may" {
 		t.Errorf("warning %q", w.Text())
 	}
 	if d.Find("#sankey, #sankey-data").Length() != 0 {
@@ -235,5 +238,29 @@ func TestDashNetWorthAndGoals(t *testing.T) { // D-08, D-09
 	d = dash(t, "", scopeCookie("spouse"))
 	if d.Find(`[data-testid="goal"]`).Length() != 1 {
 		t.Error("Spouse is a member of one goal")
+	}
+}
+
+func TestDashWelcomeOnNewInstall(t *testing.T) { // D-10
+	e := newEnv(t, true)
+	if page(e, "/", signedIn(e, "shubham")).Find(`[data-testid="dash-welcome"]`).Length() != 0 {
+		t.Error("the welcome card is only for an install with no check-ins")
+	}
+	e.app.empty = true
+	d := page(e, "/", signedIn(e, "shubham"))
+	w := d.Find(`[data-testid="dash-welcome"]`)
+	if w.Length() != 1 {
+		t.Fatal("no welcome card")
+	}
+	steps := w.Find("li")
+	if steps.Length() != 3 {
+		t.Fatalf("%d steps", steps.Length())
+	}
+	if steps.Eq(0).Find(`a[href="/accounts"]`).Length() != 1 || steps.Eq(1).Find(`a[href="/checkins/new"]`).Length() != 1 ||
+		!strings.Contains(txt(steps.Eq(1)), "baseline") || !strings.Contains(txt(steps.Eq(2)), "next month") {
+		t.Errorf("steps %q", txt(w))
+	}
+	if d.Find(`[data-testid="kpi-income"], #sankey, [data-testid="nw-value"]`).Length() != 0 {
+		t.Error("no figures on an empty install")
 	}
 }
