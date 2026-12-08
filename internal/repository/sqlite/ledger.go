@@ -20,11 +20,15 @@ type LedgerStore struct{ db *sql.DB }
 
 func NewLedgerStore(db *sql.DB) *LedgerStore { return &LedgerStore{db} }
 
-func toAccount(id, profileID, name, kind, nature, class, currency string, tag, parent, cat, archived sql.NullString) models.Account {
+func toAccount(id, profileID, name, kind, nature, class, currency string, tag, parent, cat, archived sql.NullString, createdAt string) models.Account {
+	var archivedAt time.Time
+	if archived.Valid {
+		archivedAt = parseTS(archived.String)
+	}
 	return models.Account{
 		ID: models.ID(id), ProfileID: models.ID(profileID), Name: name, Kind: kind, Nature: nature, Class: class,
 		Currency: models.Currency(currency), TagID: models.ID(tag.String), ParentID: models.ID(parent.String),
-		CatalogueItemID: cat.String, Archived: archived.Valid,
+		CatalogueItemID: cat.String, Archived: archived.Valid, CreatedAt: parseTS(createdAt), ArchivedAt: archivedAt,
 	}
 }
 
@@ -63,7 +67,7 @@ func (s *LedgerStore) GetAccount(ctx context.Context, id models.ID) (models.Acco
 	if err != nil {
 		return models.Account{}, notFound(err, "account")
 	}
-	return toAccount(r.ID, r.ProfileID, r.Name, r.Kind, r.Nature, r.Class, r.Currency, r.TagID, r.ParentAccountID, r.CatalogueItemID, r.ArchivedAt), nil
+	return toAccount(r.ID, r.ProfileID, r.Name, r.Kind, r.Nature, r.Class, r.Currency, r.TagID, r.ParentAccountID, r.CatalogueItemID, r.ArchivedAt, r.CreatedAt), nil
 }
 
 func (s *LedgerStore) ListAccounts(ctx context.Context, scope models.Scope, includeArchived bool) ([]models.AccountRow, error) {
@@ -72,14 +76,14 @@ func (s *LedgerStore) ListAccounts(ctx context.Context, scope models.Scope, incl
 	for i, id := range ids {
 		args[i] = string(id)
 	}
-	rows, err := gen.New(s.db).ListAccounts(ctx, gen.ListAccountsParams{ProfileIds: args, IncludeArchived: flag(includeArchived)})
+	rows, err := gen.New(s.db).ListAccounts(ctx, gen.ListAccountsParams{ProfileIds: args, Column2: flag(includeArchived)})
 	if err != nil {
 		return nil, err
 	}
 	out := make([]models.AccountRow, len(rows))
 	for i, r := range rows {
 		out[i] = models.AccountRow{
-			Account: toAccount(r.ID, r.ProfileID, r.Name, r.Kind, r.Nature, r.Class, r.Currency, r.TagID, r.ParentAccountID, r.CatalogueItemID, r.ArchivedAt),
+			Account: toAccount(r.ID, r.ProfileID, r.Name, r.Kind, r.Nature, r.Class, r.Currency, r.TagID, r.ParentAccountID, r.CatalogueItemID, r.ArchivedAt, r.CreatedAt),
 			TagName: r.TagName,
 		}
 	}

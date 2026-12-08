@@ -137,13 +137,13 @@ func (q *Queries) InsertLoanRate(ctx context.Context, arg InsertLoanRateParams) 
 const listAccounts = `-- name: ListAccounts :many
 SELECT a.id, a.profile_id, a.name, a.kind, a.nature, a.class, a.currency, a.tag_id, a.parent_account_id, a.catalogue_item_id, a.archived_at, a.created_at, a.updated_at, COALESCE(t.name, '') AS tag_name
 FROM accounts a LEFT JOIN tags t ON t.id = a.tag_id
-WHERE a.profile_id IN (/*SLICE:profile_ids*/?) AND (a.archived_at IS NULL OR ?2 = 1)
+WHERE a.profile_id IN (/*SLICE:profile_ids*/?) AND (a.archived_at IS NULL OR ? = 1)  -- include archived; plain ? because sqlc's ?2 breaks with sqlc.slice
 ORDER BY a.name, a.id
 `
 
 type ListAccountsParams struct {
-	ProfileIds      []string
-	IncludeArchived interface{}
+	ProfileIds []string
+	Column2    interface{}
 }
 
 type ListAccountsRow struct {
@@ -174,7 +174,7 @@ func (q *Queries) ListAccounts(ctx context.Context, arg ListAccountsParams) ([]L
 	} else {
 		query = strings.Replace(query, "/*SLICE:profile_ids*/?", "NULL", 1)
 	}
-	queryParams = append(queryParams, arg.IncludeArchived)
+	queryParams = append(queryParams, arg.Column2)
 	rows, err := q.query(ctx, nil, query, queryParams...)
 	if err != nil {
 		return nil, err

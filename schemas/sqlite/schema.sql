@@ -117,7 +117,7 @@ CREATE TABLE IF NOT EXISTS categories (       -- seeded from the market pack, us
 -- loan interest = sum over loans of (EMI paid - (opening outstanding - closing outstanding))
 -- withdrawals   = sum of withdrawal transactions of this check-in (D-035, D-040)
 -- negative spending or untracked => warning 'unrecorded withdrawal or income?' (D-035)
--- untracked = spending - expense transactions of this check-in (D-040)
+-- untracked = spending - loan interest - expense transactions of this check-in (D-040, D-058)
 
 CREATE TABLE IF NOT EXISTS checkins (
   id          TEXT PRIMARY KEY,
