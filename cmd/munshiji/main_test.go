@@ -12,6 +12,8 @@ import (
 	"time"
 )
 
+func init() { openBrowser = func(string) error { return nil } } // tests never open a real browser
+
 func TestServe_T0_01_Healthz(t *testing.T) {
 	l, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {

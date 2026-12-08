@@ -15,6 +15,7 @@ notes/
 
 # build output / local data
 bin/
+dist/
 data/
 *.db
 *.db-wal

@@ -74,7 +74,7 @@ func start(t *testing.T) *app {
 	l.Close()
 
 	cmd := exec.Command(bin, "serve")
-	cmd.Env = append(os.Environ(), "MUNSHIJI_ADDR="+addr, "MUNSHIJI_DATA_DIR="+t.TempDir())
+	cmd.Env = append(os.Environ(), "MUNSHIJI_ADDR="+addr, "MUNSHIJI_DATA_DIR="+t.TempDir(), "MUNSHIJI_NO_BROWSER=1")
 	var logs bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &logs, &logs
 	if err := cmd.Start(); err != nil {
