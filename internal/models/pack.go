@@ -11,10 +11,12 @@ type Kind struct {
 	RequiresParent string // optional: kind id of the parent account, e.g. brokerage
 }
 
-// Category is a seed category (D-030).
+// Category is an income or expense category (D-030). Pack seeds have no ID.
 type Category struct {
-	Name string
-	Type string // income | expense
+	ID       ID
+	Name     string
+	Type     string // income | expense
+	Archived bool
 }
 
 // Pack is a market pack: base currency, account kinds, seed categories.

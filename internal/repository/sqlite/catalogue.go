@@ -94,3 +94,13 @@ func (s *CatalogueStore) Search(ctx context.Context, market, typ string, words [
 }
 
 func nullable(s string) sql.NullString { return sql.NullString{String: s, Valid: s != ""} }
+
+// Item returns one catalogue row, active or not.
+func (s *CatalogueStore) Item(ctx context.Context, id string) (models.CatalogueItem, error) {
+	r, err := gen.New(s.db).GetCatalogueItem(ctx, id)
+	if err != nil {
+		return models.CatalogueItem{}, notFound(err, "catalogue item")
+	}
+	return models.CatalogueItem{ID: r.ID, Market: r.Market, Type: r.Type, Code: r.Code, ISIN: r.Isin.String,
+		Name: r.Name, Extra: r.Extra.String, Active: r.Active == 1}, nil
+}

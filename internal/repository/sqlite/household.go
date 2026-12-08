@@ -113,3 +113,11 @@ func (s *TagStore) SetTagArchived(ctx context.Context, id models.ID, archived bo
 	n, err := gen.New(s.db).SetTagArchivedAt(ctx, gen.SetTagArchivedAtParams{ArchivedAt: archivedAt(archived, now), UpdatedAt: ts(now), ID: string(id)})
 	return one(n, err, "tag")
 }
+
+func (s *TagStore) GetTag(ctx context.Context, id models.ID) (models.Tag, error) {
+	r, err := gen.New(s.db).GetTag(ctx, string(id))
+	if err != nil {
+		return models.Tag{}, notFound(err, "tag")
+	}
+	return models.Tag{ID: models.ID(r.ID), Name: r.Name, Archived: r.ArchivedAt.Valid}, nil
+}

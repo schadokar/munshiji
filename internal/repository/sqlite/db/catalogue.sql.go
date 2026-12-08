@@ -26,6 +26,37 @@ func (q *Queries) DeactivateStaleCatalogue(ctx context.Context, arg DeactivateSt
 	return err
 }
 
+const getCatalogueItem = `-- name: GetCatalogueItem :one
+SELECT id, market, type, code, isin, name, extra, active FROM catalogue_items WHERE id = ?
+`
+
+type GetCatalogueItemRow struct {
+	ID     string
+	Market string
+	Type   string
+	Code   string
+	Isin   sql.NullString
+	Name   string
+	Extra  sql.NullString
+	Active int64
+}
+
+func (q *Queries) GetCatalogueItem(ctx context.Context, id string) (GetCatalogueItemRow, error) {
+	row := q.queryRow(ctx, q.getCatalogueItemStmt, getCatalogueItem, id)
+	var i GetCatalogueItemRow
+	err := row.Scan(
+		&i.ID,
+		&i.Market,
+		&i.Type,
+		&i.Code,
+		&i.Isin,
+		&i.Name,
+		&i.Extra,
+		&i.Active,
+	)
+	return i, err
+}
+
 const getCatalogueVersion = `-- name: GetCatalogueVersion :one
 SELECT catalogue_version FROM household WHERE id = 'household'
 `
