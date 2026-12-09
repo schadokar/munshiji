@@ -62,18 +62,59 @@ test('C-24 sections collapse and expand; their totals stay visible', async ({ pa
   await expect(s1.locator('.body')).toBeVisible();
 });
 
-test('C-25 leaving with unsaved changes asks first', async ({ page }) => {
-  test.fail(true, 'C-25: the form has no unsaved-changes prompt yet (no beforeunload handler)');
-  await page.goto(form());
-  await htmxIdle(page);
-  await page.getByLabel('HDFC Savings', { exact: true }).fill('9,99,999');
-  let asked = false;
-  page.on('dialog', async (d) => {
-    asked = d.type() === 'beforeunload';
-    await d.dismiss();
+test.describe('C-25 leaving the form with unsaved changes', () => {
+  const leave = async (page: any) => page.locator('a[href="/accounts"]').first().click({ timeout: 2000 }).catch(() => {});
+
+  test('asks first; staying keeps what was typed', async ({ page }) => {
+    await page.goto(form());
+    await htmxIdle(page);
+    await page.getByLabel('HDFC Savings', { exact: true }).fill('9,99,999');
+    const seen: string[] = [];
+    page.on('dialog', async (d) => { seen.push(d.type()); await d.dismiss(); });
+    await leave(page);
+    expect(seen).toEqual(['beforeunload']);
+    await expect(page).toHaveURL(/\/checkins\/new/);
+    await expect(page.getByLabel('HDFC Savings', { exact: true })).toHaveValue('9,99,999');
   });
-  await page.locator('a[href="/accounts"]').first().click({ timeout: 3000 }).catch(() => {});
-  expect(asked).toBe(true);
+
+  test('leaving anyway goes on to the other page', async ({ page }) => {
+    await page.goto(form());
+    await htmxIdle(page);
+    await page.getByLabel('HDFC Savings', { exact: true }).fill('9,99,999');
+    page.on('dialog', (d) => d.accept());
+    await page.locator('a[href="/accounts"]').first().click();
+    await expect(page).toHaveURL(/\/accounts$/);
+  });
+
+  test('an untouched form does not ask', async ({ page }) => {
+    await page.goto(form());
+    await htmxIdle(page);
+    page.on('dialog', () => { throw new Error('asked about an untouched form'); });
+    await page.locator('a[href="/accounts"]').first().click();
+    await expect(page).toHaveURL(/\/accounts$/);
+  });
+
+  test('adding a row counts as a change', async ({ page }) => {
+    await page.goto(form());
+    await htmxIdle(page);
+    await page.locator('#addx').click();
+    await expect(page.locator('#exp-rows .xrow')).toHaveCount(1);
+    const seen: string[] = [];
+    page.on('dialog', async (d) => { seen.push(d.type()); await d.dismiss(); });
+    await leave(page);
+    expect(seen).toEqual(['beforeunload']);
+  });
+
+  test('saving is not leaving: no question, and the check-in is saved', async ({ page }) => {
+    await page.goto('/checkins');
+    await page.locator('[data-testid="ci-row"]', { hasText: 'Priya' }).filter({ hasText: '28 Nov' }).locator('a[data-testid="edit"]').click();
+    await htmxIdle(page);
+    const note = page.locator('input[name$=".note"]').first();
+    await note.fill('Groceries (checked)');
+    page.on('dialog', () => { throw new Error('asked while saving'); });
+    await page.locator('button[type=submit]', { hasText: 'Save check-in' }).click();
+    await expect(page).toHaveURL(/\/transactions/);
+  });
 });
 
 test('C-12 a withdrawal row with accounts in the same currency needs one amount', async ({ page }) => {

@@ -43,7 +43,11 @@ type SankeyData struct {
 	Links []SankeyLink `json:"links"`
 }
 
-// BuildSankey draws sources -> Income -> sinks. It returns a warning instead of data when a
+// WithdrawalsSource is the name of the source line for money that came back from investments (D-035).
+const WithdrawalsSource = "Withdrawals"
+
+// BuildSankey draws sources -> Income -> sinks. When a Withdrawals source is present the centre node
+// reads "Income + withdrawals", and every share is a share of that whole. It returns a warning instead of data when a
 // stream is negative (D-035) or the outflows do not add up to the inflows.
 func BuildSankey(sources []Line, sinks []FlowLine) (*SankeyData, string) {
 	var in, out int64
@@ -62,7 +66,13 @@ func BuildSankey(sources []Line, sinks []FlowLine) (*SankeyData, string) {
 	if in != out {
 		return nil, fmt.Sprintf("Outflows (%s) and inflows (%s) do not add up, so the funnel cannot be drawn.", inr(out), inr(in))
 	}
-	d := &SankeyData{Nodes: []SankeyNode{{"Income", kindColour["total"], "Income " + inrShort(in), "middle"}}}
+	centre := "Income "
+	for _, s := range sources {
+		if s.Name == WithdrawalsSource && s.Paise > 0 {
+			centre = "Income + withdrawals "
+		}
+	}
+	d := &SankeyData{Nodes: []SankeyNode{{"Income", kindColour["total"], centre + inrShort(in), "middle"}}}
 	for _, s := range sources {
 		d.Nodes = append(d.Nodes, SankeyNode{s.Name, kindColour["income"], s.Name + "  " + inrShort(s.Paise), "left"})
 		d.Links = append(d.Links, SankeyLink{s.Name, "Income", s.Paise})
