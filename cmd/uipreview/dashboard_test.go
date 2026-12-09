@@ -264,3 +264,19 @@ func TestDashWelcomeOnNewInstall(t *testing.T) { // D-10
 		t.Error("no figures on an empty install")
 	}
 }
+
+func TestDashSankeyCentreName(t *testing.T) { // Oct has a withdrawal, Nov has none
+	label := func(query string) string {
+		var s struct {
+			Nodes []struct{ Name, Label string }
+		}
+		chart(t, dash(t, query), "sankey-data", &s)
+		return s.Nodes[0].Label
+	}
+	if got := label("?month=2026-10"); got != "Income + withdrawals ₹4.9 L" {
+		t.Errorf("Oct %q", got)
+	}
+	if got := label("?month=2026-11"); got != "Income ₹3.3 L" {
+		t.Errorf("Nov %q", got)
+	}
+}

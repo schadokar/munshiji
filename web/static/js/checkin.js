@@ -5,6 +5,25 @@
   document.body.addEventListener("htmx:configRequest", (e) => {
     if (e.detail.elt.hasAttribute("data-newrow")) e.detail.parameters.k = Date.now().toString();
   });
+  // leaving with unsaved changes asks first (the browser shows its own "Leave site?" box).
+  // Saving is not leaving, and a form that came back with an error already holds typed values.
+  const form = document.getElementById("checkin");
+  if (form) {
+    let dirty = !!form.querySelector('[data-testid="error"]');
+    let saving = false;
+    form.addEventListener("input", () => (dirty = true));
+    form.addEventListener("change", () => (dirty = true));
+    form.addEventListener("submit", () => (saving = true));
+    document.addEventListener("htmx:afterRequest", (e) => {
+      if (e.detail.successful && e.target.matches("[data-newrow], [data-remove]")) dirty = true;
+    });
+    window.addEventListener("beforeunload", (e) => {
+      if (dirty && !saving) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    });
+  }
   document.addEventListener("click", (e) => {
     const head = e.target.closest(".sec > header");
     if (head) head.parentElement.classList.toggle("closed");

@@ -45,8 +45,8 @@ test('X-10 flow colours: the KPI strip and the funnel share one palette', async 
 });
 
 test('X-04 amount columns are right-aligned in every table', async ({ page }) => {
-  await ready(page, '/accounts');
-  await shot(page, 'x04-accounts-table', page.locator('.sheet').first());
+  await ready(page, '/reports?from=2026-10&to=2026-11'); // a table whose rows no other spec adds to
+  await shot(page, 'x04-reports-table', page.locator('.tablecard').first());
   for (const url of ['/accounts', '/transactions', '/reports?from=2026-10&to=2026-11']) {
     await page.goto(url);
     const aligns = await page.locator('.val, .rtable td[data-col="income"], .tx > .r').evaluateAll((els) => els.map((e) => getComputedStyle(e).textAlign));
