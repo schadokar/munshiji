@@ -1,5 +1,10 @@
 // Small bits htmx does not cover: collapsing sections, tabs, number formatting, row removal.
 (function () {
+  // a new row needs a key no other row has. The page is served with a CSP that forbids eval, so htmx's
+  // hx-vals="js:..." cannot do this; a request listener can.
+  document.body.addEventListener("htmx:configRequest", (e) => {
+    if (e.detail.elt.hasAttribute("data-newrow")) e.detail.parameters.k = Date.now().toString();
+  });
   document.addEventListener("click", (e) => {
     const head = e.target.closest(".sec > header");
     if (head) head.parentElement.classList.toggle("closed");
@@ -10,6 +15,16 @@
       ["exp", "wd"].forEach((t) => (document.getElementById("tab-" + t).hidden = t !== tab.dataset.tab));
     }
   });
+  // a withdrawal between accounts in different currencies needs the amount received too
+  function syncReceived(row) {
+    const cur = (name) => row.querySelector('select[name$=".' + name + '"]')?.selectedOptions[0]?.dataset.cur;
+    const from = cur("from"), to = cur("to");
+    row.querySelector("[data-to-val]").hidden = !(from && to && from !== to);
+  }
+  document.addEventListener("change", (e) => { if (e.target.matches("select[data-wd]")) syncReceived(e.target.closest(".xrow")); });
+  document.addEventListener("htmx:afterSwap", (e) => e.target.querySelectorAll?.(".xrow.wd").forEach(syncReceived));
+  document.querySelectorAll(".xrow.wd").forEach(syncReceived);
+
   // 184200 or "1 84 200" shows as 1,84,200 when you leave the field
   document.addEventListener("focusout", (e) => {
     const el = e.target;

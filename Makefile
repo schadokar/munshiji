@@ -48,10 +48,10 @@ release-local: cross
 	rm -rf dist/stage
 	cd dist && shasum -a 256 *.tar.gz *.zip > checksums.txt
 
-# Browser suite (D-056); skips itself until tests/e2e exists.
+# Browser and visual tests (D-056): Playwright in Chromium, Firefox and WebKit against the real binary.
+# Node is a dev-only tool; nothing under tests/e2e is embedded. "make e2e UPDATE=1" rewrites the screenshot baselines.
 e2e:
-	@if [ -f tests/e2e/package.json ]; then cd tests/e2e && npm ci && npx playwright install --with-deps && npx playwright test; \
-	else echo "tests/e2e not found: skipping the browser suite"; fi
+	cd tests/e2e && npm ci && npx playwright install --with-deps chromium firefox webkit && npx playwright test $(if $(UPDATE),--update-snapshots)
 
 # Dev-time: rebuild catalogue/in/*.csv from live AMFI + catalogue/in/src. Commit the result.
 catalogue:

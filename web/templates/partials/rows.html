@@ -30,10 +30,11 @@
   {{template "remove" print "exp." .Row.Key}}
 </div>{{end}}
 
-{{define "wdrow"}}<div class="xrow">
-  <select name="wd.{{.Row.Key}}.from" aria-label="From" {{hx}}>{{range .From}}<option value="{{.ID}}"{{if eq .ID $.Row.From}} selected{{end}}>{{.Name}}</option>{{end}}</select>
-  <select name="wd.{{.Row.Key}}.to" aria-label="To" {{hx}}>{{range .To}}<option value="{{.ID}}"{{if eq .ID $.Row.To}} selected{{end}}>{{.Name}}</option>{{end}}</select>
+{{define "wdrow"}}<div class="xrow wd">
+  <select name="wd.{{.Row.Key}}.from" aria-label="From" data-wd {{hx}}>{{range .From}}<option value="{{.ID}}" data-cur="{{.Cur}}"{{if eq .ID $.Row.From}} selected{{end}}>{{.Name}}</option>{{end}}</select>
+  <select name="wd.{{.Row.Key}}.to" aria-label="To" data-wd {{hx}}>{{range .To}}<option value="{{.ID}}" data-cur="{{.Cur}}"{{if eq .ID $.Row.To}} selected{{end}}>{{.Name}}</option>{{end}}</select>
   <input type="text" name="wd.{{.Row.Key}}.note" value="{{.Row.Note}}" placeholder="note (optional)" aria-label="Note">
-  {{template "amount" dict "Name" (print "wd." .Row.Key ".val") "Value" .Row.Value "Label" "Withdrawal amount"}}
+  <span class="amts">{{template "amount" dict "Name" (print "wd." .Row.Key ".val") "Value" .Row.Value "Label" "Withdrawal amount"}}
+    <input class="amt" name="wd.{{.Row.Key}}.to_val" value="{{.Row.ToVal}}" aria-label="Amount received" placeholder="received" inputmode="decimal" pattern="[0-9][0-9, ]*(\.[0-9]{1,2})?" title="The amount that arrived, in the other account's currency" data-to-val hidden {{hx}}></span>
   {{template "remove" print "wd." .Row.Key}}
 </div>{{end}}
