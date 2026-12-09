@@ -1,4 +1,4 @@
-import { Page, expect } from '@playwright/test';
+import { Locator, Page, expect } from '@playwright/test';
 import { readState } from './state';
 
 // "₹25,96,200", "−₹5,000" or "▲ ₹1,46,141" as a number of rupees.
@@ -29,4 +29,14 @@ export async function openMenu(page: Page, testid: string) {
 // wait until nothing is in flight before they touch what was just swapped in.
 export async function htmxIdle(page: Page) {
   await page.waitForFunction(() => !document.querySelector('.htmx-request, .htmx-swapping, .htmx-settling'));
+}
+
+// A page that has just loaded may not have wired htmx to its rows yet. Click again until the drawer opens,
+// as a person would.
+export async function openDrawerBy(page: Page, target: Locator) {
+  await expect(async () => {
+    await target.click();
+    await expect(page.locator('body')).toHaveClass(/\bopen\b/, { timeout: 1000 });
+  }).toPass({ timeout: 10_000 });
+  await htmxIdle(page);
 }

@@ -1,6 +1,6 @@
 import { test, expect, ownerAuth } from '../fixtures';
 import { request } from '@playwright/test';
-import { expectDrawerOpen, htmxIdle } from '../lib/ui';
+import { expectDrawerOpen, htmxIdle, openDrawerBy } from '../lib/ui';
 
 // The goals made here are archived at the end so the next browser starts from the same household.
 test.describe.configure({ mode: 'serial' });
@@ -37,7 +37,6 @@ test.afterAll(async ({ baseURL }) => {
 });
 
 test('G-06 + New goal: the first-created profile is ticked by default', async ({ page }) => {
-  test.fail(true, 'G-06: profiles are listed alphabetically (Priya before Shubham), so Priya is ticked instead of the first-created profile');
   await page.goto('/goals');
   await page.locator('#new').click();
   await expectDrawerOpen(page);
@@ -68,9 +67,7 @@ test('G-08 over 100% on an account: field red, warning names it, Save disabled. 
   await newGoal(page, home, '30,00,000', ['Shubham', 'Priya'], { 'Axis Bluechip Fund': '50', 'Parag Parikh Flexi Cap': '100' });
 
   await page.goto('/goals');
-  await page.locator('[data-testid="goal-card"]', { hasText: home }).click();
-  await expectDrawerOpen(page);
-  await htmxIdle(page);
+  await openDrawerBy(page, page.locator('[data-testid="goal-card"]', { hasText: home }));
   const axis = row(page, 'Axis Bluechip Fund');
   await expect(axis).toContainText('20% other');
   await axis.locator('input.pct').fill('90');
@@ -87,9 +84,7 @@ test('G-08 over 100% on an account: field red, warning names it, Save disabled. 
 test('G-10 unticking a member removes their accounts from the drawer, with a notice', async ({ page }, info) => {
   const home = `Home DP ${info.project.name}`;
   await page.goto('/goals');
-  await page.locator('[data-testid="goal-card"]', { hasText: home }).click();
-  await expectDrawerOpen(page);
-  await htmxIdle(page);
+  await openDrawerBy(page, page.locator('[data-testid="goal-card"]', { hasText: home }));
   await expect(row(page, 'Parag Parikh Flexi Cap')).toHaveCount(1);
   await page.locator('#drawer .members label', { hasText: 'Priya' }).locator('input').uncheck();
   await expect(row(page, 'Parag Parikh Flexi Cap')).toHaveCount(0);
