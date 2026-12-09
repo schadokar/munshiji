@@ -17,6 +17,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"time"
 
@@ -68,7 +69,8 @@ type Database interface {
 
 type Files interface {
 	Write(dir, name string, fill func(io.Writer) error) (string, error)
-	List(dir string) ([]string, error) // backup names only, oldest first
+	List(dir string) ([]string, error)    // backup names only, oldest first (what retention counts)
+	ListAll(dir string) ([]string, error) // backups and pre-restore snapshots, for display
 	Remove(dir, name string) error
 }
 
@@ -469,26 +471,35 @@ func (s *Service) swapOverlay(data []byte) error {
 
 // Item is a backup file in the backup folder.
 type Item struct {
-	Name string
-	At   time.Time // from the UTC timestamp in the name
+	Name     string
+	At       time.Time // from the UTC timestamp in the name
+	Snapshot bool      // a pre-restore safety snapshot: listed, never pruned
 }
 
-// Recent lists the backups in the folder, newest first.
+const snapshotPrefix = "munshiji-pre-restore-"
+
+// Recent lists the backups and pre-restore snapshots in the folder, newest first.
 func (s *Service) Recent(ctx context.Context) ([]Item, error) {
 	set, err := s.db.BackupSettings(ctx)
 	if err != nil {
 		return nil, err
 	}
-	names, err := s.files.List(s.dir(set))
+	names, err := s.files.ListAll(s.dir(set))
 	if err != nil {
 		return nil, err
 	}
-	out := make([]Item, 0, len(names))
-	for i := len(names) - 1; i >= 0; i-- {
-		t, _ := time.Parse(nameLayout, strings.TrimSuffix(strings.TrimPrefix(names[i], "munshiji-"), ".zip"))
-		out = append(out, Item{Name: names[i], At: t})
+	items := make([]Item, 0, len(names))
+	for _, n := range names {
+		it := Item{Name: n, Snapshot: strings.HasPrefix(n, snapshotPrefix)}
+		stamp := strings.TrimPrefix(n, "munshiji-")
+		if it.Snapshot {
+			stamp = strings.TrimPrefix(n, snapshotPrefix)
+		}
+		it.At, _ = time.Parse(nameLayout, strings.TrimSuffix(stamp, ".zip"))
+		items = append(items, it)
 	}
-	return out, nil
+	sort.SliceStable(items, func(i, j int) bool { return items[i].At.After(items[j].At) })
+	return items, nil
 }
 
 // Settings returns the backup folder (the default if none is set) and how many backups are kept.

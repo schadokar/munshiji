@@ -275,3 +275,83 @@ func TestCheckin_ForeignCurrencyNeedsARate(t *testing.T) {
 }
 
 func mustScope(id models.ID) models.Scope { s, _ := models.NewScope(id); return s }
+
+// A withdrawal between accounts in different currencies has its own "amount received" field.
+func TestWithdrawal_DifferentCurrencies(t *testing.T) {
+	e := newSeeded(t)
+	ctx := t.Context()
+	us := e.addAccount("US Brokerage", "brokerage", e.priya.ID, "", "USD")
+	stock := e.addAccount("US Stock", "stock", e.priya.ID, "US Brokerage", "USD")
+	sbi := string(e.acc["SBI Savings"])
+
+	// the row's selects carry each account's currency, and a brokerage can receive a withdrawal
+	_, body := e.get("/checkins/rows/withdrawal?profile=" + string(e.priya.ID) + "&k=7")
+	d := doc(t, body)
+	if got := d.Find(`select[name="wd.7.from"] option[value="`+string(stock)+`"]`).AttrOr("data-cur", ""); got != "USD" {
+		t.Errorf("US Stock currency = %q", got)
+	}
+	if got := d.Find(`select[name="wd.7.to"] option[value="`+string(us)+`"]`).AttrOr("data-cur", ""); got != "USD" {
+		t.Errorf("brokerage not offered as a destination (currency %q)", got)
+	}
+	if d.Find(`input[name="wd.7.to_val"]`).Length() != 1 {
+		t.Error("no amount received field")
+	}
+
+	form := func(toVal string) url.Values {
+		f := url.Values{"profile": {string(e.priya.ID)}, "date": {"2027-03-31"}, "fx.USD": {"84"},
+			"acc." + sbi: {"1,00,000"}, "acc." + string(us): {"100"}, "acc." + string(stock): {"1,000"},
+			"wd.0.from": {string(stock)}, "wd.0.to": {sbi}, "wd.0.val": {"500"}}
+		if toVal != "" {
+			f.Set("wd.0.to_val", toVal)
+		}
+		return f
+	}
+	// without the amount received: refused, with a message that names both currencies
+	_, body = e.post("/checkins/preview", form(""))
+	if n := doc(t, body).Find(`[data-testid=live-notice]`).Text(); !strings.Contains(n, "amount received") {
+		t.Errorf("preview notice = %q", n)
+	}
+	resp, body := e.post("/checkins", form(""))
+	if resp.StatusCode != http.StatusUnprocessableEntity || !strings.Contains(text(doc(t, body), `[data-testid=error]`), "amount received") {
+		t.Errorf("save without it = %d", resp.StatusCode)
+	}
+	// with it: USD 500.00 leaves the stock and Rs 41,500 arrives
+	resp, _ = e.post("/checkins", form("41,500"))
+	if resp.StatusCode != http.StatusSeeOther {
+		t.Fatalf("save = %d", resp.StatusCode)
+	}
+	v, _ := e.deps.Checkins.List(ctx, mustScope(e.priya.ID), "", "")
+	if len(v) != 1 || len(v[0].Transactions) != 1 {
+		t.Fatalf("saved = %+v", v)
+	}
+	if tx := v[0].Transactions[0]; tx.FromAmount != rupees(500) || tx.ToAmount != rupees(41500) {
+		t.Errorf("withdrawal = %+v", tx)
+	}
+	// the edit page shows both amounts; same-currency withdrawals show only one
+	d, _ = e.page("/checkins/" + string(v[0].ID))
+	if d.Find(`input[name="wd.0.val"]`).AttrOr("value", "") != "500" || d.Find(`input[name="wd.0.to_val"]`).AttrOr("value", "") != "41,500" {
+		t.Errorf("edit form: %q / %q", d.Find(`input[name="wd.0.val"]`).AttrOr("value", ""), d.Find(`input[name="wd.0.to_val"]`).AttrOr("value", ""))
+	}
+	// a received amount typed for a same-currency pair is ignored: both sides are equal
+	f := e.febForm()
+	f.Set("date", "2027-03-31")
+	f.Set("wd.0.from", string(e.acc["FD1"]))
+	f.Set("wd.0.to", string(e.acc["HDFC Salary"]))
+	f.Set("wd.0.val", "1,000")
+	f.Set("wd.0.to_val", "999")
+	if resp, _ := e.post("/checkins", f); resp.StatusCode != http.StatusSeeOther {
+		t.Fatalf("same-currency withdrawal = %d", resp.StatusCode)
+	}
+	list, _ := e.deps.Checkins.List(ctx, e.sirScope(), "2027-03-01", "2027-03-31")
+	for _, tx := range list[0].Transactions {
+		if tx.ToAccountID != "" && (tx.FromAmount != rupees(1000) || tx.ToAmount != rupees(1000)) {
+			t.Errorf("same-currency withdrawal = %+v", tx)
+		}
+	}
+	// an invalid received amount is counted like any other bad number
+	f.Set("wd.0.to_val", "abc")
+	_, body = e.post("/checkins/preview", f)
+	if !strings.Contains(doc(t, body).Find(`[data-testid=live-notice]`).Text(), "not valid numbers") {
+		t.Error("an invalid received amount was not flagged")
+	}
+}

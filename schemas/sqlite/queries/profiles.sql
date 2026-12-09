@@ -1,5 +1,5 @@
 -- name: ListProfiles :many
-SELECT * FROM profiles WHERE archived_at IS NULL OR sqlc.arg(include_archived) = 1 ORDER BY name;
+SELECT * FROM profiles WHERE archived_at IS NULL OR sqlc.arg(include_archived) = 1 ORDER BY id; -- ULIDs: creation order
 
 -- name: GetProfile :one
 SELECT * FROM profiles WHERE id = ?;

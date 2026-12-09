@@ -11,9 +11,11 @@ import (
 )
 
 const getProfile = `-- name: GetProfile :one
+
 SELECT id, name, archived_at, created_at, updated_at FROM profiles WHERE id = ?
 `
 
+// ULIDs: creation order
 func (q *Queries) GetProfile(ctx context.Context, id string) (Profile, error) {
 	row := q.queryRow(ctx, q.getProfileStmt, getProfile, id)
 	var i Profile
@@ -49,7 +51,7 @@ func (q *Queries) InsertProfile(ctx context.Context, arg InsertProfileParams) er
 }
 
 const listProfiles = `-- name: ListProfiles :many
-SELECT id, name, archived_at, created_at, updated_at FROM profiles WHERE archived_at IS NULL OR ?1 = 1 ORDER BY name
+SELECT id, name, archived_at, created_at, updated_at FROM profiles WHERE archived_at IS NULL OR ?1 = 1 ORDER BY id
 `
 
 func (q *Queries) ListProfiles(ctx context.Context, includeArchived interface{}) ([]Profile, error) {

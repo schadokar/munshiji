@@ -1,6 +1,6 @@
 package view
 
-type Opt struct{ ID, Name string }
+type Opt struct{ ID, Name, Cur string } // Cur is an account's currency, where it matters (withdrawals)
 
 // CheckinRow is one account row: a balance (or amount owed) input.
 type CheckinRow struct {
@@ -23,7 +23,8 @@ type LineRow struct {
 
 type ExpenseRow struct{ Key, Acc, Cat, Note, Value string }
 
-type WithdrawalRow struct{ Key, From, To, Note, Value string }
+// WithdrawalRow: ToVal is the amount received, used only when From and To are in different currencies.
+type WithdrawalRow struct{ Key, From, To, Note, Value, ToVal string }
 
 type FXRow struct{ Currency, Value string }
 

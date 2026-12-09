@@ -225,6 +225,8 @@ func safeNext(n string) string {
 // guarded sends visitors to setup or login first (T-13.1, T-13.2), then builds the request context.
 func (s *Server) guarded(h handler) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		// Signed-in pages are never cached, so Back after signing out cannot show them.
+		w.Header().Set("Cache-Control", "no-store")
 		ctx := r.Context()
 		ok, err := s.Auth.IsSetUp(ctx)
 		if err != nil {

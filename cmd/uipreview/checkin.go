@@ -78,6 +78,12 @@ func parseInputs(r *http.Request) fixtures.Inputs {
 			}
 			continue
 		}
+		if strings.HasSuffix(name, ".to_val") { // the amount received: checked, not summed
+			if _, ok := fixtures.ParseAmount(vals[0]); !ok {
+				in.Invalid++
+			}
+			continue
+		}
 		if kind != "acc" && kind != "con" && !strings.HasSuffix(name, ".val") {
 			continue
 		}

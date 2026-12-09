@@ -155,7 +155,11 @@ func amountText(paise int64) string { return strings.TrimPrefix(models.FormatINR
 func opts(accts []ciAcct, keep func(ciAcct) bool) (out []view.Opt) {
 	for _, a := range accts {
 		if keep(a) {
-			out = append(out, view.Opt{ID: a.id, Name: a.name})
+			cur := a.currency
+			if cur == "" {
+				cur = "INR"
+			}
+			out = append(out, view.Opt{ID: a.id, Name: a.name, Cur: cur})
 		}
 	}
 	return
@@ -243,7 +247,8 @@ func Checkin(slug string, edit bool, date time.Time) (view.CheckinForm, bool) {
 	// paid-from: this profile's cash accounts and cards, never brokerages (D-040)
 	f.PaidFrom = opts(c.accts, func(a ciAcct) bool { return a.class == "cash" && a.kind != "Brokerage" })
 	f.WithdrawFrom = opts(c.accts, func(a ciAcct) bool { return a.class == "investment" || a.class == "loan" })
-	f.WithdrawTo = f.PaidFrom
+	// money from an investment lands in any own cash account, a brokerage included
+	f.WithdrawTo = opts(c.accts, func(a ciAcct) bool { return a.class == "cash" && a.side == "asset" })
 	for cur, v := range c.fxVal {
 		f.FX = append(f.FX, view.FXRow{Currency: cur, Value: strconv.FormatFloat(v, 'f', -1, 64)})
 	}
