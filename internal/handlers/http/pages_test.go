@@ -222,7 +222,7 @@ func TestScope_Cookie(t *testing.T) {
 	}
 	var names []string
 	d.Find(`[data-testid=scope-menu] a`).Each(func(_ int, s *goquery.Selection) { names = append(names, s.Text()) })
-	if strings.Join(names, ",") != "Household,Priya,Shubham" {
+	if strings.Join(names, ",") != "Household,Shubham,Priya" {
 		t.Fatalf("scope menu = %v", names)
 	}
 	e.get("/scope?to=" + string(e.priya.ID) + "&next=/accounts")
@@ -295,4 +295,51 @@ func TestPages_T13_06_NoExternalURLsNoInlineScripts(t *testing.T) {
 			}
 		}
 	}
+}
+
+func TestSignedInPagesAreNeverCached(t *testing.T) {
+	e := newSeeded(t)
+	for _, p := range append(allPages, "/checkins/"+string(e.feb.ID), "/accounts/drawer", "/loans", "/settings/backup", "/reports?tab=timeline") {
+		resp, _ := e.get(p)
+		if got := resp.Header.Get("Cache-Control"); got != "no-store" {
+			t.Errorf("GET %s: Cache-Control = %q", p, got)
+		}
+	}
+	// the redirect to the login page is not cached either
+	resp, _ := newAnon(e).get("/accounts")
+	if resp.Header.Get("Cache-Control") != "no-store" {
+		t.Errorf("redirect Cache-Control = %q", resp.Header.Get("Cache-Control"))
+	}
+	if resp, _ := e.get("/static/css/app.css"); resp.Header.Get("Cache-Control") == "no-store" {
+		t.Error("static files must stay cacheable")
+	}
+}
+
+func TestProfiles_AreListedInCreationOrder(t *testing.T) {
+	e := newSeeded(t)                                                  // Shubham, then Priya
+	aaron, err := e.deps.Household.CreateProfile(t.Context(), "Aaron") // sorts first by name, comes last
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, _ := e.page("/accounts")
+	var names []string
+	d.Find(`[data-testid=scope-menu] a`).Each(func(_ int, s *goquery.Selection) { names = append(names, s.Text()) })
+	if strings.Join(names, ",") != "Household,Shubham,Priya,Aaron" {
+		t.Errorf("scope menu = %v", names)
+	}
+	// the defaults are the first profile: the account drawer's owner and a new goal's member
+	d, _ = e.page("/accounts/drawer")
+	if got := d.Find(`select[name=owner] option[selected]`).AttrOr("value", ""); got != string(e.sir.ID) {
+		t.Errorf("default owner = %q", got)
+	}
+	d, _ = e.page("/goals/drawer")
+	if got := d.Find(`input[name=member][checked]`).AttrOr("value", ""); got != string(e.sir.ID) {
+		t.Errorf("default goal member = %q", got)
+	}
+	// the dashboard note lists the profiles that still owe a check-in in that order
+	d, _ = e.page("/")
+	if note := text(d, `[data-testid=funnel-note]`); !strings.Contains(note, "Priya: no check-in yet") || strings.Index(note, "Priya") > strings.Index(note, "Aaron") {
+		t.Errorf("funnel note = %q", note)
+	}
+	_ = aaron
 }

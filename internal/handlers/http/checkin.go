@@ -75,7 +75,7 @@ func isBrokerage(a models.AccountRow) bool { return a.Kind == "brokerage" }
 func (d *ciData) opts(keep func(models.AccountRow) bool) (out []view.Opt) {
 	for _, a := range d.accounts {
 		if keep(a) {
-			out = append(out, view.Opt{ID: string(a.ID), Name: a.Name})
+			out = append(out, view.Opt{ID: string(a.ID), Name: a.Name, Cur: string(a.Currency)})
 		}
 	}
 	return
@@ -307,11 +307,15 @@ func (s *Server) buildForm(ctx context.Context, d *ciData, lv lastValues, dateIS
 		f.Expenses = append(f.Expenses, view.ExpenseRow{Key: strconv.Itoa(i), Acc: string(t.FromAccountID), Cat: s.categoryName(ctx, t.CategoryID, d), Note: t.Note, Value: amountText(t.FromAmount)})
 	}
 	for i, t := range lv.wd {
-		f.Withdrawals = append(f.Withdrawals, view.WithdrawalRow{Key: strconv.Itoa(i), From: string(t.FromAccountID), To: string(t.ToAccountID), Note: t.Note, Value: amountText(t.ToAmount)})
+		row := view.WithdrawalRow{Key: strconv.Itoa(i), From: string(t.FromAccountID), To: string(t.ToAccountID), Note: t.Note, Value: amountText(t.FromAmount)}
+		if t.ToAmount != t.FromAmount { // different currencies: both amounts
+			row.ToVal = amountText(t.ToAmount)
+		}
+		f.Withdrawals = append(f.Withdrawals, row)
 	}
 	f.PaidFrom = d.opts(func(a models.AccountRow) bool { return a.Class == "cash" && !isBrokerage(a) })
 	f.WithdrawFrom = d.opts(func(a models.AccountRow) bool { return a.Class == "investment" || a.Class == "loan" })
-	f.WithdrawTo = d.opts(func(a models.AccountRow) bool { return a.Class == "cash" && a.Nature == "asset" && !isBrokerage(a) })
+	f.WithdrawTo = d.opts(func(a models.AccountRow) bool { return a.Class == "cash" && a.Nature == "asset" }) // redemptions can land in a brokerage
 
 	// one rate row per foreign currency among the accounts shown
 	seen := map[models.Currency]bool{}
@@ -481,17 +485,22 @@ func (s *Server) parseCheckin(r *http.Request, d *ciData) *postedCheckin {
 		if skip == "wd."+k {
 			continue
 		}
-		if n := money(row("wd", k, "val")); n != 0 { // one amount: both sides are taken as equal
-			from, to := models.ID(row("wd", k, "from")), models.ID(row("wd", k, "to"))
-			fa, okF := d.account(from)
-			ta, okT := d.account(to)
-			if okF && okT && fa.Currency != ta.Currency {
-				p.problems = append(p.problems, fmt.Sprintf("%s and %s are in different currencies (%s, %s): a withdrawal between them needs both amounts, which this form cannot take yet. Record it from a same-currency account.", fa.Name, ta.Name, fa.Currency, ta.Currency))
+		n, got := money(row("wd", k, "val")), money(row("wd", k, "to_val"))
+		if n == 0 {
+			continue
+		}
+		from, to := models.ID(row("wd", k, "from")), models.ID(row("wd", k, "to"))
+		fa, okF := d.account(from)
+		ta, okT := d.account(to)
+		if okF && okT && fa.Currency != ta.Currency { // two currencies: the amount received is its own field
+			if got == 0 {
+				p.problems = append(p.problems, fmt.Sprintf("%s is in %s and %s in %s: enter the amount received as well.", fa.Name, fa.Currency, ta.Name, ta.Currency))
 				continue
 			}
-			in.Transactions = append(in.Transactions, models.Transaction{FromAccountID: models.ID(row("wd", k, "from")), ToAccountID: models.ID(row("wd", k, "to")),
-				FromAmount: n, ToAmount: n, Note: row("wd", k, "note")})
+		} else {
+			got = n
 		}
+		in.Transactions = append(in.Transactions, models.Transaction{FromAccountID: from, ToAccountID: to, FromAmount: n, ToAmount: got, Note: row("wd", k, "note")})
 	}
 	return p
 }
@@ -620,7 +629,11 @@ func (s *Server) formToCheckin(f view.CheckinForm, d *ciData, date string, id mo
 	}
 	for _, x := range f.Withdrawals {
 		n, _ := parseAmount(x.Value)
-		in.Transactions = append(in.Transactions, models.Transaction{FromAccountID: models.ID(x.From), ToAccountID: models.ID(x.To), FromAmount: n, ToAmount: n, Note: x.Note})
+		got := n
+		if r, _ := parseAmount(x.ToVal); r != 0 {
+			got = r
+		}
+		in.Transactions = append(in.Transactions, models.Transaction{FromAccountID: models.ID(x.From), ToAccountID: models.ID(x.To), FromAmount: n, ToAmount: got, Note: x.Note})
 	}
 	return in
 }
@@ -715,7 +728,8 @@ func (s *Server) checkinRows(w http.ResponseWriter, r *http.Request, c *reqCtx) 
 		return s.block(w, http.StatusOK, "exprow", map[string]any{"Row": view.ExpenseRow{Key: k, Cat: cat}, "From": paidFrom, "Cats": d.expNames})
 	case "withdrawal":
 		from := d.opts(func(a models.AccountRow) bool { return a.Class == "investment" || a.Class == "loan" })
-		return s.block(w, http.StatusOK, "wdrow", map[string]any{"Row": view.WithdrawalRow{Key: k}, "From": from, "To": paidFrom})
+		to := d.opts(func(a models.AccountRow) bool { return a.Class == "cash" && a.Nature == "asset" })
+		return s.block(w, http.StatusOK, "wdrow", map[string]any{"Row": view.WithdrawalRow{Key: k}, "From": from, "To": to})
 	case "income":
 		return s.block(w, http.StatusOK, "incrow", view.LineRow{Key: k})
 	}
@@ -826,7 +840,7 @@ func keepPosted(f *view.CheckinForm, r *http.Request) {
 		rows = map[string]map[string]string{}
 		for _, k := range rowKeys(r, prefix) {
 			rows[k] = map[string]string{}
-			for _, field := range []string{"name", "val", "acc", "cat", "note", "from", "to"} {
+			for _, field := range []string{"name", "val", "to_val", "acc", "cat", "note", "from", "to"} {
 				if v, ok := r.PostForm[prefix+"."+k+"."+field]; ok {
 					rows[k][field] = v[0]
 				}
@@ -847,7 +861,7 @@ func keepPosted(f *view.CheckinForm, r *http.Request) {
 	keys, rows = posted("wd")
 	for _, k := range keys {
 		m := rows[k]
-		f.Withdrawals = append(f.Withdrawals, view.WithdrawalRow{Key: k, From: m["from"], To: m["to"], Note: m["note"], Value: m["val"]})
+		f.Withdrawals = append(f.Withdrawals, view.WithdrawalRow{Key: k, From: m["from"], To: m["to"], Note: m["note"], Value: m["val"], ToVal: m["to_val"]})
 	}
 }
 

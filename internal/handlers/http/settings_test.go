@@ -126,13 +126,13 @@ func TestSettings_ProfilesTagsCategories(t *testing.T) {
 	e := newSeeded(t)
 	// profiles: meta, add, duplicate, rename, archive and unarchive
 	d, _ := e.page("/settings/profiles")
-	if got := strings.Join(rowNames(d), ","); got != "Priya,Shubham" {
+	if got := strings.Join(rowNames(d), ","); got != "Shubham,Priya" { // creation order
 		t.Fatalf("profiles = %s", got)
 	}
-	if meta := d.Find(`[data-testid=set-row]`).Last().Find("small").Text(); meta != "7 accounts · last check-in 28 Feb" {
+	if meta := d.Find(`[data-testid=set-row]`).First().Find("small").Text(); meta != "7 accounts · last check-in 28 Feb" {
 		t.Errorf("Shubham meta = %q", meta)
 	}
-	if meta := d.Find(`[data-testid=set-row]`).First().Find("small").Text(); meta != "1 account · no check-in yet" {
+	if meta := d.Find(`[data-testid=set-row]`).Eq(1).Find("small").Text(); meta != "1 account · no check-in yet" {
 		t.Errorf("Priya meta = %q", meta)
 	}
 	if resp, _ := e.post("/settings/profiles", url.Values{"name": {"Mom"}}); resp.StatusCode != 303 {
@@ -443,9 +443,18 @@ func TestSettings_Restore(t *testing.T) {
 	if strings.Contains(strings.Join(rowNames(d), ","), "Added after") {
 		t.Error("the profile added after the backup survived the restore")
 	}
-	// the safety snapshot was taken, and the data is back
-	items, _ := e.deps.Backup.Recent(t.Context())
-	_ = items
+	// the safety snapshot is listed with the backups (but is not "the last backup")
+	d, _ = e.page("/settings/backup")
+	var listed []string
+	d.Find(`[data-testid=backup-item]`).Each(func(_ int, s *goquery.Selection) {
+		listed = append(listed, strings.TrimSpace(s.Find("span").First().Text()))
+	})
+	if len(listed) != 1 || !strings.HasPrefix(listed[0], "munshiji-pre-restore-") {
+		t.Errorf("recent backups after a restore = %v", listed)
+	}
+	if d, _ = e.page("/accounts"); text(d, `[data-testid=backup]`) != "Last backup: never" {
+		t.Errorf("a safety snapshot counts as the last backup: %q", text(d, `[data-testid=backup]`))
+	}
 	if d, _ = e.page("/"); !strings.Contains(text(d, `[data-testid=kpi-income]`), "₹1.5 L") {
 		t.Errorf("dashboard after the restore: %q", text(d, `[data-testid=kpi-income]`))
 	}

@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"runtime/debug"
 	"strings"
+	"time"
 
 	"github.com/schadokar/munshiji/internal/models"
 )
@@ -73,10 +74,17 @@ func (s *Server) lastBackupText(ctx context.Context) string {
 		return "never"
 	}
 	items, err := s.Backup.Recent(ctx)
-	if err != nil || len(items) == 0 {
+	var t time.Time
+	for _, it := range items { // newest regular backup; a restore's safety snapshot is not "the last backup"
+		if !it.Snapshot {
+			t = it.At
+			break
+		}
+	}
+	if err != nil || t.IsZero() {
 		return "never"
 	}
-	now, t := s.Clock.Now().UTC(), items[0].At
+	now := s.Clock.Now().UTC()
 	switch {
 	case t.Year() == now.Year() && t.YearDay() == now.YearDay():
 		return "today " + t.Format("15:04")

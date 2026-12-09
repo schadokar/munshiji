@@ -78,7 +78,7 @@ func TestProfiles_T4_02_ArchiveKeepsRow(t *testing.T) {
 		t.Fatalf("active = %v", got)
 	}
 	all, _ := svc.ListProfiles(ctx, true)
-	if len(all) != 2 || !all[0].Archived { // ordered by name: Maya, Sir
+	if len(all) != 2 || !all[1].Archived { // creation order: Sir, Maya
 		t.Fatalf("all = %+v", all)
 	}
 	var n int

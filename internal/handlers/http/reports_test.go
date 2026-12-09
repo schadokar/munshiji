@@ -2,7 +2,6 @@ package handlers
 
 import (
 	"net/http"
-	"net/url"
 	"strings"
 	"testing"
 
@@ -40,7 +39,7 @@ func TestReports_Summary(t *testing.T) {
 		t.Errorf("Feb missing = %q", feb.Find(".missing").Text())
 	}
 	oct := rows.Eq(4)
-	if !strings.Contains(oct.Text(), "no check-in: Priya, Shubham") || col(oct, "income") != "—" {
+	if !strings.Contains(oct.Text(), "no check-in: Shubham, Priya") || col(oct, "income") != "—" {
 		t.Errorf("Oct = %q", oct.Text())
 	}
 	// January is a baseline: it counts as a month with data but has no flows
@@ -132,26 +131,5 @@ func TestReports_Timeline(t *testing.T) {
 	d, _ = e.page("/reports?tab=timeline&account=" + string(e.acc["SBI Savings"]))
 	if d.Find(`[data-testid=no-checkins]`).Length() != 1 {
 		t.Error("an account with no check-in has no empty state")
-	}
-}
-
-func TestWithdrawal_DifferentCurrenciesNeedBothAmounts(t *testing.T) {
-	e := newSeeded(t)
-	ctx := t.Context()
-	us := e.addAccount("US Brokerage", "brokerage", e.priya.ID, "", "USD")
-	stock := e.addAccount("US Stock", "stock", e.priya.ID, "US Brokerage", "USD")
-	f := url.Values{"profile": {string(e.priya.ID)}, "date": {"2027-03-31"}, "fx.USD": {"84"},
-		"acc." + string(e.acc["SBI Savings"]): {"1,00,000"}, "acc." + string(us): {"100"}, "acc." + string(stock): {"1,000"},
-		"wd.0.from": {string(stock)}, "wd.0.to": {string(e.acc["SBI Savings"])}, "wd.0.val": {"500"}}
-	_, body := e.post("/checkins/preview", f)
-	if n := doc(t, body).Find(`[data-testid=live-notice]`).Text(); !strings.Contains(n, "different currencies") {
-		t.Errorf("preview notice = %q", n)
-	}
-	resp, body := e.post("/checkins", f)
-	if resp.StatusCode != http.StatusUnprocessableEntity || !strings.Contains(text(doc(t, body), `[data-testid=error]`), "different currencies") {
-		t.Errorf("save = %d", resp.StatusCode)
-	}
-	if v, _ := e.deps.Checkins.List(ctx, mustScope(e.priya.ID), "", ""); len(v) != 0 {
-		t.Error("the refused check-in was saved")
 	}
 }

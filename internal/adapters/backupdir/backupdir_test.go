@@ -29,6 +29,11 @@ func TestFS_WriteListRemove(t *testing.T) {
 	if err != nil || len(names) != 2 || names[0] != "munshiji-20260101-090000.zip" || names[1] != "munshiji-20270101-090000.zip" {
 		t.Fatalf("list = %v, %v", names, err)
 	}
+	// ListAll adds the pre-restore snapshots (for display); retention still counts only List
+	all, _ := fs.ListAll(dir)
+	if len(all) != 3 || all[2] != "munshiji-pre-restore-20270101-090000.zip" {
+		t.Errorf("ListAll = %v", all)
+	}
 	if err := fs.Remove(dir, "notes.txt"); err == nil {
 		t.Fatal("removed a file outside the backup pattern")
 	}

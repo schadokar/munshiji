@@ -65,6 +65,27 @@ func (FS) List(dir string) ([]string, error) {
 	return names, nil
 }
 
+// snapshotPattern matches the safety snapshot a restore takes first; it is listed but never pruned.
+var snapshotPattern = regexp.MustCompile(`^munshiji-pre-restore-\d{8}-\d{6}\.zip$`)
+
+// ListAll is List plus the pre-restore snapshots, oldest first by name, for showing recent files.
+func (FS) ListAll(dir string) ([]string, error) {
+	entries, err := os.ReadDir(dir)
+	if os.IsNotExist(err) {
+		return nil, nil
+	} else if err != nil {
+		return nil, err
+	}
+	var names []string
+	for _, e := range entries {
+		if !e.IsDir() && (pattern.MatchString(e.Name()) || snapshotPattern.MatchString(e.Name())) {
+			names = append(names, e.Name())
+		}
+	}
+	sort.Strings(names)
+	return names, nil
+}
+
 // Remove deletes a backup file; names outside the backup pattern are refused.
 func (FS) Remove(dir, name string) error {
 	if !pattern.MatchString(name) {
