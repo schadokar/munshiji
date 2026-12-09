@@ -1,5 +1,8 @@
 import { test, expect } from '../fixtures';
-import { expectDrawerClosed, expectDrawerOpen, htmxIdle } from '../lib/ui';
+import { archiveAccounts } from '../lib/cleanup';
+import { expectDrawerClosed, expectDrawerOpen, htmxIdle, openDrawerBy } from '../lib/ui';
+
+test.afterAll(async ({ baseURL }, info) => archiveAccounts(baseURL!, info.project.name));
 
 test.describe('X-11 a drawer closes without saving', () => {
   for (const [how, close] of [
@@ -81,8 +84,7 @@ test('A-06 a loan kind shows the loan terms, A-07 switching back hides and drops
   await page.goto('/loans');
   await expect(page.locator('body')).not.toContainText(name); // not saved as a loan
   await page.goto('/accounts');
-  await page.locator('[data-testid="acct-row"]', { hasText: name }).click();
-  await expectDrawerOpen(page);
+  await openDrawerBy(page, page.locator('[data-testid="acct-row"]', { hasText: name }));
   await expect(page.locator('[data-testid="loan-terms"]')).toHaveCount(0);
 });
 
@@ -111,14 +113,13 @@ test('A-08 the EMI is prefilled from the formula and the bank figure is kept', a
   await page.locator('#drawer button[type=submit]').click();
   const row = page.locator('[data-testid="acct-row"]', { hasText: name });
   await expect(row).toBeVisible();
-  await row.click();
+  await openDrawerBy(page, row);
   await expect(page.locator('#emi')).toHaveValue('13,500');
 });
 
 test('A-12 a row opens the edit drawer: kind read-only, history link', async ({ page }) => {
   await page.goto('/accounts');
-  await page.locator('[data-testid="acct-row"]').first().click();
-  await expectDrawerOpen(page);
+  await openDrawerBy(page, page.locator('[data-testid="acct-row"]').first());
   await expect(page.locator('#drawer select[name=kind]')).toBeDisabled();
   await expect(page.locator('[data-testid="history"]')).toContainText('View history in Reports');
   await page.locator('[data-testid="history"]').click();

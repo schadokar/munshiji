@@ -1,6 +1,9 @@
 import { test, expect } from '../fixtures';
 import { request } from '@playwright/test';
+import { archiveAccounts } from '../lib/cleanup';
 import { htmxIdle } from '../lib/ui';
+
+test.afterAll(async ({ baseURL }, info) => archiveAccounts(baseURL!, info.project.name));
 
 test('N-01 Loans: the list shows each loan, the first is selected, a click selects another', async ({ page }) => {
   await page.goto('/loans');
@@ -80,8 +83,7 @@ test('X-13 keyboard only: open the Add account drawer with Enter and save it wit
   await expect(page.locator('[data-testid="acct-row"]', { hasText: name })).toBeVisible();
 });
 
-test('L-09 signing out ends the session; the Back button shows no data', async ({ browser, baseURL, browserName }) => {
-  test.fail(browserName !== 'webkit', 'L-09: signed-in pages are served without Cache-Control: no-store, so Back shows the cached page after sign-out');
+test('L-09 signing out ends the session; the Back button shows no data', async ({ browser, baseURL }) => {
   const ctx = await browser.newContext({ baseURL, storageState: undefined }); // its own session: the shared one stays valid
   const page = await ctx.newPage();
   await page.goto('/login');
