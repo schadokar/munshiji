@@ -36,7 +36,7 @@
     <header><span class="n">3</span><h2>Income</h2><span class="sum" id="sumI">{{inr .Panel.Income}}</span><span class="chev">▾</span></header>
     <div class="body">
       <div id="inc-rows">{{range .Income}}{{template "incrow" .}}{{end}}</div>
-      <button type="button" class="link" id="addi" hx-get="/checkins/rows/income?profile={{.Slug}}" hx-vals="js:{k: Date.now()}" hx-target="#inc-rows" hx-swap="beforeend">+ add income line</button>
+      <button type="button" class="link" id="addi" hx-get="/checkins/rows/income?profile={{.Slug}}" data-newrow hx-target="#inc-rows" hx-swap="beforeend">+ add income line</button>
     </div>
   </section>
 
@@ -55,13 +55,13 @@
       <div id="tab-exp">
         <div class="xrow h"><span>Paid from</span><span>Category</span><span>Note</span><span class="r">Amount</span><span></span></div>
         <div id="exp-rows">{{range .Expenses}}{{template "exprow" dict "Row" . "From" $.PaidFrom "Cats" $.Categories}}{{end}}</div>
-        <button type="button" class="link" id="addx" hx-get="/checkins/rows/expense?profile={{.Slug}}" hx-vals="js:{k: Date.now()}" hx-target="#exp-rows" hx-swap="beforeend">+ add expense</button>
+        <button type="button" class="link" id="addx" hx-get="/checkins/rows/expense?profile={{.Slug}}" data-newrow hx-target="#exp-rows" hx-swap="beforeend">+ add expense</button>
         <div class="hint">Optional detail. Whatever isn't listed here shows as <b>untracked</b>. Card bills and transfers between your own accounts need no entry: the balances already show them.</div>
       </div>
       <div id="tab-wd" hidden>
         <div class="xrow h"><span>From</span><span>To</span><span>Note</span><span class="r">Amount</span><span></span></div>
         <div id="wd-rows">{{range .Withdrawals}}{{template "wdrow" dict "Row" . "From" $.WithdrawFrom "To" $.WithdrawTo}}{{end}}</div>
-        <button type="button" class="link" id="addw" hx-get="/checkins/rows/withdrawal?profile={{.Slug}}" hx-vals="js:{k: Date.now()}" hx-target="#wd-rows" hx-swap="beforeend">+ add withdrawal</button>
+        <button type="button" class="link" id="addw" hx-get="/checkins/rows/withdrawal?profile={{.Slug}}" data-newrow hx-target="#wd-rows" hx-swap="beforeend">+ add withdrawal</button>
       </div>
     </div>
   </section>

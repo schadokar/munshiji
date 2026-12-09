@@ -384,3 +384,36 @@ func TestSaveErrorKeepsValues(t *testing.T) { // X-14
 		t.Errorf("value not kept: %q", got)
 	}
 }
+
+func TestWithdrawalReceivedAmount(t *testing.T) { // a second amount, only for accounts in different currencies
+	e := newEnv(t, true)
+	c := signedIn(e, "shubham")
+	d := page(e, "/checkins/rows/withdrawal?profile=spouse&k=5", c)
+	recv := d.Find(`input[name="wd.5.to_val"]`)
+	if recv.Length() != 1 || recv.AttrOr("aria-label", "") != "Amount received" || recv.AttrOr("pattern", "") == "" {
+		t.Fatal("no labelled 'Amount received' input")
+	}
+	if _, hidden := recv.Attr("hidden"); !hidden {
+		t.Error("the received amount shows only when the currencies differ")
+	}
+	if d.Find(`input[name="wd.5.val"]`).Length() != 1 {
+		t.Error("the amount sent stays")
+	}
+	// the options carry their currency so the page can decide without asking the server
+	if got := d.Find(`select[name="wd.5.to"] option[value="usb"]`).AttrOr("data-cur", ""); got != "USD" {
+		t.Errorf("US Brokerage currency %q", got)
+	}
+	if got := d.Find(`select[name="wd.5.from"] option[value="ppfas"]`).AttrOr("data-cur", ""); got != "INR" {
+		t.Errorf("PPFAS currency %q", got)
+	}
+	// an invalid received amount is flagged by the panel, not summed
+	v := designForm()
+	v.Set("wd.0.from", "ppf")
+	v.Set("wd.0.to", "hdfc")
+	v.Set("wd.0.val", "1000")
+	v.Set("wd.0.to_val", "abc")
+	got := preview(t, v)
+	if !strings.Contains(got.Find(`[data-testid="live-notice"]`).Text(), "1 field(s)") || live(got, "spent") != "₹1,06,059" {
+		t.Errorf("notice %q spent %q", got.Find(`[data-testid="live-notice"]`).Text(), live(got, "spent"))
+	}
+}

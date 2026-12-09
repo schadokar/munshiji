@@ -363,3 +363,8 @@ button.danger{background:#f6ddd0}
 a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--invested);outline-offset:2px}
 .amt:focus-visible{outline-offset:0}
 .due .dot{display:inline-block;margin-right:6px}
+.xrow.wd{grid-template-columns:150px 150px minmax(0,1fr) 250px 24px}
+.amts{display:flex;gap:6px}
+.amts .amt{flex:1;min-width:0}
+.amts [hidden]{display:none}
+.atable .ar:has(.st small.err) .pct{background:#f8d5cf}
