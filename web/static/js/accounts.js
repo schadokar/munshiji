@@ -2,6 +2,7 @@
 // open, gives focus back to what opened it, and handles the catalogue picks.
 (function () {
   let opener = null;
+  let requester = null; // the element whose request opened or reloaded the drawer
   let typing = ""; // the field the user was in when the drawer reloaded itself
   const drawer = () => document.getElementById("drawer");
   const isOpen = () => document.body.classList.contains("open");
@@ -10,7 +11,7 @@
 
   function open() {
     const first = !isOpen();
-    if (first) opener = document.activeElement;
+    if (first) opener = requester || document.activeElement; // Safari does not focus a button on click
     document.body.classList.add("open");
     const again = typing && drawer().querySelector('[name="' + CSS.escape(typing) + '"]');
     const items = focusables();
@@ -24,10 +25,12 @@
     opener = null;
   }
 
+  document.body.addEventListener("htmx:beforeRequest", (e) => { if (!isOpen()) requester = e.detail.elt; });
   document.body.addEventListener("htmx:beforeSwap", (e) => {
     if (e.target.id === "drawer-body" && isOpen() && drawer().contains(document.activeElement)) typing = document.activeElement.name || "";
   });
-  document.body.addEventListener("htmx:afterSwap", (e) => { if (e.target.id === "drawer-body" && e.target.innerHTML.trim()) open(); });
+  // after settle, not after swap: by then htmx has wired the new fields, so the drawer is only "open" once it works
+  document.body.addEventListener("htmx:afterSettle", (e) => { if (e.target.id === "drawer-body" && e.target.innerHTML.trim()) open(); });
 
   document.addEventListener("keydown", (e) => {
     if (!isOpen()) return;
@@ -39,6 +42,8 @@
     if (!drawer().contains(document.activeElement)) { first.focus(); e.preventDefault(); }
     else if (e.shiftKey && document.activeElement === first) { last.focus(); e.preventDefault(); }
     else if (!e.shiftKey && document.activeElement === last) { first.focus(); e.preventDefault(); }
+    // Safari's Tab skips buttons, so "last" may never be reached: if focus left anyway, bring it back
+    else setTimeout(() => { if (isOpen() && !drawer().contains(document.activeElement)) (e.shiftKey ? last : first).focus(); });
   });
 
   document.addEventListener("click", (e) => {
