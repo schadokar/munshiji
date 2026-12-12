@@ -101,6 +101,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case err == nil:
 		s.setCookie(w, r, sessionCookie, token, sessionMaxAge)
+		s.setCookie(w, r, scopeCookie, "", -1) // a new sign-in starts on the login's own profile (D-062)
 		http.Redirect(w, r, next, http.StatusSeeOther)
 	case errors.Is(err, auth.ErrTooManyAttempts):
 		page.Error = "Too many attempts, try again in a minute"
@@ -116,6 +117,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 func (s *Server) logout(w http.ResponseWriter, r *http.Request, c *reqCtx) error {
 	s.Auth.Logout(r.Context(), c.Token)
 	s.setCookie(w, r, sessionCookie, "", -1)
+	s.setCookie(w, r, scopeCookie, "", -1)
 	http.Redirect(w, r, "/login", http.StatusSeeOther)
 	return nil
 }

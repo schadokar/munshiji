@@ -57,6 +57,7 @@ test.describe.serial('S-17 and S-18 Restore', () => {
       for (const [who, out] of [[OWNER, ownerAuth], [MEMBER, memberAuth]] as const) {
         const ctx = await request.newContext({ baseURL });
         await ctx.post('/login', { form: { username: who.username, password: who.password, next: '/' } });
+        await ctx.get('/scope?to=household');
         await ctx.storageState({ path: out });
         await ctx.dispose();
       }
