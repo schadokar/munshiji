@@ -87,6 +87,7 @@ export async function seed(baseURL: string, ownerPath: string, memberPath: strin
   await post(ctx, '/settings/profiles', { name: 'Priya' });
   await post(ctx, '/settings/logins', { username: MEMBER.username, password: MEMBER.password });
 
+  await ctx.get('/scope?to=household'); // the default Scope is one profile, whose drawer has no owner select
   const profiles = selectOptions(await html(ctx, '/accounts/drawer'), 'owner'); // name -> id
   const ids: Record<string, string> = {}; // account name -> id
   for (const a of accounts) {

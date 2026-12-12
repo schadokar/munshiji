@@ -66,6 +66,14 @@ type reqCtx struct {
 	Profiles  []models.Profile // active
 }
 
+// ownerLabel is the owner name to show: blank when the Scope is one profile (Sir's rule).
+func (c *reqCtx) ownerLabel(name string) string {
+	if c.ScopeID != "household" {
+		return ""
+	}
+	return name
+}
+
 // handler returns an error for the central mapping; pages that re-render a form on bad input
 // handle ErrInvalid themselves and return nil.
 type handler func(w http.ResponseWriter, r *http.Request, c *reqCtx) error

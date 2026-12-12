@@ -92,12 +92,12 @@ func (s *Server) dashboard(w http.ResponseWriter, r *http.Request, c *reqCtx) er
 		if v.CheckedOn[:7] == key {
 			inMonth = append(inMonth, v)
 			d, _ := time.Parse("2006-01-02", v.CheckedOn)
-			notes = append(notes, names[v.ProfileID]+" "+d.Format("2 Jan"))
+			notes = append(notes, strings.TrimSpace(c.ownerLabel(names[v.ProfileID])+" "+d.Format("2 Jan")))
 		}
 	}
 	for _, p := range m.Missing {
-		pg.Due = append(pg.Due, view.DueChip{Name: p.Name, Href: "/checkins/new?profile=" + string(p.ProfileID)})
-		notes = append(notes, p.Name+": no check-in yet")
+		pg.Due = append(pg.Due, view.DueChip{Name: c.ownerLabel(p.Name), Href: "/checkins/new?profile=" + string(p.ProfileID)})
+		notes = append(notes, strings.TrimPrefix(c.ownerLabel(p.Name)+": no check-in yet", ": "))
 	}
 	pg.HasData = m.Checkins > 0
 	pg.FunnelNote = strings.Join(notes, " · ")

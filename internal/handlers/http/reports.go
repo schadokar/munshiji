@@ -135,7 +135,7 @@ func (s *Server) timelinePage(r *http.Request, c *reqCtx, selID string) (view.Ti
 		}
 		g := view.PickGroup{Title: t}
 		for _, a := range groups[t] {
-			g.Opts = append(g.Opts, view.PickOpt{ID: string(a.ID), Name: a.Name + " · " + owners[a.ProfileID], Selected: string(a.ID) == selID})
+			g.Opts = append(g.Opts, view.PickOpt{ID: string(a.ID), Name: strings.TrimSuffix(a.Name+" · "+c.ownerLabel(owners[a.ProfileID]), " · "), Selected: string(a.ID) == selID})
 			if string(a.ID) == selID {
 				a := a
 				sel = &a

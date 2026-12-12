@@ -7,14 +7,14 @@
   <div class="card llist" aria-label="Loans">
     {{range .Items}}<a class="litem{{if .Selected}} on{{end}}" data-testid="loan-item" href="/loans?loan={{.ID}}">
       <div class="t">{{.Name}}</div>
-      <div class="s">{{.Owner}} · {{inrShort .Outstanding}} left</div>
+      <div class="s">{{if .Owner}}{{.Owner}} · {{end}}{{inrShort .Outstanding}} left</div>
       <div class="bar"><i style="width:{{.Pct}}%"></i></div>
       <div class="s">{{.Pct}}% of principal repaid</div></a>{{end}}
   </div>
   {{with .Sel}}
   <div class="ldetail">
     <section class="card">
-      <div class="dh"><h2 data-testid="loan-title">{{.Name}}</h2><span class="muted">{{.Owner}}</span><span class="spacer"></span>
+      <div class="dh"><h2 data-testid="loan-title">{{.Name}}</h2>{{if .Owner}}<span class="muted">{{.Owner}}</span>{{end}}<span class="spacer"></span>
         <a class="btn" data-testid="edit-terms" href="/accounts" hx-get="/accounts/{{.ID}}/edit" hx-target="#drawer-body">Edit terms</a>
         <button type="button" id="cr" hx-get="/loans/{{.ID}}/rate" hx-target="#drawer-body">Change rate</button></div>
       <div class="stats">

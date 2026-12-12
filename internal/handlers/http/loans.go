@@ -40,14 +40,14 @@ func (s *Server) loansPage(w http.ResponseWriter, r *http.Request, c *reqCtx) er
 			if !row.HasOutstanding {
 				out = row.Principal // no statement figure yet
 			}
-			pg.Items = append(pg.Items, view.LoanItem{ID: string(row.AccountID), Name: row.Name, Owner: row.OwnerName, Outstanding: out,
+			pg.Items = append(pg.Items, view.LoanItem{ID: string(row.AccountID), Name: row.Name, Owner: c.ownerLabel(row.OwnerName), Outstanding: out,
 				Pct: int((row.RepaidBP + 50) / 100), Selected: row.AccountID == sel.AccountID})
 		}
 		d, err := s.Loans.GetLoan(ctx, sel.AccountID)
 		if err != nil {
 			return err
 		}
-		pg.Sel = loanDetail(d, sel.OwnerName)
+		pg.Sel = loanDetail(d, c.ownerLabel(sel.OwnerName))
 	}
 	return s.render(w, http.StatusOK, "loans.html", loansView{s.shell(r, c, "Loans"), pg})
 }
