@@ -210,6 +210,8 @@ func TestE2E_T14_01_WholeProduct(t *testing.T) {
 	a.page("/accounts").Find(`[data-testid=acct-row]`).Each(func(_ int, s *goquery.Selection) {
 		ids[strings.TrimSpace(s.Find("b").Text())] = s.AttrOr("data-id", "")
 	})
+	ids["Zerodha Coin"] = ids["Unused funds"] // a brokerage with holdings shows its own balance as "Unused funds" (D-065)
+	delete(ids, "Unused funds")
 	if len(ids) != 7 {
 		t.Fatalf("accounts = %v", ids)
 	}
