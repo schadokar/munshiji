@@ -74,6 +74,10 @@ th{color:var(--muted);font-weight:400}
 .seg{display:inline-flex;border:var(--outline);border-radius:8px;overflow:hidden;box-shadow:var(--shadow)}
 .seg button{border:0;border-radius:0;box-shadow:none;background:var(--surface);color:var(--muted);font-weight:400}
 .seg button.on{background:var(--accent);color:var(--ink);font-weight:700}
+.seg a{padding:6px 14px;background:var(--surface);color:var(--muted);text-decoration:none}
+.seg a+a,.seg button+button{border-left:var(--outline)}
+.seg a.on{background:var(--accent);color:var(--ink);font-weight:700}
+.card-h .seg{margin-left:14px}
 .block{padding:0;overflow:hidden;margin-bottom:16px}
 .block header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:#efe4d5;border-bottom:var(--outline)}
 .block header a{margin-left:auto;font-size:12px;color:var(--ink)}
