@@ -66,6 +66,14 @@ type reqCtx struct {
 	Profiles  []models.Profile // active
 }
 
+// ownerLabel is the owner name to show: blank when the Scope is one profile (Sir's rule).
+func (c *reqCtx) ownerLabel(name string) string {
+	if c.ScopeID != "household" {
+		return ""
+	}
+	return name
+}
+
 // handler returns an error for the central mapping; pages that re-render a form on bad input
 // handle ErrInvalid themselves and return nil.
 type handler func(w http.ResponseWriter, r *http.Request, c *reqCtx) error
@@ -272,7 +280,8 @@ func ownerOnly(h handler) handler {
 }
 
 // requestContext resolves the Scope from the cookie: a profile ID, or anything else (unknown,
-// archived, empty) means the Household (D-023, D-042).
+// archived, empty) means the Household (D-023, D-042). With no cookie yet, the profile named
+// like the login is the default (D-062).
 func (s *Server) requestContext(r *http.Request, login models.Login, token string) (*reqCtx, error) {
 	ctx := r.Context()
 	profiles, err := s.Household.ListProfiles(ctx, false)
@@ -280,11 +289,21 @@ func (s *Server) requestContext(r *http.Request, login models.Login, token strin
 		return nil, err
 	}
 	c := &reqCtx{Login: login, Token: token, ScopeID: "household", ScopeName: "Household", Profiles: profiles}
-	if ck, err := r.Cookie(scopeCookie); err == nil && ck.Value != "household" {
-		if sc, err := s.Household.Profile(ctx, models.ID(ck.Value)); err == nil {
-			c.Scope, c.ScopeID = sc, ck.Value
+	want := "household"
+	if ck, err := r.Cookie(scopeCookie); err == nil {
+		want = ck.Value
+	} else {
+		for _, p := range profiles { // no choice yet: the profile named like the login (D-062)
+			if strings.EqualFold(p.Name, login.Username) {
+				want = string(p.ID)
+			}
+		}
+	}
+	if want != "household" {
+		if sc, err := s.Household.Profile(ctx, models.ID(want)); err == nil {
+			c.Scope, c.ScopeID = sc, want
 			for _, p := range profiles {
-				if string(p.ID) == ck.Value {
+				if string(p.ID) == want {
 					c.ScopeName = p.Name
 				}
 			}

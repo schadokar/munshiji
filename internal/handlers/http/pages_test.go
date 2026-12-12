@@ -85,7 +85,7 @@ func TestRoutes_T13_02_FirstRunGoesToSetup(t *testing.T) {
 	}
 	// the owner is signed in, has one profile, and the catalogue was imported
 	d, _ = e.page("/")
-	if !strings.Contains(text(d, `[data-testid=scope-current]`), "Household") {
+	if !strings.Contains(text(d, `[data-testid=scope-current]`), "Shubham") { // the owner's own profile (D-062)
 		t.Error("no scope switcher after setup")
 	}
 	var n int
@@ -216,9 +216,26 @@ func TestRecover_PanicBecomes500(t *testing.T) {
 
 func TestScope_Cookie(t *testing.T) {
 	e := newSeeded(t)
+	// D-062: the default is the profile named like the login; a login with no such profile gets the Household.
+	// Signing in again drops the Household choice newSeeded made.
+	e.post("/login", url.Values{"username": {"shubham"}, "password": {pw}})
 	d, _ := e.page("/accounts")
-	if !strings.Contains(text(d, `[data-testid=scope-current]`), "Household") {
-		t.Fatal("default scope is not the Household")
+	if !strings.Contains(text(d, `[data-testid=scope-current]`), "Shubham") {
+		t.Fatalf("owner's default scope = %q, want Shubham", text(d, `[data-testid=scope-current]`))
+	}
+	if d, _ := e.asMember().page("/accounts"); !strings.Contains(text(d, `[data-testid=scope-current]`), "Household") {
+		t.Fatal("member with no matching profile: default scope is not the Household")
+	}
+	e.get("/scope?to=household")
+	if d, _ := e.page("/accounts"); !strings.Contains(text(d, `[data-testid=scope-current]`), "Household") {
+		t.Fatal("chosen Household scope not kept")
+	}
+	resp, _ := e.post("/login", url.Values{"username": {"shubham"}, "password": {pw}})
+	if resp.StatusCode != http.StatusSeeOther {
+		t.Fatalf("re-login = %d", resp.StatusCode)
+	}
+	if d, _ := e.page("/accounts"); !strings.Contains(text(d, `[data-testid=scope-current]`), "Shubham") {
+		t.Fatal("signing in does not reset the scope to the login's profile")
 	}
 	var names []string
 	d.Find(`[data-testid=scope-menu] a`).Each(func(_ int, s *goquery.Selection) { names = append(names, s.Text()) })

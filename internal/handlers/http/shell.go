@@ -26,6 +26,7 @@ type scopeOpt struct{ Slug, Name string } // Slug is the profile ID, or "househo
 // shellPage is what every signed-in page renders with: sidebar, top bar and Scope switcher.
 // Pages embed it next to their own view model.
 type shellPage struct {
+	Solo                                                                    bool // the Scope is one profile: pages hide owner names
 	Title, Path, ScopeName, CheckinHref, Initials, For, Version, LastBackup string
 	Nav                                                                     []navItem
 	Scopes                                                                  []scopeOpt // Household, then the active profiles
@@ -37,6 +38,7 @@ func (s *Server) shell(r *http.Request, c *reqCtx, title string) shellPage {
 		Version: s.versionLabel(), LastBackup: s.lastBackupText(r.Context()),
 		Initials: strings.ToUpper(c.Login.Username[:min(2, len(c.Login.Username))]), Scopes: []scopeOpt{{"household", "Household"}}}
 	if c.ScopeID != "household" {
+		sp.Solo = true
 		sp.CheckinHref += "?profile=" + c.ScopeID
 	}
 	for _, p := range c.Profiles {

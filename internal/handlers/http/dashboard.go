@@ -36,6 +36,19 @@ func (s *Server) baseAmount(r *http.Request, v checkin.View, account models.ID, 
 	return 0, nil
 }
 
+// noCheckins reports whether the whole household has no check-in yet, whatever the Scope.
+func (s *Server) noCheckins(r *http.Request, c *reqCtx) bool {
+	if c.ScopeID == "household" {
+		return true // the caller already found none in the Household Scope
+	}
+	sc, err := s.Household.Household(r.Context())
+	if err != nil {
+		return false
+	}
+	all, err := s.Checkins.List(r.Context(), sc, "", "")
+	return err == nil && len(all) == 0
+}
+
 // dashboard shows ?month=YYYY-MM (default: the latest month with check-ins) for the current Scope (D-038).
 func (s *Server) dashboard(w http.ResponseWriter, r *http.Request, c *reqCtx) error {
 	ctx := r.Context()
@@ -43,7 +56,7 @@ func (s *Server) dashboard(w http.ResponseWriter, r *http.Request, c *reqCtx) er
 	if err != nil {
 		return err
 	}
-	if len(all) == 0 && c.ScopeID == "household" { // a brand-new install: nothing to show yet (D-10)
+	if len(all) == 0 && s.noCheckins(r, c) { // a brand-new install: nothing to show yet (D-10)
 		return s.render(w, http.StatusOK, "dashboard.html", dashView{s.shell(r, c, "Dashboard"), view.DashboardPage{Welcome: true}})
 	}
 	now := s.Clock.Now().UTC()
@@ -79,12 +92,12 @@ func (s *Server) dashboard(w http.ResponseWriter, r *http.Request, c *reqCtx) er
 		if v.CheckedOn[:7] == key {
 			inMonth = append(inMonth, v)
 			d, _ := time.Parse("2006-01-02", v.CheckedOn)
-			notes = append(notes, names[v.ProfileID]+" "+d.Format("2 Jan"))
+			notes = append(notes, strings.TrimSpace(c.ownerLabel(names[v.ProfileID])+" "+d.Format("2 Jan")))
 		}
 	}
 	for _, p := range m.Missing {
-		pg.Due = append(pg.Due, view.DueChip{Name: p.Name, Href: "/checkins/new?profile=" + string(p.ProfileID)})
-		notes = append(notes, p.Name+": no check-in yet")
+		pg.Due = append(pg.Due, view.DueChip{Name: c.ownerLabel(p.Name), Href: "/checkins/new?profile=" + string(p.ProfileID)})
+		notes = append(notes, strings.TrimPrefix(c.ownerLabel(p.Name)+": no check-in yet", ": "))
 	}
 	pg.HasData = m.Checkins > 0
 	pg.FunnelNote = strings.Join(notes, " · ")

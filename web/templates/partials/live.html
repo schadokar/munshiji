@@ -20,8 +20,8 @@
 <div class="warn {{if .Warning}}bad{{else}}ok{{end}}" data-testid="live-warning">{{if lt .Spent 0}}⚠ Spending came out negative. Is there an unrecorded withdrawal or income? <a href="#s5">Add a withdrawal</a>
   {{else if .Warning}}⚠ Listed expenses are more than the spending worked out from balances. Check a balance, or an unrecorded withdrawal or income. <a href="#s5">Add a withdrawal</a>
   {{else}}✓ Numbers add up. No warnings.{{end}}</div>
-<p class="formula">untracked = spent − loan interest − expenses (D-058)<br>spent = income + (cash+receivable)(open) − (cash+receivable)(close) − contributions + loan interest + withdrawals<br>
-  loan interest = EMI paid − drop in outstanding<br>principal repaid = EMI paid − loan interest (D-057)<br>cards count as cash (negative); money lent counts with cash (D-047)</p>
+<p class="formula">untracked = spent − loan interest − expenses<br>spent = income + (cash+receivable)(open) − (cash+receivable)(close) − contributions + loan interest + withdrawals<br>
+  loan interest = EMI paid − drop in outstanding<br>principal repaid = EMI paid − loan interest<br>cards count as cash (negative); money lent counts with cash</p>
 {{end}}
 
 {{/* the live panel plus the section totals, swapped into the page out of band */}}

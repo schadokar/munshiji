@@ -126,7 +126,7 @@ func TestTxEmptyState(t *testing.T) {
 
 func TestTxScope(t *testing.T) { // T-07
 	d := txPage(t, "", scopeCookie("spouse"))
-	if got := strings.Join(blocks(d), ","); got != "Nov 2026 Spouse,Oct 2026 Spouse,Sep 2026 Spouse" {
+	if got := strings.Join(blocks(d), ","); got != "Nov 2026 ,Oct 2026 ,Sep 2026 " {
 		t.Errorf("blocks %s", got)
 	}
 }

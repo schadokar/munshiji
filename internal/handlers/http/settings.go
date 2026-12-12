@@ -110,7 +110,7 @@ func (s *Server) renderSettings(w http.ResponseWriter, r *http.Request, c *reqCt
 		}
 	case "profiles":
 		pg.Heading, pg.AddLabel, pg.AddHref = "Profiles", "+ Add profile", "/settings/drawer?kind=profile"
-		pg.Note = "Archived profiles keep their data but leave the Household view (D-042)."
+		pg.Note = "Archived profiles keep their data but leave the Household view."
 		for _, p := range profiles {
 			n := 0
 			for _, a := range accts {
@@ -133,7 +133,7 @@ func (s *Server) renderSettings(w http.ResponseWriter, r *http.Request, c *reqCt
 		}
 	case "tags":
 		pg.Heading, pg.AddLabel, pg.AddHref = "Tags", "+ Add tag", "/settings/drawer?kind=tag"
-		pg.Note = "One tag per account (D-029). Used to group accounts on Accounts and in Reports."
+		pg.Note = "One tag per account. Used to group accounts on Accounts and in Reports."
 		tags, err := s.Household.ListTags(ctx, true)
 		if err != nil {
 			return err
