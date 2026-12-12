@@ -525,3 +525,81 @@ func TestCheckin_ExpenseSourceMustBeCash(t *testing.T) {
 		}
 	}
 }
+
+// Step 22 (D-064): invested per check-in balance and card limit.
+
+func p64(n int64) *int64 { return &n }
+
+func TestCheckin_T22_01_02_InvestedRoundTripAndPrefill(t *testing.T) {
+	c := newCkEnv(t)
+	ctx := context.Background()
+	jan := c.jan()
+	for i, b := range jan.Balances {
+		if b.AccountID == c.acc["ppfas"] {
+			jan.Balances[i].Invested = p64(rupees(40000))
+		}
+		if b.AccountID == c.acc["fd1"] {
+			jan.Balances[i].Invested = p64(0) // zero is a value, not "blank"
+		}
+	}
+	saved := c.create(t, jan)
+	v, _ := c.svc.Get(ctx, saved.ID)
+	got := map[models.ID]*int64{}
+	for _, b := range v.Balances {
+		got[b.AccountID] = b.Invested
+	}
+	if p := got[c.acc["ppfas"]]; p == nil || *p != rupees(40000) {
+		t.Errorf("ppfas invested = %v", p)
+	}
+	if p := got[c.acc["fd1"]]; p == nil || *p != 0 {
+		t.Errorf("fd1 invested = %v, want 0", p)
+	}
+	if got[c.acc["hdfc"]] != nil {
+		t.Error("blank invested is not NULL")
+	}
+	pf, _ := c.svc.Prefill(ctx, c.sir.ID)
+	for _, l := range pf.Balances {
+		if l.AccountID == c.acc["ppfas"] && (l.Invested == nil || *l.Invested != rupees(40000)) {
+			t.Errorf("prefill invested = %v", l.Invested)
+		}
+	}
+	// only assets, never negative
+	for name, id := range map[string]models.ID{"card": c.acc["card"], "loan": c.acc["loan"]} {
+		bad := c.feb()
+		for i, b := range bad.Balances {
+			if b.AccountID == id {
+				bad.Balances[i].Invested = p64(1)
+			}
+		}
+		if _, err := c.svc.Create(ctx, bad); !errors.Is(err, models.ErrInvalid) {
+			t.Errorf("invested on %s: %v", name, err)
+		}
+	}
+	neg := c.feb()
+	neg.Balances[0].Invested = p64(-1)
+	if _, err := c.svc.Create(ctx, neg); !errors.Is(err, models.ErrInvalid) {
+		t.Errorf("negative invested: %v", err)
+	}
+}
+
+func TestAccount_T22_05_CreditLimit(t *testing.T) {
+	e := newLedgerEnv(t)
+	ctx := context.Background()
+	card := e.add(t, ledger.CreateAccountInput{ProfileID: e.sir.ID, Name: "Card", Kind: "credit_card", CreditLimit: rupees(500000)})
+	if got, _ := e.led.GetAccount(ctx, card.ID); got.CreditLimit != rupees(500000) {
+		t.Errorf("limit = %d", got.CreditLimit)
+	}
+	if err := e.led.EditAccount(ctx, card.ID, ledger.EditAccountInput{Name: "Card", CreditLimit: rupees(600000)}); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := e.led.GetAccount(ctx, card.ID); got.CreditLimit != rupees(600000) {
+		t.Errorf("limit after edit = %d", got.CreditLimit)
+	}
+	sav := e.add(t, ledger.CreateAccountInput{ProfileID: e.sir.ID, Name: "Sav", Kind: "savings"})
+	if err := e.led.EditAccount(ctx, sav.ID, ledger.EditAccountInput{Name: "Sav", CreditLimit: 100}); !errors.Is(err, models.ErrInvalid) {
+		t.Errorf("limit on a savings account: %v", err)
+	}
+	if _, err := e.led.CreateAccount(ctx, ledger.CreateAccountInput{ProfileID: e.sir.ID, Name: "Neg", Kind: "credit_card", CreditLimit: -1}); !errors.Is(err, models.ErrInvalid) {
+		t.Errorf("negative limit: %v", err)
+	}
+}

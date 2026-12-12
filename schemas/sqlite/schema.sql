@@ -90,6 +90,7 @@ CREATE TABLE IF NOT EXISTS accounts (
   class       TEXT NOT NULL CHECK (class IN ('cash','investment','loan','receivable')),  -- copied from pack (D-032, D-047)
   currency    TEXT NOT NULL,                 -- ISO 4217, default = household base (D-009)
   tag_id      TEXT REFERENCES tags(id),      -- one tag (F-3)
+  credit_limit INTEGER CHECK (credit_limit IS NULL OR credit_limit > 0),  -- credit cards only, account currency (D-064)
   parent_account_id TEXT REFERENCES accounts(id),        -- brokerage for MF/stock holdings (D-055); one level
   catalogue_item_id TEXT REFERENCES catalogue_items(id), -- NULL = typed by hand / unlinked (D-055)
   archived_at TEXT,
@@ -140,6 +141,7 @@ CREATE TABLE IF NOT EXISTS checkin_balances (
   checkin_id  TEXT NOT NULL REFERENCES checkins(id) ON DELETE CASCADE,
   account_id  TEXT NOT NULL REFERENCES accounts(id),
   balance     INTEGER NOT NULL,                     -- account currency; amount owed for liabilities
+  invested    INTEGER CHECK (invested IS NULL OR invested >= 0),  -- cost basis typed per check-in, assets only; NULL = not tracked (D-064)
   PRIMARY KEY (checkin_id, account_id)
 ) STRICT;
 

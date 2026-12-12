@@ -7,16 +7,28 @@ type AcctRow struct {
 	ID, Name, Kind, Owner, Tag, Initials string
 	Value, Delta                         int64
 	New, Good, Unlinked, Child           bool
+	// Basis is Invested (assets) or Sanctioned/Limit (liabilities), when known (D-064).
+	// Metric is the gain "+₹36,000 (30%)" or "20% repaid" / "9% used".
+	Basis      int64
+	HasBasis   bool
+	Metric     string
+	MetricGood bool
 }
 
 type AcctGroup struct {
 	Title string
 	Total int64
 	Rows  []AcctRow
+	// Subtotals cover only the rows that have a Basis, so gain and % compare like with like.
+	Basis, BasisValue int64
+	HasBasis          bool
+	Metric            string
+	MetricGood        bool
 }
 
 type AcctSheet struct {
 	Solo   bool // single-profile Scope: no Owner column
+	Liab   bool // liabilities: Sanctioned/Limit, Outstanding, % instead of Invested, Current, Gain
 	Title  string
 	Total  int64
 	Groups []AcctGroup
@@ -81,7 +93,8 @@ type AccountDrawer struct {
 	Brokerages                               []Opt
 	ShowBrokerage, ShowCatalogue             bool
 	CatType, CatLabel, CatalogueID, LinkNote string
-	LoanTerms                                bool
+	LoanTerms, CreditCard                    bool
+	Limit                                    string // credit limit text, credit cards only (D-064)
 	Principal, Rate, Tenure, Start, EMI      string
 	EMIHint                                  string
 	EMITouched                               bool

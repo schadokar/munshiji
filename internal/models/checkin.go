@@ -17,6 +17,7 @@ type Checkin struct {
 type CheckinBalance struct {
 	AccountID ID
 	Amount    int64
+	Invested  *int64 // cost basis for an asset, display only (D-064); nil = not tracked
 }
 
 type IncomeLine struct {

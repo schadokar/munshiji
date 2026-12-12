@@ -19,6 +19,20 @@ func NewCheckinStore(db *sql.DB) *CheckinStore { return &CheckinStore{db} }
 
 func nullInt(v int64) sql.NullInt64 { return sql.NullInt64{Int64: v, Valid: v != 0} }
 
+func nullPtr(v *int64) sql.NullInt64 {
+	if v == nil {
+		return sql.NullInt64{}
+	}
+	return sql.NullInt64{Int64: *v, Valid: true}
+}
+
+func ptr(n sql.NullInt64) *int64 {
+	if !n.Valid {
+		return nil
+	}
+	return &n.Int64
+}
+
 // insert writes the check-in row and all its lines using q (a transaction's queries).
 func insert(ctx context.Context, q *gen.Queries, c models.Checkin, createdAt, updatedAt string) error {
 	err := q.InsertCheckin(ctx, gen.InsertCheckinParams{ID: string(c.ID), ProfileID: string(c.ProfileID), CheckedOn: c.CheckedOn,
@@ -29,7 +43,7 @@ func insert(ctx context.Context, q *gen.Queries, c models.Checkin, createdAt, up
 		return err
 	}
 	for _, b := range c.Balances {
-		if err := q.InsertBalance(ctx, gen.InsertBalanceParams{CheckinID: string(c.ID), AccountID: string(b.AccountID), Balance: b.Amount}); err != nil {
+		if err := q.InsertBalance(ctx, gen.InsertBalanceParams{CheckinID: string(c.ID), AccountID: string(b.AccountID), Balance: b.Amount, Invested: nullPtr(b.Invested)}); err != nil {
 			return err
 		}
 	}
@@ -106,7 +120,7 @@ func (s *CheckinStore) load(ctx context.Context, c models.Checkin) (models.Check
 		return c, err
 	}
 	for _, b := range bs {
-		c.Balances = append(c.Balances, models.CheckinBalance{AccountID: models.ID(b.AccountID), Amount: b.Balance})
+		c.Balances = append(c.Balances, models.CheckinBalance{AccountID: models.ID(b.AccountID), Amount: b.Balance, Invested: ptr(b.Invested)})
 	}
 	is, err := q.ListIncome(ctx, id)
 	if err != nil {

@@ -20,9 +20,9 @@ WHERE profile_id = ? AND checked_on < ? AND id != ?
 ORDER BY checked_on DESC LIMIT 1;
 
 -- name: InsertBalance :exec
-INSERT INTO checkin_balances (checkin_id, account_id, balance) VALUES (?, ?, ?);
+INSERT INTO checkin_balances (checkin_id, account_id, balance, invested) VALUES (?, ?, ?, ?);
 -- name: ListBalances :many
-SELECT account_id, balance FROM checkin_balances WHERE checkin_id = ? ORDER BY account_id;
+SELECT account_id, balance, invested FROM checkin_balances WHERE checkin_id = ? ORDER BY account_id;
 
 -- name: InsertIncome :exec
 INSERT INTO checkin_income (checkin_id, category_id, amount) VALUES (?, ?, ?);
