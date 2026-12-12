@@ -20,8 +20,8 @@ func TestOpen_T0_03_SchemaIdempotent(t *testing.T) {
 	if err := db.QueryRow(countTables).Scan(&n1); err != nil {
 		t.Fatal(err)
 	}
-	if n1 != 19 {
-		t.Fatalf("tables = %d, want 19", n1)
+	if n1 != 20 {
+		t.Fatalf("tables = %d, want 20", n1)
 	}
 	db.Close()
 

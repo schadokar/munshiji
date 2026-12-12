@@ -358,9 +358,9 @@ type PrefillLine struct {
 }
 
 type Prefill struct {
-	Balances      []PrefillLine
-	Income        []models.IncomeLine
-	Contributions []models.Contribution
+	Balances          []PrefillLine
+	Income            []models.IncomeLine
+	LastContributions []models.Contribution // the last check-in's, for the "last" column only; amounts come from commitments (D-068)
 }
 
 // Prefill starts a new check-in from the profile's last one.
@@ -382,7 +382,7 @@ func (s *Service) Prefill(ctx context.Context, profile models.ID) (Prefill, erro
 	for _, b := range prev.Balances {
 		last[b.AccountID] = b
 	}
-	p := Prefill{Income: prev.Income, Contributions: prev.Contributions}
+	p := Prefill{Income: prev.Income, LastContributions: prev.Contributions}
 	for _, r := range rows {
 		b, had := last[r.ID]
 		p.Balances = append(p.Balances, PrefillLine{AccountID: r.ID, Amount: b.Amount, Invested: b.Invested, New: hasPrev && !had})

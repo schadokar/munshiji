@@ -96,8 +96,9 @@ type lastValues struct {
 }
 
 // newFormValues prefills a new check-in from the profile's last one (D-043: accounts added
-// since show as new with opening 0).
-func (s *Server) newFormValues(ctx context.Context, d *ciData) (lastValues, error) {
+// since show as new with opening 0). Contributions come from the commitments due in the date's
+// month, not from the last check-in (D-068).
+func (s *Server) newFormValues(ctx context.Context, d *ciData, date string) (lastValues, error) {
 	lv := lastValues{balances: map[models.ID]int64{}, invested: map[models.ID]*int64{}, prevBalances: map[models.ID]int64{}, contrib: map[models.ID]int64{}, prevContrib: map[models.ID]int64{},
 		prevIncome: map[models.ID]int64{}, fx: map[models.Currency]int64{}}
 	pf, err := s.Checkins.Prefill(ctx, d.profile.ID)
@@ -115,8 +116,15 @@ func (s *Server) newFormValues(ctx context.Context, d *ciData) (lastValues, erro
 		lv.income = append(lv.income, l)
 		lv.prevIncome[l.CategoryID] = l.Amount
 	}
-	for _, x := range pf.Contributions {
-		lv.contrib[x.AccountID], lv.prevContrib[x.AccountID] = x.Amount, x.Amount
+	for _, x := range pf.LastContributions {
+		lv.prevContrib[x.AccountID] = x.Amount
+	}
+	due, err := s.Commitments.Due(ctx, d.profile.ID, date[:min(7, len(date))])
+	if err != nil {
+		return lv, err
+	}
+	for _, x := range due {
+		lv.contrib[x.AccountID] = x.Amount
 	}
 	last, err := s.Checkins.LatestCheckin(ctx, d.profile.ID)
 	switch {
@@ -594,7 +602,7 @@ func (s *Server) checkinNew(w http.ResponseWriter, r *http.Request, c *reqCtx) e
 	if err != nil {
 		return err
 	}
-	lv, err := s.newFormValues(ctx, d)
+	lv, err := s.newFormValues(ctx, d, date)
 	if err != nil {
 		return err
 	}
@@ -802,7 +810,7 @@ func (s *Server) checkinSave(w http.ResponseWriter, r *http.Request, c *reqCtx) 
 			only[b.AccountID] = true
 		}
 	} else {
-		if lv, err = s.newFormValues(ctx, d); err != nil {
+		if lv, err = s.newFormValues(ctx, d, post.in.CheckedOn); err != nil {
 			return err
 		}
 		only = nil

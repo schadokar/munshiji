@@ -84,6 +84,24 @@ type CheckinIncome struct {
 	Amount     int64
 }
 
+type Commitment struct {
+	ID        string
+	ProfileID string
+	Name      string
+	Amount    int64
+	AccountID sql.NullString
+	DueDay    int64
+	Payment   string
+	Frequency string
+	DueMonth  sql.NullInt64
+	DueOn     sql.NullString
+	Autopay   int64
+	Type      string
+	Active    int64
+	CreatedAt string
+	UpdatedAt string
+}
+
 type Goal struct {
 	ID           string
 	Name         string

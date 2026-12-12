@@ -42,6 +42,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.deleteCheckinStmt, err = db.PrepareContext(ctx, deleteCheckin); err != nil {
 		return nil, fmt.Errorf("error preparing query DeleteCheckin: %w", err)
 	}
+	if q.deleteCommitmentStmt, err = db.PrepareContext(ctx, deleteCommitment); err != nil {
+		return nil, fmt.Errorf("error preparing query DeleteCommitment: %w", err)
+	}
 	if q.deleteGoalAllocationsStmt, err = db.PrepareContext(ctx, deleteGoalAllocations); err != nil {
 		return nil, fmt.Errorf("error preparing query DeleteGoalAllocations: %w", err)
 	}
@@ -75,6 +78,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.getCheckinStmt, err = db.PrepareContext(ctx, getCheckin); err != nil {
 		return nil, fmt.Errorf("error preparing query GetCheckin: %w", err)
 	}
+	if q.getCommitmentStmt, err = db.PrepareContext(ctx, getCommitment); err != nil {
+		return nil, fmt.Errorf("error preparing query GetCommitment: %w", err)
+	}
 	if q.getGoalStmt, err = db.PrepareContext(ctx, getGoal); err != nil {
 		return nil, fmt.Errorf("error preparing query GetGoal: %w", err)
 	}
@@ -107,6 +113,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.insertCheckinStmt, err = db.PrepareContext(ctx, insertCheckin); err != nil {
 		return nil, fmt.Errorf("error preparing query InsertCheckin: %w", err)
+	}
+	if q.insertCommitmentStmt, err = db.PrepareContext(ctx, insertCommitment); err != nil {
+		return nil, fmt.Errorf("error preparing query InsertCommitment: %w", err)
 	}
 	if q.insertContributionStmt, err = db.PrepareContext(ctx, insertContribution); err != nil {
 		return nil, fmt.Errorf("error preparing query InsertContribution: %w", err)
@@ -161,6 +170,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.listCheckinsByProfilesStmt, err = db.PrepareContext(ctx, listCheckinsByProfiles); err != nil {
 		return nil, fmt.Errorf("error preparing query ListCheckinsByProfiles: %w", err)
+	}
+	if q.listCommitmentsByProfilesStmt, err = db.PrepareContext(ctx, listCommitmentsByProfiles); err != nil {
+		return nil, fmt.Errorf("error preparing query ListCommitmentsByProfiles: %w", err)
 	}
 	if q.listContributionsStmt, err = db.PrepareContext(ctx, listContributions); err != nil {
 		return nil, fmt.Errorf("error preparing query ListContributions: %w", err)
@@ -243,6 +255,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.updateAccountStmt, err = db.PrepareContext(ctx, updateAccount); err != nil {
 		return nil, fmt.Errorf("error preparing query UpdateAccount: %w", err)
 	}
+	if q.updateCommitmentStmt, err = db.PrepareContext(ctx, updateCommitment); err != nil {
+		return nil, fmt.Errorf("error preparing query UpdateCommitment: %w", err)
+	}
 	if q.updateGoalStmt, err = db.PrepareContext(ctx, updateGoal); err != nil {
 		return nil, fmt.Errorf("error preparing query UpdateGoal: %w", err)
 	}
@@ -288,6 +303,11 @@ func (q *Queries) Close() error {
 	if q.deleteCheckinStmt != nil {
 		if cerr := q.deleteCheckinStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing deleteCheckinStmt: %w", cerr)
+		}
+	}
+	if q.deleteCommitmentStmt != nil {
+		if cerr := q.deleteCommitmentStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing deleteCommitmentStmt: %w", cerr)
 		}
 	}
 	if q.deleteGoalAllocationsStmt != nil {
@@ -345,6 +365,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing getCheckinStmt: %w", cerr)
 		}
 	}
+	if q.getCommitmentStmt != nil {
+		if cerr := q.getCommitmentStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing getCommitmentStmt: %w", cerr)
+		}
+	}
 	if q.getGoalStmt != nil {
 		if cerr := q.getGoalStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing getGoalStmt: %w", cerr)
@@ -398,6 +423,11 @@ func (q *Queries) Close() error {
 	if q.insertCheckinStmt != nil {
 		if cerr := q.insertCheckinStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing insertCheckinStmt: %w", cerr)
+		}
+	}
+	if q.insertCommitmentStmt != nil {
+		if cerr := q.insertCommitmentStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing insertCommitmentStmt: %w", cerr)
 		}
 	}
 	if q.insertContributionStmt != nil {
@@ -488,6 +518,11 @@ func (q *Queries) Close() error {
 	if q.listCheckinsByProfilesStmt != nil {
 		if cerr := q.listCheckinsByProfilesStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing listCheckinsByProfilesStmt: %w", cerr)
+		}
+	}
+	if q.listCommitmentsByProfilesStmt != nil {
+		if cerr := q.listCommitmentsByProfilesStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listCommitmentsByProfilesStmt: %w", cerr)
 		}
 	}
 	if q.listContributionsStmt != nil {
@@ -625,6 +660,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing updateAccountStmt: %w", cerr)
 		}
 	}
+	if q.updateCommitmentStmt != nil {
+		if cerr := q.updateCommitmentStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing updateCommitmentStmt: %w", cerr)
+		}
+	}
 	if q.updateGoalStmt != nil {
 		if cerr := q.updateGoalStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing updateGoalStmt: %w", cerr)
@@ -682,167 +722,177 @@ func (q *Queries) queryRow(ctx context.Context, stmt *sql.Stmt, query string, ar
 }
 
 type Queries struct {
-	db                           DBTX
-	tx                           *sql.Tx
-	countActiveChildrenStmt      *sql.Stmt
-	countHouseholdsStmt          *sql.Stmt
-	countSessionsStmt            *sql.Stmt
-	deactivateStaleCatalogueStmt *sql.Stmt
-	deleteAllSessionsStmt        *sql.Stmt
-	deleteCheckinStmt            *sql.Stmt
-	deleteGoalAllocationsStmt    *sql.Stmt
-	deleteGoalMemberStmt         *sql.Stmt
-	deleteGoalMembersStmt        *sql.Stmt
-	deleteLoginStmt              *sql.Stmt
-	deleteMemberAllocationsStmt  *sql.Stmt
-	deleteSessionStmt            *sql.Stmt
-	deleteSessionsExceptStmt     *sql.Stmt
-	getAccountStmt               *sql.Stmt
-	getCatalogueItemStmt         *sql.Stmt
-	getCatalogueVersionStmt      *sql.Stmt
-	getCheckinStmt               *sql.Stmt
-	getGoalStmt                  *sql.Stmt
-	getLoanDetailsStmt           *sql.Stmt
-	getLoginByIDStmt             *sql.Stmt
-	getLoginByUsernameStmt       *sql.Stmt
-	getProfileStmt               *sql.Stmt
-	getSessionStmt               *sql.Stmt
-	getTagStmt                   *sql.Stmt
-	insertAccountStmt            *sql.Stmt
-	insertBalanceStmt            *sql.Stmt
-	insertCategoryStmt           *sql.Stmt
-	insertCheckinStmt            *sql.Stmt
-	insertContributionStmt       *sql.Stmt
-	insertFxRateStmt             *sql.Stmt
-	insertGoalStmt               *sql.Stmt
-	insertGoalAllocationStmt     *sql.Stmt
-	insertGoalMemberStmt         *sql.Stmt
-	insertHouseholdStmt          *sql.Stmt
-	insertIncomeStmt             *sql.Stmt
-	insertLoanDetailsStmt        *sql.Stmt
-	insertLoanRateStmt           *sql.Stmt
-	insertLoginStmt              *sql.Stmt
-	insertProfileStmt            *sql.Stmt
-	insertSessionStmt            *sql.Stmt
-	insertTagStmt                *sql.Stmt
-	insertTransactionStmt        *sql.Stmt
-	listAccountsStmt             *sql.Stmt
-	listBalancesStmt             *sql.Stmt
-	listCategoriesStmt           *sql.Stmt
-	listCheckinsByProfilesStmt   *sql.Stmt
-	listContributionsStmt        *sql.Stmt
-	listFxRatesStmt              *sql.Stmt
-	listGoalAllocationsStmt      *sql.Stmt
-	listGoalIDsByProfilesStmt    *sql.Stmt
-	listGoalMembersStmt          *sql.Stmt
-	listIncomeStmt               *sql.Stmt
-	listKindsInUseStmt           *sql.Stmt
-	listLoanIDsByProfilesStmt    *sql.Stmt
-	listLoanRatesStmt            *sql.Stmt
-	listLoginsWithLastSeenStmt   *sql.Stmt
-	listProfilesStmt             *sql.Stmt
-	listTagsStmt                 *sql.Stmt
-	listTransactionsStmt         *sql.Stmt
-	previousCheckinStmt          *sql.Stmt
-	renameCategoryStmt           *sql.Stmt
-	renameProfileStmt            *sql.Stmt
-	renameTagStmt                *sql.Stmt
-	setAccountArchivedAtStmt     *sql.Stmt
-	setBackupSettingsStmt        *sql.Stmt
-	setCatalogueVersionStmt      *sql.Stmt
-	setCategoryArchivedAtStmt    *sql.Stmt
-	setGoalArchivedAtStmt        *sql.Stmt
-	setProfileArchivedAtStmt     *sql.Stmt
-	setTagArchivedAtStmt         *sql.Stmt
-	sumOtherActiveSharesStmt     *sql.Stmt
-	touchSessionStmt             *sql.Stmt
-	updateAccountStmt            *sql.Stmt
-	updateGoalStmt               *sql.Stmt
-	updateLoanDetailsStmt        *sql.Stmt
-	updatePasswordHashStmt       *sql.Stmt
-	upsertCatalogueItemStmt      *sql.Stmt
+	db                            DBTX
+	tx                            *sql.Tx
+	countActiveChildrenStmt       *sql.Stmt
+	countHouseholdsStmt           *sql.Stmt
+	countSessionsStmt             *sql.Stmt
+	deactivateStaleCatalogueStmt  *sql.Stmt
+	deleteAllSessionsStmt         *sql.Stmt
+	deleteCheckinStmt             *sql.Stmt
+	deleteCommitmentStmt          *sql.Stmt
+	deleteGoalAllocationsStmt     *sql.Stmt
+	deleteGoalMemberStmt          *sql.Stmt
+	deleteGoalMembersStmt         *sql.Stmt
+	deleteLoginStmt               *sql.Stmt
+	deleteMemberAllocationsStmt   *sql.Stmt
+	deleteSessionStmt             *sql.Stmt
+	deleteSessionsExceptStmt      *sql.Stmt
+	getAccountStmt                *sql.Stmt
+	getCatalogueItemStmt          *sql.Stmt
+	getCatalogueVersionStmt       *sql.Stmt
+	getCheckinStmt                *sql.Stmt
+	getCommitmentStmt             *sql.Stmt
+	getGoalStmt                   *sql.Stmt
+	getLoanDetailsStmt            *sql.Stmt
+	getLoginByIDStmt              *sql.Stmt
+	getLoginByUsernameStmt        *sql.Stmt
+	getProfileStmt                *sql.Stmt
+	getSessionStmt                *sql.Stmt
+	getTagStmt                    *sql.Stmt
+	insertAccountStmt             *sql.Stmt
+	insertBalanceStmt             *sql.Stmt
+	insertCategoryStmt            *sql.Stmt
+	insertCheckinStmt             *sql.Stmt
+	insertCommitmentStmt          *sql.Stmt
+	insertContributionStmt        *sql.Stmt
+	insertFxRateStmt              *sql.Stmt
+	insertGoalStmt                *sql.Stmt
+	insertGoalAllocationStmt      *sql.Stmt
+	insertGoalMemberStmt          *sql.Stmt
+	insertHouseholdStmt           *sql.Stmt
+	insertIncomeStmt              *sql.Stmt
+	insertLoanDetailsStmt         *sql.Stmt
+	insertLoanRateStmt            *sql.Stmt
+	insertLoginStmt               *sql.Stmt
+	insertProfileStmt             *sql.Stmt
+	insertSessionStmt             *sql.Stmt
+	insertTagStmt                 *sql.Stmt
+	insertTransactionStmt         *sql.Stmt
+	listAccountsStmt              *sql.Stmt
+	listBalancesStmt              *sql.Stmt
+	listCategoriesStmt            *sql.Stmt
+	listCheckinsByProfilesStmt    *sql.Stmt
+	listCommitmentsByProfilesStmt *sql.Stmt
+	listContributionsStmt         *sql.Stmt
+	listFxRatesStmt               *sql.Stmt
+	listGoalAllocationsStmt       *sql.Stmt
+	listGoalIDsByProfilesStmt     *sql.Stmt
+	listGoalMembersStmt           *sql.Stmt
+	listIncomeStmt                *sql.Stmt
+	listKindsInUseStmt            *sql.Stmt
+	listLoanIDsByProfilesStmt     *sql.Stmt
+	listLoanRatesStmt             *sql.Stmt
+	listLoginsWithLastSeenStmt    *sql.Stmt
+	listProfilesStmt              *sql.Stmt
+	listTagsStmt                  *sql.Stmt
+	listTransactionsStmt          *sql.Stmt
+	previousCheckinStmt           *sql.Stmt
+	renameCategoryStmt            *sql.Stmt
+	renameProfileStmt             *sql.Stmt
+	renameTagStmt                 *sql.Stmt
+	setAccountArchivedAtStmt      *sql.Stmt
+	setBackupSettingsStmt         *sql.Stmt
+	setCatalogueVersionStmt       *sql.Stmt
+	setCategoryArchivedAtStmt     *sql.Stmt
+	setGoalArchivedAtStmt         *sql.Stmt
+	setProfileArchivedAtStmt      *sql.Stmt
+	setTagArchivedAtStmt          *sql.Stmt
+	sumOtherActiveSharesStmt      *sql.Stmt
+	touchSessionStmt              *sql.Stmt
+	updateAccountStmt             *sql.Stmt
+	updateCommitmentStmt          *sql.Stmt
+	updateGoalStmt                *sql.Stmt
+	updateLoanDetailsStmt         *sql.Stmt
+	updatePasswordHashStmt        *sql.Stmt
+	upsertCatalogueItemStmt       *sql.Stmt
 }
 
 func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 	return &Queries{
-		db:                           tx,
-		tx:                           tx,
-		countActiveChildrenStmt:      q.countActiveChildrenStmt,
-		countHouseholdsStmt:          q.countHouseholdsStmt,
-		countSessionsStmt:            q.countSessionsStmt,
-		deactivateStaleCatalogueStmt: q.deactivateStaleCatalogueStmt,
-		deleteAllSessionsStmt:        q.deleteAllSessionsStmt,
-		deleteCheckinStmt:            q.deleteCheckinStmt,
-		deleteGoalAllocationsStmt:    q.deleteGoalAllocationsStmt,
-		deleteGoalMemberStmt:         q.deleteGoalMemberStmt,
-		deleteGoalMembersStmt:        q.deleteGoalMembersStmt,
-		deleteLoginStmt:              q.deleteLoginStmt,
-		deleteMemberAllocationsStmt:  q.deleteMemberAllocationsStmt,
-		deleteSessionStmt:            q.deleteSessionStmt,
-		deleteSessionsExceptStmt:     q.deleteSessionsExceptStmt,
-		getAccountStmt:               q.getAccountStmt,
-		getCatalogueItemStmt:         q.getCatalogueItemStmt,
-		getCatalogueVersionStmt:      q.getCatalogueVersionStmt,
-		getCheckinStmt:               q.getCheckinStmt,
-		getGoalStmt:                  q.getGoalStmt,
-		getLoanDetailsStmt:           q.getLoanDetailsStmt,
-		getLoginByIDStmt:             q.getLoginByIDStmt,
-		getLoginByUsernameStmt:       q.getLoginByUsernameStmt,
-		getProfileStmt:               q.getProfileStmt,
-		getSessionStmt:               q.getSessionStmt,
-		getTagStmt:                   q.getTagStmt,
-		insertAccountStmt:            q.insertAccountStmt,
-		insertBalanceStmt:            q.insertBalanceStmt,
-		insertCategoryStmt:           q.insertCategoryStmt,
-		insertCheckinStmt:            q.insertCheckinStmt,
-		insertContributionStmt:       q.insertContributionStmt,
-		insertFxRateStmt:             q.insertFxRateStmt,
-		insertGoalStmt:               q.insertGoalStmt,
-		insertGoalAllocationStmt:     q.insertGoalAllocationStmt,
-		insertGoalMemberStmt:         q.insertGoalMemberStmt,
-		insertHouseholdStmt:          q.insertHouseholdStmt,
-		insertIncomeStmt:             q.insertIncomeStmt,
-		insertLoanDetailsStmt:        q.insertLoanDetailsStmt,
-		insertLoanRateStmt:           q.insertLoanRateStmt,
-		insertLoginStmt:              q.insertLoginStmt,
-		insertProfileStmt:            q.insertProfileStmt,
-		insertSessionStmt:            q.insertSessionStmt,
-		insertTagStmt:                q.insertTagStmt,
-		insertTransactionStmt:        q.insertTransactionStmt,
-		listAccountsStmt:             q.listAccountsStmt,
-		listBalancesStmt:             q.listBalancesStmt,
-		listCategoriesStmt:           q.listCategoriesStmt,
-		listCheckinsByProfilesStmt:   q.listCheckinsByProfilesStmt,
-		listContributionsStmt:        q.listContributionsStmt,
-		listFxRatesStmt:              q.listFxRatesStmt,
-		listGoalAllocationsStmt:      q.listGoalAllocationsStmt,
-		listGoalIDsByProfilesStmt:    q.listGoalIDsByProfilesStmt,
-		listGoalMembersStmt:          q.listGoalMembersStmt,
-		listIncomeStmt:               q.listIncomeStmt,
-		listKindsInUseStmt:           q.listKindsInUseStmt,
-		listLoanIDsByProfilesStmt:    q.listLoanIDsByProfilesStmt,
-		listLoanRatesStmt:            q.listLoanRatesStmt,
-		listLoginsWithLastSeenStmt:   q.listLoginsWithLastSeenStmt,
-		listProfilesStmt:             q.listProfilesStmt,
-		listTagsStmt:                 q.listTagsStmt,
-		listTransactionsStmt:         q.listTransactionsStmt,
-		previousCheckinStmt:          q.previousCheckinStmt,
-		renameCategoryStmt:           q.renameCategoryStmt,
-		renameProfileStmt:            q.renameProfileStmt,
-		renameTagStmt:                q.renameTagStmt,
-		setAccountArchivedAtStmt:     q.setAccountArchivedAtStmt,
-		setBackupSettingsStmt:        q.setBackupSettingsStmt,
-		setCatalogueVersionStmt:      q.setCatalogueVersionStmt,
-		setCategoryArchivedAtStmt:    q.setCategoryArchivedAtStmt,
-		setGoalArchivedAtStmt:        q.setGoalArchivedAtStmt,
-		setProfileArchivedAtStmt:     q.setProfileArchivedAtStmt,
-		setTagArchivedAtStmt:         q.setTagArchivedAtStmt,
-		sumOtherActiveSharesStmt:     q.sumOtherActiveSharesStmt,
-		touchSessionStmt:             q.touchSessionStmt,
-		updateAccountStmt:            q.updateAccountStmt,
-		updateGoalStmt:               q.updateGoalStmt,
-		updateLoanDetailsStmt:        q.updateLoanDetailsStmt,
-		updatePasswordHashStmt:       q.updatePasswordHashStmt,
-		upsertCatalogueItemStmt:      q.upsertCatalogueItemStmt,
+		db:                            tx,
+		tx:                            tx,
+		countActiveChildrenStmt:       q.countActiveChildrenStmt,
+		countHouseholdsStmt:           q.countHouseholdsStmt,
+		countSessionsStmt:             q.countSessionsStmt,
+		deactivateStaleCatalogueStmt:  q.deactivateStaleCatalogueStmt,
+		deleteAllSessionsStmt:         q.deleteAllSessionsStmt,
+		deleteCheckinStmt:             q.deleteCheckinStmt,
+		deleteCommitmentStmt:          q.deleteCommitmentStmt,
+		deleteGoalAllocationsStmt:     q.deleteGoalAllocationsStmt,
+		deleteGoalMemberStmt:          q.deleteGoalMemberStmt,
+		deleteGoalMembersStmt:         q.deleteGoalMembersStmt,
+		deleteLoginStmt:               q.deleteLoginStmt,
+		deleteMemberAllocationsStmt:   q.deleteMemberAllocationsStmt,
+		deleteSessionStmt:             q.deleteSessionStmt,
+		deleteSessionsExceptStmt:      q.deleteSessionsExceptStmt,
+		getAccountStmt:                q.getAccountStmt,
+		getCatalogueItemStmt:          q.getCatalogueItemStmt,
+		getCatalogueVersionStmt:       q.getCatalogueVersionStmt,
+		getCheckinStmt:                q.getCheckinStmt,
+		getCommitmentStmt:             q.getCommitmentStmt,
+		getGoalStmt:                   q.getGoalStmt,
+		getLoanDetailsStmt:            q.getLoanDetailsStmt,
+		getLoginByIDStmt:              q.getLoginByIDStmt,
+		getLoginByUsernameStmt:        q.getLoginByUsernameStmt,
+		getProfileStmt:                q.getProfileStmt,
+		getSessionStmt:                q.getSessionStmt,
+		getTagStmt:                    q.getTagStmt,
+		insertAccountStmt:             q.insertAccountStmt,
+		insertBalanceStmt:             q.insertBalanceStmt,
+		insertCategoryStmt:            q.insertCategoryStmt,
+		insertCheckinStmt:             q.insertCheckinStmt,
+		insertCommitmentStmt:          q.insertCommitmentStmt,
+		insertContributionStmt:        q.insertContributionStmt,
+		insertFxRateStmt:              q.insertFxRateStmt,
+		insertGoalStmt:                q.insertGoalStmt,
+		insertGoalAllocationStmt:      q.insertGoalAllocationStmt,
+		insertGoalMemberStmt:          q.insertGoalMemberStmt,
+		insertHouseholdStmt:           q.insertHouseholdStmt,
+		insertIncomeStmt:              q.insertIncomeStmt,
+		insertLoanDetailsStmt:         q.insertLoanDetailsStmt,
+		insertLoanRateStmt:            q.insertLoanRateStmt,
+		insertLoginStmt:               q.insertLoginStmt,
+		insertProfileStmt:             q.insertProfileStmt,
+		insertSessionStmt:             q.insertSessionStmt,
+		insertTagStmt:                 q.insertTagStmt,
+		insertTransactionStmt:         q.insertTransactionStmt,
+		listAccountsStmt:              q.listAccountsStmt,
+		listBalancesStmt:              q.listBalancesStmt,
+		listCategoriesStmt:            q.listCategoriesStmt,
+		listCheckinsByProfilesStmt:    q.listCheckinsByProfilesStmt,
+		listCommitmentsByProfilesStmt: q.listCommitmentsByProfilesStmt,
+		listContributionsStmt:         q.listContributionsStmt,
+		listFxRatesStmt:               q.listFxRatesStmt,
+		listGoalAllocationsStmt:       q.listGoalAllocationsStmt,
+		listGoalIDsByProfilesStmt:     q.listGoalIDsByProfilesStmt,
+		listGoalMembersStmt:           q.listGoalMembersStmt,
+		listIncomeStmt:                q.listIncomeStmt,
+		listKindsInUseStmt:            q.listKindsInUseStmt,
+		listLoanIDsByProfilesStmt:     q.listLoanIDsByProfilesStmt,
+		listLoanRatesStmt:             q.listLoanRatesStmt,
+		listLoginsWithLastSeenStmt:    q.listLoginsWithLastSeenStmt,
+		listProfilesStmt:              q.listProfilesStmt,
+		listTagsStmt:                  q.listTagsStmt,
+		listTransactionsStmt:          q.listTransactionsStmt,
+		previousCheckinStmt:           q.previousCheckinStmt,
+		renameCategoryStmt:            q.renameCategoryStmt,
+		renameProfileStmt:             q.renameProfileStmt,
+		renameTagStmt:                 q.renameTagStmt,
+		setAccountArchivedAtStmt:      q.setAccountArchivedAtStmt,
+		setBackupSettingsStmt:         q.setBackupSettingsStmt,
+		setCatalogueVersionStmt:       q.setCatalogueVersionStmt,
+		setCategoryArchivedAtStmt:     q.setCategoryArchivedAtStmt,
+		setGoalArchivedAtStmt:         q.setGoalArchivedAtStmt,
+		setProfileArchivedAtStmt:      q.setProfileArchivedAtStmt,
+		setTagArchivedAtStmt:          q.setTagArchivedAtStmt,
+		sumOtherActiveSharesStmt:      q.sumOtherActiveSharesStmt,
+		touchSessionStmt:              q.touchSessionStmt,
+		updateAccountStmt:             q.updateAccountStmt,
+		updateCommitmentStmt:          q.updateCommitmentStmt,
+		updateGoalStmt:                q.updateGoalStmt,
+		updateLoanDetailsStmt:         q.updateLoanDetailsStmt,
+		updatePasswordHashStmt:        q.updatePasswordHashStmt,
+		upsertCatalogueItemStmt:       q.upsertCatalogueItemStmt,
 	}
 }
