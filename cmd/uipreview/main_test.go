@@ -135,7 +135,7 @@ func TestSetupValidation(t *testing.T) { // L-04, X-14
 		name, user, pass, confirm, msg string
 	}{
 		{"empty username", "", "correct-horse-1", "correct-horse-1", "Username is required"},
-		{"short password", "shubham", "short", "short", "at least 10"},
+		{"short password", "shubham", "short", "short", "at least 8"},
 		{"mismatch", "shubham", "correct-horse-1", "correct-horse-2", "do not match"},
 	}
 	for _, c := range cases {

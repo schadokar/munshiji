@@ -11,7 +11,7 @@
     <form method="post" action="/settings/mylogin/password" class="sblock"><h3>Change password</h3>
       {{if .My.Error}}<p class="error" data-testid="error" role="alert">{{.My.Error}}</p>{{end}}
       <label class="field"><span>Current password</span><input type="password" name="current" autocomplete="current-password" required></label>
-      <label class="field"><span>New password (at least 10 characters)</span><input type="password" name="new" autocomplete="new-password" required></label>
+      <label class="field"><span>New password (at least 8 characters)</span><input type="password" name="new" autocomplete="new-password" required></label>
       <label class="field"><span>Confirm new password</span><input type="password" name="confirm" autocomplete="new-password" required></label>
       <label class="check"><input type="checkbox" name="signout_others" value="1"> Also sign out my other sessions</label>
       <button type="submit">Change password</button></form>

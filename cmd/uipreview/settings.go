@@ -244,7 +244,7 @@ func (a *app) changePassword(w http.ResponseWriter, r *http.Request, user string
 		fail("The current password is wrong.")
 		return
 	case len(r.PostFormValue("new")) < minPassword:
-		fail("The new password must be at least 10 characters.")
+		fail("The new password must be at least 8 characters.")
 		return
 	case r.PostFormValue("new") != r.PostFormValue("confirm"):
 		fail("The new passwords do not match.")
@@ -442,7 +442,7 @@ func (a *app) addLogin(w http.ResponseWriter, r *http.Request, _ string) {
 		errs["username"] = "This username is taken."
 	}
 	if len(pass) < minPassword {
-		errs["password"] = "At least 10 characters."
+		errs["password"] = "At least 8 characters."
 	}
 	if len(errs) > 0 {
 		a.drawerError(w, d, errs)
@@ -470,7 +470,7 @@ func (a *app) resetLogin(w http.ResponseWriter, r *http.Request, _ string) {
 		a.drawerError(w, d, map[string]string{"password": "The owner's password is reset with the command line (munshiji reset-password)."})
 		return
 	case len(pass) < minPassword:
-		a.drawerError(w, d, map[string]string{"password": "At least 10 characters."})
+		a.drawerError(w, d, map[string]string{"password": "At least 8 characters."})
 		return
 	}
 	a.mu.Lock()

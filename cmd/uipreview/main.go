@@ -24,7 +24,7 @@ import (
 
 const (
 	goodPass    = fixtures.Password
-	minPassword = 10
+	minPassword = 8
 	maxFailed   = 5 // failed logins per minute per username (D-021)
 	idleLimit   = 7 * 24 * time.Hour
 )
@@ -315,7 +315,7 @@ func (a *app) setup(w http.ResponseWriter, r *http.Request) {
 	case user == "":
 		msg = "Username is required"
 	case len(pass) < minPassword:
-		msg = "Password must be at least 10 characters"
+		msg = "Password must be at least 8 characters"
 	case pass != r.FormValue("confirm"):
 		msg = "Passwords do not match"
 	}

@@ -16,7 +16,7 @@ import (
 
 // MinPasswordLen is the shortest accepted password (characters).
 const (
-	MinPasswordLen = 10
+	MinPasswordLen = 8
 	maxPasswordLen = 128
 )
 

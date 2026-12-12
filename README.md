@@ -63,7 +63,7 @@ make build            # writes bin/munshiji
 ## First run
 
 1. **Set up.** The setup page asks for the market (India, INR) and then for the owner's username
-   and password (at least 10 characters). The owner can add other logins later. Setup also creates
+   and password (at least 8 characters). The owner can add other logins later. Setup also creates
    the first profile, named after the owner; rename it in Settings.
 2. **Add profiles.** A profile is whose money it is: you, a spouse, a parent. Profiles are not the
    same as logins. Every login sees every profile. Add one in Settings > Profiles. The Scope
@@ -182,7 +182,7 @@ something that provides HTTPS.
 
 - **Logins.** The owner creates logins for other people; there is no open sign-up. Passwords are
   hashed with argon2id. Usernames are lowercase, 3 to 32 characters (a-z, 0-9, dot, dash,
-  underscore). Passwords are 10 to 128 characters.
+  underscore). Passwords are 8 to 128 characters.
 - **Sessions.** A random token in an HttpOnly, SameSite=Strict cookie (Secure when served over TLS).
   Only its hash is stored. Sessions end after 7 days without use, and changing a password ends the
   other sessions.
