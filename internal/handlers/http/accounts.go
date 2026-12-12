@@ -36,6 +36,14 @@ func initials(name string) string {
 	return strings.ToUpper(b.String())
 }
 
+func rowsOf(as []models.AccountRow, f func(models.AccountRow) view.AcctRow) []view.AcctRow {
+	out := make([]view.AcctRow, len(as))
+	for i, a := range as {
+		out[i] = f(a)
+	}
+	return out
+}
+
 func groupOf(a models.AccountRow) string {
 	switch {
 	case a.ParentID != "" || a.Kind == "brokerage":
@@ -145,11 +153,12 @@ func (s *Server) accountsPage(w http.ResponseWriter, r *http.Request, c *reqCtx)
 	for _, t := range order {
 		groups[t] = &view.AcctGroup{Title: t}
 	}
-	add := func(a models.AccountRow) {
+	// add puts a row in its group and counts it in the subtotals; the row shown may differ (a brokerage summary, D-065).
+	add := func(a models.AccountRow, shown view.AcctRow) {
 		g := groups[groupOf(a)]
-		g.Rows = append(g.Rows, toRow(a))
+		g.Rows = append(g.Rows, shown)
 		g.Total += vals.ByAccount[a.ID].Value
-		if r := g.Rows[len(g.Rows)-1]; r.HasBasis {
+		if r := toRow(a); r.HasBasis {
 			g.Basis, g.BasisValue, g.HasBasis = g.Basis+r.Basis, g.BasisValue+r.Value, true
 		}
 	}
@@ -158,10 +167,43 @@ func (s *Server) accountsPage(w http.ResponseWriter, r *http.Request, c *reqCtx)
 		case a.Archived:
 			pg.Archived = append(pg.Archived, toRow(a))
 		case a.ParentID == "":
-			add(a)
-			for _, ch := range rows { // holdings sit right under their brokerage (D-055)
+			shown := toRow(a)
+			var kids []models.AccountRow // holdings sit under their brokerage (D-055)
+			for _, ch := range rows {
 				if ch.ParentID == a.ID && !ch.Archived {
-					add(ch)
+					kids = append(kids, ch)
+				}
+			}
+			if len(kids) > 0 { // collapsed summary: rolled-up figures, cash line first (D-065)
+				cash := shown
+				cash.Name, cash.Initials, cash.Child = "Cash", "", true
+				sum := shown
+				sum.ID, sum.Kids = "", []view.AcctRow{cash}
+				sum.Basis, sum.HasBasis, sum.Value, sum.Delta, sum.New = 0, false, 0, 0, true
+				var gainBasis, gainValue int64
+				for _, r := range append([]view.AcctRow{shown}, rowsOf(kids, toRow)...) {
+					sum.Value += r.Value
+					sum.Delta += r.Delta
+					sum.New = sum.New && r.New
+					if r.HasBasis {
+						sum.Basis, sum.HasBasis = sum.Basis+r.Basis, true
+						gainBasis, gainValue = gainBasis+r.Basis, gainValue+r.Value
+					}
+				}
+				sum.Good = sum.Delta > 0
+				sum.Metric, sum.MetricGood = "", false
+				if sum.HasBasis {
+					sum.Metric, sum.MetricGood = metric(a, gainValue, gainBasis)
+				}
+				sum.Kids = append(sum.Kids, rowsOf(kids, toRow)...)
+				shown = sum
+			}
+			add(a, shown)
+			for _, ch := range kids {
+				g := groups[groupOf(ch)]
+				g.Total += vals.ByAccount[ch.ID].Value
+				if r := toRow(ch); r.HasBasis {
+					g.Basis, g.BasisValue, g.HasBasis = g.Basis+r.Basis, g.BasisValue+r.Value, true
 				}
 			}
 		}

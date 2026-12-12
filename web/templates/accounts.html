@@ -10,15 +10,20 @@
 </section>
 {{end}}
 
-{{define "arow"}}<div class="arow{{if .Child}} child{{end}}" data-testid="acct-row" data-id="{{.ID}}" hx-get="/accounts/{{.ID}}/edit" hx-target="#drawer-body" tabindex="0" role="button">
-  <span class="nm"><span class="av">{{.Initials}}</span><b>{{.Name}}</b>{{if .Unlinked}}<span class="unl" title="typed by hand, not linked to the catalogue">unlinked</span>{{end}}</span>
+{{define "arow"}}{{if .Kids}}<details class="brk" data-testid="brk">
+<summary class="arow sum" data-testid="brk-sum">{{template "cells" .}}</summary>
+{{range .Kids}}{{template "arow" .}}{{end}}</details>
+{{else}}<div class="arow{{if .Child}} child{{end}}" data-testid="acct-row" data-id="{{.ID}}" hx-get="/accounts/{{.ID}}/edit" hx-target="#drawer-body" tabindex="0" role="button">{{template "cells" .}}</div>{{end}}{{end}}
+
+{{define "cells"}}
+  <span class="nm">{{if .Kids}}<span class="mk" aria-hidden="true"></span>{{end}}<span class="av">{{.Initials}}</span><b>{{.Name}}</b>{{if .Unlinked}}<span class="unl" title="typed by hand, not linked to the catalogue">unlinked</span>{{end}}</span>
   <span class="kind">{{.Kind}}</span>{{if .Owner}}<span class="owner">{{.Owner}}</span>{{end}}
   <span class="tg">{{if .Tag}}<i>{{.Tag}}</i>{{else}}<span class="muted">—</span>{{end}}</span>
   <span class="r basis">{{if .HasBasis}}{{inr .Basis}}{{else}}<span class="muted">—</span>{{end}}</span>
   <span class="r val">{{inr .Value}}</span>
   <span class="r metric">{{if .Metric}}<span class="{{if .MetricGood}}good{{else}}bad{{end}}">{{.Metric}}</span>{{else}}<span class="muted">—</span>{{end}}</span>
   <span class="r chg">{{if .New}}<span class="new">new</span>{{else if eq .Delta 0}}<span class="muted">—</span>{{else}}<span class="{{if .Good}}good{{else}}bad{{end}}">{{if gt .Delta 0}}▲{{else}}▼{{end}} {{inr (abs .Delta)}}</span>{{end}}</span>
-</div>{{end}}
+{{end}}
 
 {{define "content"}}
 <div class="pagehead"><span class="spacer"></span>
