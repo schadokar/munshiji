@@ -436,6 +436,10 @@ func TestGoals_T30_Picker(t *testing.T) {
 	if full.Length() != 2 || d.Find(`select[name=add] > option[disabled]`).Length() != 0 {
 		t.Fatalf("fully used options = %d", full.Length())
 	}
+	// a brokerage is a container for holdings, not something that funds a goal (D-067)
+	if d.Find(`select[name=add] option[value="`+string(e.acc["Zerodha Coin"])+`"]`).Length() != 0 {
+		t.Error("brokerage offered as a goal funding account")
+	}
 	sel := d.Find(`select[name=add]`)
 	if sel.AttrOr("aria-label", "") == "" || sel.AttrOr("hx-get", "") != "/goals/drawer" || sel.AttrOr("hx-include", "") != "#goalform" {
 		t.Error("the dropdown re-renders the drawer")

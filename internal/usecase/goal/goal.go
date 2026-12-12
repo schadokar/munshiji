@@ -76,7 +76,8 @@ func percent(bp int64) string {
 
 // eligible: an active asset account of cash or investment class (no loans, no receivables, D-047).
 func eligible(a models.Account) bool {
-	return !a.Archived && a.Nature == "asset" && (a.Class == "cash" || a.Class == "investment")
+	// brokerages hold the funds and stocks that fund goals; they are not funding accounts themselves (D-067)
+	return !a.Archived && a.Nature == "asset" && (a.Class == "cash" || a.Class == "investment") && a.Kind != "brokerage"
 }
 
 // build validates the input into a Goal. checkCap is false for an archived goal, which holds no shares.

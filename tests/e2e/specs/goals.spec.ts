@@ -69,8 +69,8 @@ test('G-06 + New goal: name, target, date, and only the members\' cash and inves
   await htmxIdle(page);
   await expect(page.locator('[data-testid="alloc-row"]')).toHaveCount(0);
   const opts = page.locator('#drawer select[name=add] option');
-  for (const ok of ['HDFC Savings', 'Zerodha Coin', 'Axis Bluechip Fund', 'PPF', 'SBI FD']) await expect(opts.filter({ hasText: ok })).toHaveCount(1);
-  for (const never of ['Home loan', 'ICICI Card', 'Lent to Ramesh', 'Kotak Savings', 'Car loan']) await expect(opts.filter({ hasText: never })).toHaveCount(0);
+  for (const ok of ['HDFC Savings', 'Axis Bluechip Fund', 'PPF', 'SBI FD']) await expect(opts.filter({ hasText: ok })).toHaveCount(1);
+  for (const never of ['Home loan', 'ICICI Card', 'Lent to Ramesh', 'Kotak Savings', 'Car loan', 'Zerodha Coin']) await expect(opts.filter({ hasText: never })).toHaveCount(0);
   await addAccount(page, 'PPF');
   await expect(opts.filter({ hasText: 'PPF' })).toHaveCount(0); // it left the dropdown
   await row(page, 'PPF').getByRole('button', { name: 'Remove PPF' }).click();

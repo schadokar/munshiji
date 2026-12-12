@@ -59,7 +59,7 @@ func Eligible(accts []Acct, kinds map[string]models.Kind, members map[string]boo
 	var out []Acct
 	for _, a := range accts {
 		k := kinds[a.Kind]
-		if members[a.Owner] && !a.Archived && k.Nature == "asset" && (k.Class == "cash" || k.Class == "investment") {
+		if members[a.Owner] && !a.Archived && k.Nature == "asset" && (k.Class == "cash" || k.Class == "investment") && k.ID != "brokerage" {
 			out = append(out, a)
 		}
 	}
