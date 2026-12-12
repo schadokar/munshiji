@@ -176,7 +176,7 @@ func (s *Server) accountsPage(w http.ResponseWriter, r *http.Request, c *reqCtx)
 			}
 			if len(kids) > 0 { // collapsed summary: rolled-up figures, cash line first (D-065)
 				cash := shown
-				cash.Name, cash.Initials, cash.Child = "Cash", "", true
+				cash.Name, cash.Kind, cash.Initials, cash.Child = "Unused funds", "Cash in hand", "", true // the brokerage's own balance
 				sum := shown
 				sum.ID, sum.Kids = "", []view.AcctRow{cash}
 				sum.Basis, sum.HasBasis, sum.Value, sum.Delta, sum.New = 0, false, 0, 0, true

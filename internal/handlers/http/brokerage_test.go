@@ -26,9 +26,9 @@ func TestBrokerage_T23_Collapse(t *testing.T) {
 	if !strings.Contains(sum.Find(".metric").Text(), "+₹36,000 (30%)") {
 		t.Errorf("gain = %q", sum.Find(".metric").Text())
 	}
-	// T-23.2: Cash line plus every holding, each editable
+	// T-23.2: "Unused funds" line (kind shown as Cash in hand) plus every holding, each editable
 	rows := det.Find(`[data-testid=acct-row]`)
-	if rows.First().Find("b").Text() != "Cash" || rows.First().AttrOr("data-id", "") != string(e.acc["Zerodha Coin"]) {
+	if rows.First().Find("b").Text() != "Unused funds" || rows.First().Find(".kind").Text() != "Cash in hand" || rows.First().AttrOr("data-id", "") != string(e.acc["Zerodha Coin"]) {
 		t.Errorf("cash line = %q", rows.First().Text())
 	}
 	if rowOf(d, "PPFAS").AttrOr("data-id", "") != string(e.acc["PPFAS Flexi Cap"]) || !strings.Contains(det.Text(), "PPFAS") {
