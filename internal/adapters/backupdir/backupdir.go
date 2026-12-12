@@ -93,3 +93,17 @@ func (FS) Remove(dir, name string) error {
 	}
 	return os.Remove(filepath.Join(dir, name))
 }
+
+// RemoveParts deletes every *.part file in dir: leftovers of a write that was cut short.
+func (FS) RemoveParts(dir string) error {
+	parts, err := filepath.Glob(filepath.Join(dir, "*.part"))
+	if err != nil {
+		return err
+	}
+	for _, p := range parts {
+		if err := os.Remove(p); err != nil {
+			return err
+		}
+	}
+	return nil
+}

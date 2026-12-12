@@ -10,6 +10,9 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/schadokar/munshiji/internal/adapters/datalock"
+	"github.com/schadokar/munshiji/internal/repository/sqlite"
 )
 
 func init() { openBrowser = func(string) error { return nil } } // tests never open a real browser
@@ -69,5 +72,58 @@ func TestVersion_T0_05_Ldflags(t *testing.T) {
 	got := build("tagged", "-ldflags", "-X github.com/schadokar/munshiji/internal/version.Version=v1.2.3")
 	if !strings.HasPrefix(got, "v1.2.3") {
 		t.Fatalf("tagged: %q", got)
+	}
+}
+
+func TestServe_T19_03_LockHeld(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("MUNSHIJI_DATA_DIR", dir)
+	t.Setenv("MUNSHIJI_ADDR", "127.0.0.1:0")
+	l, err := datalock.Acquire(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer l.Release()
+	err = run(context.Background(), []string{"serve"}, os.Stdin, os.Stdout)
+	if err == nil || !strings.Contains(err.Error(), "another munshiji is already using "+dir) {
+		t.Fatalf("err = %v", err)
+	}
+	if _, statErr := os.Stat(filepath.Join(dir, "munshiji.db")); statErr == nil {
+		t.Fatal("opened the database despite the lock")
+	}
+}
+
+func TestServe_T19_04_CorruptDBRefusesToStart(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("MUNSHIJI_DATA_DIR", dir)
+	t.Setenv("MUNSHIJI_ADDR", "127.0.0.1:0")
+	path := filepath.Join(dir, "munshiji.db")
+	db, err := sqlite.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	db.Exec(`CREATE TABLE junk (id INTEGER PRIMARY KEY, v TEXT)`)
+	for i := 0; i < 2000; i++ {
+		db.Exec(`INSERT INTO junk (v) VALUES (?)`, strings.Repeat("x", 200))
+	}
+	db.Exec(`PRAGMA wal_checkpoint(TRUNCATE)`)
+	db.Close()
+	f, _ := os.OpenFile(path, os.O_RDWR, 0)
+	st, _ := f.Stat()
+	f.WriteAt([]byte(strings.Repeat("\xff", 8192)), st.Size()/2)
+	f.Close()
+	os.MkdirAll(filepath.Join(dir, "backups"), 0o700)
+	for _, n := range []string{"munshiji-20260101-090000.zip", "munshiji-20260102-090000.zip"} {
+		os.WriteFile(filepath.Join(dir, "backups", n), nil, 0o600)
+	}
+
+	err = run(context.Background(), []string{"serve"}, os.Stdin, os.Stdout)
+	if err == nil {
+		t.Fatal("served a corrupt database")
+	}
+	for _, want := range []string{"munshiji-20260102-090000.zip", "munshiji.db", "db.sqlite"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("message lacks %q: %v", want, err)
+		}
 	}
 }

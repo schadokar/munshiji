@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/schadokar/munshiji/internal/adapters/clock"
+	"github.com/schadokar/munshiji/internal/adapters/datalock"
 	"github.com/schadokar/munshiji/internal/models"
 	"github.com/schadokar/munshiji/internal/repository/sqlite"
 	"github.com/schadokar/munshiji/internal/usecase/auth"
@@ -39,6 +40,12 @@ func TestResetPassword_T3_13_CLI(t *testing.T) {
 		t.Fatal(err)
 	}
 	db.Close()
+
+	l, err := datalock.Acquire(dir) // a running server holds this; reset-password must not need it
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer l.Release()
 
 	// stdin is not a terminal here: password and confirmation, one per line
 	in := strings.NewReader("new-password-1\nnew-password-1\n")
