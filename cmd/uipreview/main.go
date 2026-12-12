@@ -243,6 +243,7 @@ type scopeOpt struct{ Slug, Name string }
 
 // shellPage is what every signed-in page renders with; later pages add their own fields.
 type shellPage struct {
+	Solo                                                                    bool // single-profile Scope (templates hide owners)
 	Title, Path, ScopeName, CheckinHref, Initials, For, Version, LastBackup string
 	Nav                                                                     []navItem
 	Scopes                                                                  []scopeOpt
@@ -264,6 +265,7 @@ func newShell(r *http.Request, user string) shellPage {
 	sp := shellPage{Path: r.URL.Path, ScopeName: name, Nav: nav, Initials: strings.ToUpper(user[:min(2, len(user))]),
 		CheckinHref: "/checkins/new", Version: versionLabel(), LastBackup: "today 09:12", Profiles: fixtures.ActiveProfiles()}
 	if slug != "household" {
+		sp.Solo = true
 		sp.CheckinHref += "?profile=" + slug
 	}
 	sp.Scopes = []scopeOpt{{"household", "Household"}}

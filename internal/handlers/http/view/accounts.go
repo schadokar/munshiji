@@ -16,6 +16,7 @@ type AcctGroup struct {
 }
 
 type AcctSheet struct {
+	Solo   bool // single-profile Scope: no Owner column
 	Title  string
 	Total  int64
 	Groups []AcctGroup
@@ -75,6 +76,7 @@ type AccountDrawer struct {
 	Tag, Parent                              string
 	KindGroups                               []KindGroup
 	Owners                                   []Opt
+	Solo                                     bool // single-profile Scope: owner is fixed, no select
 	Currencies, Tags                         []string
 	Brokerages                               []Opt
 	ShowBrokerage, ShowCatalogue             bool

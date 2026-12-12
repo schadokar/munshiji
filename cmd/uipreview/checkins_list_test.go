@@ -64,7 +64,7 @@ func TestCheckinsDue(t *testing.T) {
 		t.Errorf("Self scope: due %q, %d rows", due(d), ciRows(d).Length())
 	}
 	for _, r := range ciRows(d).Nodes {
-		if !strings.Contains(goquery.NewDocumentFromNode(r).Text(), "Self") {
+		if tx := goquery.NewDocumentFromNode(r).Text(); strings.Contains(tx, "Self") || strings.Contains(tx, "Mom") || strings.Contains(tx, "Spouse") { // no Profile column in a single-profile Scope
 			t.Error("another profile's row in Self scope")
 		}
 	}

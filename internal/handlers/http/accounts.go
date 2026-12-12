@@ -68,11 +68,18 @@ func (s *Server) accountsPage(w http.ResponseWriter, r *http.Request, c *reqCtx)
 		return err
 	}
 	owners := profileNames(profiles)
+	solo := c.ScopeID != "household"
+	owner := func(id models.ID) string { // blank in a single-profile Scope
+		if solo {
+			return ""
+		}
+		return owners[id]
+	}
 
 	var pg view.AccountsPage
 	toRow := func(a models.AccountRow) view.AcctRow {
 		v := vals.ByAccount[a.ID]
-		row := view.AcctRow{ID: string(a.ID), Name: a.Name, Kind: a.KindLabel, Owner: owners[a.ProfileID], Tag: a.TagName, Initials: initials(a.Name),
+		row := view.AcctRow{ID: string(a.ID), Name: a.Name, Kind: a.KindLabel, Owner: owner(a.ProfileID), Tag: a.TagName, Initials: initials(a.Name),
 			Value: v.Value, New: !v.HasPrev, Unlinked: a.Unlinked, Child: a.ParentID != ""}
 		if v.HasPrev {
 			row.Delta = v.Value - v.Prev
@@ -103,7 +110,7 @@ func (s *Server) accountsPage(w http.ResponseWriter, r *http.Request, c *reqCtx)
 			}
 		}
 	}
-	assets, liabs := view.AcctSheet{Title: "Assets"}, view.AcctSheet{Title: "Liabilities"}
+	assets, liabs := view.AcctSheet{Title: "Assets", Solo: solo}, view.AcctSheet{Title: "Liabilities", Solo: solo}
 	for _, t := range order[:4] {
 		if g := groups[t]; len(g.Rows) > 0 {
 			assets.Groups, assets.Total = append(assets.Groups, *g), assets.Total+g.Total
@@ -183,7 +190,7 @@ func (s *Server) drawerFor(r *http.Request, c *reqCtx, v url.Values, editID stri
 		}
 	}
 	d := view.AccountDrawer{Edit: editID != "", EditID: editID, Title: "Add account", NameLabel: "Name", Name: v.Get("name"),
-		Kind: kind, KindLabel: k.Label, Owner: owner, Currency: v.Get("currency"), Tag: v.Get("tag"), Parent: v.Get("parent"),
+		Kind: kind, KindLabel: k.Label, Owner: owner, Solo: c.ScopeID != "household", Currency: v.Get("currency"), Tag: v.Get("tag"), Parent: v.Get("parent"),
 		KindGroups: view.KindGroups(list), Currencies: currencies, Errors: errs,
 		CatalogueID: v.Get("catalogue_id"), Principal: v.Get("principal"), Rate: v.Get("rate"), Tenure: v.Get("tenure"),
 		Start: v.Get("start"), EMI: v.Get("emi"), EMITouched: v.Get("emi_touched") == "1"}

@@ -32,9 +32,9 @@
   {{end}}
 
   <div class="two">
-    <label class="field"><span>Owner</span>
+    {{if .Solo}}<input type="hidden" name="owner" value="{{.Owner}}">{{else}}<label class="field"><span>Owner</span>
       <select name="owner" aria-label="Owner" hx-get="/accounts/drawer" hx-trigger="change" hx-include="#acctform" hx-target="#drawer-body">
-        {{range .Owners}}<option value="{{.ID}}"{{if eq .ID $.Owner}} selected{{end}}>{{.Name}}</option>{{end}}</select></label>
+        {{range .Owners}}<option value="{{.ID}}"{{if eq .ID $.Owner}} selected{{end}}>{{.Name}}</option>{{end}}</select></label>{{end}}
     <label class="field"><span>Currency</span>
       <select name="currency" aria-label="Currency">{{range .Currencies}}<option{{if eq . $.Currency}} selected{{end}}>{{.}}</option>{{end}}</select></label>
   </div>

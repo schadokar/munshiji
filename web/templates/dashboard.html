@@ -16,7 +16,7 @@
     {{if .NextHref}}<a data-testid="month-next" href="{{.NextHref}}">›</a>{{else}}<span data-testid="month-next" class="disabled">›</span>{{end}}
   </span>
   <span class="spacer"></span>
-  {{range .Due}}<a class="chip" data-testid="due-chip" href="{{.Href}}">Check-in due · {{.Name}}</a>{{end}}
+  {{range .Due}}<a class="chip" data-testid="due-chip" href="{{.Href}}">Check-in due{{if .Name}} · {{.Name}}{{end}}</a>{{end}}
 </div>
 
 {{if .HasData}}
