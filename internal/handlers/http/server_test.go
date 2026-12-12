@@ -27,6 +27,7 @@ import (
 	"github.com/schadokar/munshiji/internal/usecase/backup"
 	cat "github.com/schadokar/munshiji/internal/usecase/catalogue"
 	"github.com/schadokar/munshiji/internal/usecase/checkin"
+	"github.com/schadokar/munshiji/internal/usecase/commitment"
 	"github.com/schadokar/munshiji/internal/usecase/export"
 	"github.com/schadokar/munshiji/internal/usecase/goal"
 	"github.com/schadokar/munshiji/internal/usecase/household"
@@ -81,7 +82,8 @@ func newEnv(t *testing.T) *env {
 		Backup: bk, DataDir: dataDir, Export: export.New(ck, ledgerStore, ledgerStore, profiles, packs, csvexport.Encoder{}),
 		Auth: auth.New(sqlite.NewAuthStore(db), clk, packs, catalogueSvc), Household: household.New(profiles, tags, clk),
 		Ledger: ledger.New(ledgerStore, profiles, tags, sqlite.NewCatalogueStore(db), packs, clk), Checkins: ck, Loans: loans,
-		Goals: goal.New(sqlite.NewGoalStore(db), ledgerStore, profiles, ck, packs, clk), Report: report.New(ck, ledgerStore, profiles, loans, packs),
+		Commitments: commitment.New(sqlite.NewCommitmentStore(db), ledgerStore, profiles, clk),
+		Goals:       goal.New(sqlite.NewGoalStore(db), ledgerStore, profiles, ck, packs, clk), Report: report.New(ck, ledgerStore, profiles, loans, packs),
 		Catalogue: catalogueSvc, Market: packs, Clock: clk, Version: "v-test", Log: slog.New(slog.NewTextHandler(io.Discard, nil)),
 	}
 	srv := NewServer(deps)

@@ -18,6 +18,7 @@ type navItem struct {
 var nav = []navItem{
 	{"/", "Dashboard", false}, {"/checkins", "Check-ins", false}, {"/accounts", "Accounts", false},
 	{"/transactions", "Transactions", false}, {"/loans", "Loans", false}, {"/goals", "Goals", false},
+	{"/commitments", "Monthly commitments", false},
 	{"/reports", "Reports", false}, {"/settings", "Settings", true},
 }
 

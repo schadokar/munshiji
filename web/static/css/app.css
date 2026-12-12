@@ -158,8 +158,8 @@ button.link:hover{color:var(--ink)}
 .xrow select,.xrow input[type=text]{width:100%;box-sizing:border-box;font:inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:#fffaf3}
 .del{border:0;box-shadow:none;background:none;color:var(--muted);padding:0;font-size:15px}
 .subtabs{display:flex;gap:8px;margin:6px 0 8px}
-.subtabs button{box-shadow:none;font-weight:400;padding:4px 10px;border-radius:99px;border:1px solid var(--line);background:none;color:var(--muted)}
-.subtabs button.on{border:var(--outline);background:#efe4d5;color:var(--ink)}
+.subtabs button,.subtabs a{box-shadow:none;font-weight:400;padding:4px 10px;border-radius:99px;border:1px solid var(--line);background:none;color:var(--muted)}
+.subtabs button.on,.subtabs a.on{border:var(--outline);background:#efe4d5;color:var(--ink)}
 .actions{display:flex;gap:10px;justify-content:flex-end}
 .delete{margin-top:16px}
 .live{position:sticky;top:16px;padding:16px}

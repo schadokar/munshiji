@@ -34,6 +34,7 @@ import (
 	"github.com/schadokar/munshiji/internal/usecase/backup"
 	cat "github.com/schadokar/munshiji/internal/usecase/catalogue"
 	"github.com/schadokar/munshiji/internal/usecase/checkin"
+	"github.com/schadokar/munshiji/internal/usecase/commitment"
 	"github.com/schadokar/munshiji/internal/usecase/export"
 	"github.com/schadokar/munshiji/internal/usecase/goal"
 	"github.com/schadokar/munshiji/internal/usecase/household"
@@ -107,9 +108,10 @@ func newApp(ctx context.Context) (*app, error) {
 	web := handlers.Deps{
 		Backup: bk, DataDir: cfg.DataDir, Export: export.New(ck, ledgerStore, ledgerStore, profiles, packs, csvexport.Encoder{}),
 		Auth: authSvc, Household: hh, Checkins: ck, Loans: loans, Catalogue: c, Market: packs, Clock: clk, Version: version.Version,
-		Ledger: ledger.New(ledgerStore, profiles, tags, sqlite.NewCatalogueStore(db), packs, clk),
-		Goals:  goal.New(sqlite.NewGoalStore(db), ledgerStore, profiles, ck, packs, clk),
-		Report: report.New(ck, ledgerStore, profiles, loans, packs),
+		Ledger:      ledger.New(ledgerStore, profiles, tags, sqlite.NewCatalogueStore(db), packs, clk),
+		Commitments: commitment.New(sqlite.NewCommitmentStore(db), ledgerStore, profiles, clk),
+		Goals:       goal.New(sqlite.NewGoalStore(db), ledgerStore, profiles, ck, packs, clk),
+		Report:      report.New(ck, ledgerStore, profiles, loans, packs),
 	}
 	return &app{db: db, auth: authSvc, cat: c, backup: bk, web: web}, nil
 }

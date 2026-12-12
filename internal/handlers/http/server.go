@@ -17,6 +17,7 @@ import (
 	"github.com/schadokar/munshiji/internal/usecase/backup"
 	"github.com/schadokar/munshiji/internal/usecase/catalogue"
 	"github.com/schadokar/munshiji/internal/usecase/checkin"
+	"github.com/schadokar/munshiji/internal/usecase/commitment"
 	"github.com/schadokar/munshiji/internal/usecase/export"
 	"github.com/schadokar/munshiji/internal/usecase/goal"
 	"github.com/schadokar/munshiji/internal/usecase/household"
@@ -30,21 +31,22 @@ import (
 // Deps are the usecases the handlers call. Handlers fill the view models the UI was built
 // against (internal/handlers/http/view) and render the templates in web/templates.
 type Deps struct {
-	Auth      *auth.Service
-	Household *household.Service
-	Ledger    *ledger.Service
-	Checkins  *checkin.Service
-	Loans     *loan.Service
-	Goals     *goal.Service
-	Report    *report.Service
-	Catalogue *catalogue.Service
-	Market    *market.Service
-	Backup    *backup.Service
-	Export    *export.Service
-	DataDir   string // shows where overlay.yaml lives
-	Clock     models.Clock
-	Version   string
-	Log       *slog.Logger
+	Auth        *auth.Service
+	Household   *household.Service
+	Ledger      *ledger.Service
+	Checkins    *checkin.Service
+	Loans       *loan.Service
+	Commitments *commitment.Service
+	Goals       *goal.Service
+	Report      *report.Service
+	Catalogue   *catalogue.Service
+	Market      *market.Service
+	Backup      *backup.Service
+	Export      *export.Service
+	DataDir     string // shows where overlay.yaml lives
+	Clock       models.Clock
+	Version     string
+	Log         *slog.Logger
 }
 
 type Server struct{ Deps }
@@ -115,6 +117,11 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /goals", s.guarded(s.goalSave))
 	mux.HandleFunc("POST /goals/{id}/archive", s.guarded(s.goalArchive(true)))
 	mux.HandleFunc("POST /goals/{id}/unarchive", s.guarded(s.goalArchive(false)))
+
+	mux.HandleFunc("GET /commitments", s.guarded(s.commitmentsPage))
+	mux.HandleFunc("GET /commitments/drawer", s.guarded(s.commitmentDrawerGet))
+	mux.HandleFunc("POST /commitments", s.guarded(s.commitmentSave))
+	mux.HandleFunc("POST /commitments/{id}/delete", s.guarded(s.commitmentDelete))
 
 	mux.HandleFunc("GET /reports", s.guarded(s.reportsPage))
 

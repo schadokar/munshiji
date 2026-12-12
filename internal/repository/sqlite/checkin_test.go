@@ -324,8 +324,8 @@ func TestCheckin_T7_19_Prefill(t *testing.T) {
 	if l := by[newAcct.ID]; l.Amount != 0 || !l.New {
 		t.Errorf("new account = %+v", l)
 	}
-	if len(p.Income) != 1 || len(p.Contributions) != 1 {
-		t.Errorf("income=%v contributions=%v", p.Income, p.Contributions)
+	if len(p.Income) != 1 || len(p.LastContributions) != 1 {
+		t.Errorf("income=%v contributions=%v", p.Income, p.LastContributions)
 	}
 	if len(by) != 8 {
 		t.Errorf("lines = %d, want Sir's 7 + the wallet", len(by))
