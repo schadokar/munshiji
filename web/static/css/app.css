@@ -209,6 +209,8 @@ body.open .scrim{display:block}
 body.open .drawer{transform:none}
 .dhead{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:var(--outline)}
 .dhead h2{margin:0;font-size:15px}
+.dhead.pinned{position:sticky;top:0;z-index:2;background:var(--surface);gap:10px}
+.dhead.pinned button[data-close]{background:var(--surface)}
 .x{border:0;box-shadow:none;background:none;font-size:20px;padding:0 6px}
 .dbody{padding:14px 18px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
