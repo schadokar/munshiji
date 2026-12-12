@@ -163,6 +163,7 @@ func newSeeded(t *testing.T) *env {
 		}
 		c.ID = saved.ID
 	}
+	e.get("/scope?to=household") // most tests read the combined view; TestScope_Cookie covers the default
 	return e
 }
 

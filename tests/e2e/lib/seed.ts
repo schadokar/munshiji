@@ -121,6 +121,7 @@ export async function seed(baseURL: string, ownerPath: string, memberPath: strin
     });
     await post(ctx, '/checkins', fields);
   }
+  await ctx.get('/scope?to=household'); // specs start on the combined view; scope.spec covers the default
   await ctx.storageState({ path: ownerPath });
   await ctx.dispose();
 
