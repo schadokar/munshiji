@@ -8,7 +8,7 @@
   {{if .Error}}<p class="error" data-testid="error" role="alert">{{.Error}}{{if .ErrorHref}} <a href="{{.ErrorHref}}">Edit it →</a>{{end}}</p>{{end}}
   <div class="head">
     <span class="select">{{.Profile}}</span>
-    <input type="date" name="date" value="{{.DateISO}}" aria-label="Check-in date">
+    <input type="text" data-pick="date" pattern="\d{4}-\d{2}-\d{2}" placeholder="YYYY-MM-DD" inputmode="numeric" autocomplete="off" name="date" value="{{.DateISO}}" aria-label="Check-in date" {{hx}}>
     <span class="pill">{{if .Edit}}Editing the check-in of {{.Date}}{{else}}Prefilled from {{.PrefilledFrom}}{{end}}</span>
     <span class="spacer"></span>
     <button type="button" class="link" id="expandAll">Expand all</button>

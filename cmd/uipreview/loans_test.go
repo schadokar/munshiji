@@ -133,7 +133,7 @@ func TestChangeRate(t *testing.T) { // UT-7.3, N-06, N-07, X-14
 	e := newEnv(t, true)
 	c := signedIn(e, "shubham")
 	dr := page(e, "/loans/home-loan/rate", c)
-	if dr.Find(`input[name=rate]`).Length() != 1 || dr.Find(`input[type=date][name=date]`).Length() != 1 {
+	if dr.Find(`input[name=rate]`).Length() != 1 || dr.Find(`input[data-pick=date][name=date]`).Length() != 1 {
 		t.Error("rate drawer needs rate and date fields")
 	}
 	if dr.Find(`form[hx-post="/loans/home-loan/rate"]`).Length() != 1 {

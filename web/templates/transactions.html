@@ -3,8 +3,8 @@
 {{if .Saved}}<p class="notice" data-testid="flash">Check-in saved.</p>{{end}}
 <p class="muted">read-only · entered inside check-ins</p>
 <form method="get" action="/transactions" class="filters">
-  <label>From <input type="month" name="from" value="{{.From}}"></label>
-  <label>To <input type="month" name="to" value="{{.To}}"></label>
+  <label>From <input type="text" data-pick="month" pattern="\d{4}-\d{2}" placeholder="YYYY-MM" inputmode="numeric" autocomplete="off" name="from" value="{{.From}}"></label>
+  <label>To <input type="text" data-pick="month" pattern="\d{4}-\d{2}" placeholder="YYYY-MM" inputmode="numeric" autocomplete="off" name="to" value="{{.To}}"></label>
   <select name="category" aria-label="Category"><option value="">All categories</option>
     {{range .CategoryOptions}}<option{{if eq . $.Category}} selected{{end}}>{{.}}</option>{{end}}</select>
   <select name="account" aria-label="Account"><option value="">All accounts</option>

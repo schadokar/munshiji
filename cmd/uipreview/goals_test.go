@@ -83,7 +83,7 @@ func TestGoalDrawerNew(t *testing.T) { // G-06 (H), G-07, G-12, UT-8.2
 			t.Errorf("missing %s", n)
 		}
 	}
-	if d.Find(`input[name=date]`).AttrOr("type", "") != "month" {
+	if d.Find(`input[name=date]`).AttrOr("data-pick", "") != "month" {
 		t.Error("date is a month input")
 	}
 	var mem []string

@@ -225,7 +225,7 @@ body.open .drawer{transform:none}
 .dfoot{display:flex;gap:10px;align-items:center;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 .dfoot .hist{color:var(--ink);font-size:12px}
 .archive{padding:0 18px 18px}
-.field input[type=date]{font:inherit}
+
 .dfoot button[data-close]{background:var(--surface)}
 
 /* loans */
@@ -397,3 +397,21 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,su
   select option::checkmark{content:"✓";margin-right:6px}
   select optgroup legend{padding:8px 10px 2px;color:var(--muted);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
 }
+
+/* date and month picker (datepick.js) */
+.datepick{position:fixed;z-index:30;width:252px;box-sizing:border-box;background:var(--surface);border:var(--outline);box-shadow:var(--shadow);border-radius:var(--radius);padding:10px;font:13px/1.5 "JetBrains Mono",ui-monospace,monospace}
+.dp-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.dp-title{font-weight:700}
+.datepick button{font:inherit;color:var(--ink);background:transparent;border:1.5px solid transparent;box-shadow:none;border-radius:8px;padding:0;cursor:pointer}
+.dp-nav{width:28px;height:28px;font-weight:700;border-color:var(--ink)!important;background:var(--surface)!important}
+.dp-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.dp-months{grid-template-columns:repeat(3,1fr);gap:6px}
+.dp-dow{color:var(--muted);font-size:11px}
+.dp-cell{height:30px}
+.dp-months .dp-cell{height:38px}
+.dp-cell:hover{background:var(--paper)!important}
+.dp-out{color:var(--muted)!important}
+.dp-today{border-color:var(--ink)!important}
+.dp-cell[aria-selected]{background:var(--accent)!important;font-weight:700}
+.datepick button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.head input[data-pick],.filters input[data-pick],.range input[data-pick]{width:11ch}

@@ -3,7 +3,7 @@ import { htmxIdle, profileId } from '../lib/ui';
 
 // V cases: screenshot baselines (tests/e2e/specs/visual.spec.ts-snapshots/). A changed baseline is
 // reviewed by eye: `npm run update` rewrites them. The footer carries the build version, so it is masked.
-const mask = (page: any) => [page.locator('.foot'), page.locator('input[type=date]')];
+const mask = (page: any) => [page.locator('.foot'), page.locator('[data-pick=date]')];
 const shot = (page: any, name: string, target?: any) =>
   expect(target ?? page).toHaveScreenshot(name + '.png', { mask: mask(page), fullPage: !target, maxDiffPixelRatio: 0.03 });
 
