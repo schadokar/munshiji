@@ -161,8 +161,21 @@ func (s *Server) goalDrawer(ctx context.Context, c *reqCtx, v url.Values, errs m
 			return d, err
 		}
 		for _, o := range opts {
-			mine, _ := parseScaled(v.Get("pct."+string(o.Account.ID)), 2)
 			val := vals.ByAccount[o.Account.ID].Value
+			if !v.Has("pct." + string(o.Account.ID)) { // not in the goal yet: offered in the dropdown
+				owner := ""
+				if c.ScopeID == "household" {
+					owner = names[o.Account.ProfileID]
+				}
+				opt := view.NewAddOpt(string(o.Account.ID), o.Account.Name, owner, bpText(o.UsedBP), val)
+				if o.FreeBP <= 0 {
+					d.Full = append(d.Full, opt)
+				} else {
+					d.Add = append(d.Add, opt)
+				}
+				continue
+			}
+			mine, _ := parseScaled(v.Get("pct."+string(o.Account.ID)), 2)
 			r := view.AllocRow{ID: string(o.Account.ID), Name: o.Account.Name, Owner: names[o.Account.ProfileID], Value: val,
 				Mine: v.Get("pct." + string(o.Account.ID)), Others: bpText(o.UsedBP), Free: bpText(max(0, o.FreeBP)),
 				OthersPct: int(min(100, o.UsedBP/100))}
@@ -227,6 +240,12 @@ func (s *Server) goalDrawerGet(w http.ResponseWriter, r *http.Request, c *reqCtx
 	if err != nil {
 		return err
 	}
+	if a := v.Get("add"); a != "" && !v.Has("pct."+a) {
+		v.Set("pct."+a, "")
+	}
+	if x := v.Get("remove"); x != "" {
+		v.Del("pct." + x)
+	}
 	d, err := s.goalDrawer(r.Context(), c, v, nil)
 	if err != nil {
 		return err
@@ -285,6 +304,9 @@ func (s *Server) goalSave(w http.ResponseWriter, r *http.Request, c *reqCtx) err
 		}
 		for _, o := range opts {
 			key := string(o.Account.ID)
+			if !v.Has("pct." + key) { // a removed row is no allocation
+				continue
+			}
 			bp, ok := parseScaled(v.Get("pct."+key), 2)
 			switch {
 			case !ok || bp > 10000:

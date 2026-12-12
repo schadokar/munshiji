@@ -7,6 +7,15 @@ test.describe.configure({ mode: 'serial' });
 
 const row = (page: any, account: string) => page.locator('[data-testid="alloc-row"]').filter({ hasText: account });
 
+// the dropdown holds accounts not yet in the goal; picking one adds its row
+async function addAccount(page: any, account: string) {
+  const sel = page.locator('#drawer select[name=add]');
+  const opt = sel.locator('option', { hasText: account }).first();
+  await sel.selectOption({ value: await opt.getAttribute('value') });
+  await expect(row(page, account)).toHaveCount(1);
+  await htmxIdle(page);
+}
+
 async function newGoal(page: any, name: string, target: string, members: string[], alloc: Record<string, string>) {
   await page.goto('/goals');
   await page.locator('#new').click();
@@ -21,7 +30,10 @@ async function newGoal(page: any, name: string, target: string, members: string[
       await htmxIdle(page);
     }
   }
-  for (const [acct, pct] of Object.entries(alloc)) await row(page, acct).locator('input.pct').fill(pct);
+  for (const [acct, pct] of Object.entries(alloc)) {
+    await addAccount(page, acct);
+    await row(page, acct).locator('input.pct').fill(pct);
+  }
   await htmxIdle(page);
   await page.locator('#drawer #save').click();
   await expect(page.locator('[data-testid="goal-card"]', { hasText: name })).toBeVisible();
@@ -55,9 +67,15 @@ test('G-06 + New goal: name, target, date, and only the members\' cash and inves
   await htmxIdle(page);
   await page.locator('#drawer .members label', { hasText: 'Shubham' }).locator('input').check();
   await htmxIdle(page);
-  const rows = page.locator('[data-testid="alloc-row"]');
-  for (const ok of ['HDFC Savings', 'Zerodha Coin', 'Axis Bluechip Fund', 'PPF', 'SBI FD']) await expect(rows.filter({ hasText: ok })).toHaveCount(1);
-  for (const never of ['Home loan', 'ICICI Card', 'Lent to Ramesh', 'Kotak Savings', 'Car loan']) await expect(rows.filter({ hasText: never })).toHaveCount(0);
+  await expect(page.locator('[data-testid="alloc-row"]')).toHaveCount(0);
+  const opts = page.locator('#drawer select[name=add] option');
+  for (const ok of ['HDFC Savings', 'Zerodha Coin', 'Axis Bluechip Fund', 'PPF', 'SBI FD']) await expect(opts.filter({ hasText: ok })).toHaveCount(1);
+  for (const never of ['Home loan', 'ICICI Card', 'Lent to Ramesh', 'Kotak Savings', 'Car loan']) await expect(opts.filter({ hasText: never })).toHaveCount(0);
+  await addAccount(page, 'PPF');
+  await expect(opts.filter({ hasText: 'PPF' })).toHaveCount(0); // it left the dropdown
+  await row(page, 'PPF').getByRole('button', { name: 'Remove PPF' }).click();
+  await expect(row(page, 'PPF')).toHaveCount(0);
+  await expect(opts.filter({ hasText: 'PPF' })).toHaveCount(1); // and is back
 });
 
 test('G-08 over 100% on an account: field red, warning names it, Save disabled. G-09 lower it: cleared', async ({ page }, info) => {
