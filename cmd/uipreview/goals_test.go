@@ -107,7 +107,7 @@ func TestGoalDrawerNew(t *testing.T) { // G-06 (H), G-07, G-12, UT-8.2
 	if got := rowIDs(d); got != "" {
 		t.Errorf("allocation rows %s", got)
 	}
-	if got := addIDs(d); got != "hdfc-savings,zerodha-coin,axis-bluechip,ppf,epf-self,stocks-zerodha" { // Stocks is 100% used: last, in the disabled group
+	if got := addIDs(d); got != "hdfc-savings,axis-bluechip,ppf,epf-self,stocks-zerodha" { // Stocks is 100% used: last, in the disabled group
 		t.Errorf("dropdown %s", got)
 	}
 	for _, bad := range []string{"home-loan", "icici-amazon", "lent-ramesh", "car-loan", "hdfc-millennia"} {

@@ -288,7 +288,7 @@ body.open .drawer{transform:none}
 .atable small{display:block;color:var(--muted);font-size:11px}
 .atable small.err{color:var(--spending)}
 .atable .x{padding:0;width:28px;height:28px;line-height:1;border-radius:6px}
-.dbody select[name=add]{width:100%;box-sizing:border-box;font:inherit;color:var(--ink);background:var(--paper);border:var(--outline);border-radius:8px;padding:8px 10px;margin-top:8px}
+.dbody select[name=add]{width:100%;max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-sizing:border-box;font:inherit;color:var(--ink);background:var(--paper);border:var(--outline);border-radius:8px;padding:8px 10px;margin-top:8px}
 .used{height:8px;border:1px solid var(--ink);border-radius:99px;overflow:hidden;display:flex;background:#fffaf3}
 .used i{display:block;height:100%}
 .pct{width:100%;box-sizing:border-box;text-align:right;padding:5px 6px;border-radius:8px;border:var(--outline);background:#fffaf3;font:inherit}
@@ -419,3 +419,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,su
 .dp-cell[aria-selected]{background:var(--accent)!important;font-weight:700}
 .datepick button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
 .head input[data-pick],.filters input[data-pick],.range input[data-pick]{width:11ch}
+/* the goal drawer's Add account list stays inside the drawer: as wide as the field, long names wrap */
+@supports (appearance: base-select) {
+  .dbody select[name=add]::picker(select){width:anchor-size(width);max-width:calc(100vw - 24px);box-sizing:border-box}
+  .dbody select[name=add] option{white-space:normal}
+}

@@ -62,7 +62,7 @@
   {{if not .Edit}}<p class="hint">The account appears as <b>new</b> in the owner's next check-in, opening at 0.</p>{{end}}
 
   <footer class="dfoot">
-    {{if .Edit}}<a class="hist" data-testid="history" href="{{.HistoryHref}}">View history in Reports →</a>{{end}}
+    {{if and .Edit .HistoryHref}}<a class="hist" data-testid="history" href="{{.HistoryHref}}">View history in Reports →</a>{{end}}
     <span class="spacer"></span>
     <button type="button" data-close>Cancel</button><button type="submit">Save account</button>
   </footer>

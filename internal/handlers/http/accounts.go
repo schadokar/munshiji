@@ -348,7 +348,9 @@ func (s *Server) drawerFor(r *http.Request, c *reqCtx, v url.Values, editID stri
 	}
 	if d.Edit {
 		d.Title = "Edit account"
-		d.HistoryHref = "/reports?tab=timeline&account=" + editID
+		if kind != "brokerage" { // a brokerage has no timeline (idle cash only)
+			d.HistoryHref = "/reports?tab=timeline&account=" + editID
+		}
 		goals, err := s.Goals.ListGoals(ctx, c.Scope, false)
 		if err != nil {
 			return d, err
