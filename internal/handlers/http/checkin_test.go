@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"github.com/schadokar/munshiji/internal/usecase/commitment"
 	"net/http"
 	"net/url"
 	"strings"
@@ -107,6 +108,10 @@ func TestCheckin_T13_03_FormPages(t *testing.T) {
 	// a new check-in in March is prefilled from February (D-043); an account added since is new
 	wallet, err := e.deps.Ledger.CreateAccount(t.Context(), ledger.CreateAccountInput{ProfileID: e.sir.ID, Name: "Wallet", Kind: "cash_in_hand"})
 	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.deps.Commitments.Create(t.Context(), commitment.Input{ProfileID: e.sir.ID, Name: "Home EMI", Amount: rupees(30000), AccountID: e.acc["Home loan"], DueDay: 5,
+		Payment: "fixed", Frequency: "monthly", Type: "debt", Active: true}); err != nil {
 		t.Fatal(err)
 	}
 	d, _ = e.page("/checkins/new?profile=" + string(e.sir.ID) + "&date=2027-03-31")

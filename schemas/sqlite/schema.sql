@@ -238,4 +238,27 @@ CREATE TABLE IF NOT EXISTS goal_allocations (
   share_bp    INTEGER NOT NULL CHECK (share_bp BETWEEN 1 AND 10000),
   PRIMARY KEY (goal_id, account_id)
 ) STRICT;
+-- ===== Group 7: monthly commitments (D-068) =====
+-- A plan, not what was paid. Only active sip (investment account) and debt (loan account) commitments feed the check-in's Contributions.
+-- Due in a check-in's month: one-time = due_on; else monthly = always, yearly = due_month. Amount is in the linked account's currency.
+
+CREATE TABLE IF NOT EXISTS commitments (
+  id          TEXT PRIMARY KEY,
+  profile_id  TEXT NOT NULL REFERENCES profiles(id),
+  name        TEXT NOT NULL,
+  amount      INTEGER NOT NULL CHECK (amount > 0),
+  account_id  TEXT REFERENCES accounts(id),
+  due_day     INTEGER NOT NULL CHECK (due_day BETWEEN 1 AND 31),
+  payment     TEXT NOT NULL CHECK (payment IN ('fixed','one-time')),
+  frequency   TEXT NOT NULL CHECK (frequency IN ('monthly','yearly')),
+  due_month   INTEGER CHECK (due_month BETWEEN 1 AND 12),   -- yearly
+  due_on      TEXT,                                          -- one-time, 'YYYY-MM'
+  autopay     INTEGER NOT NULL CHECK (autopay IN (0,1)),
+  type        TEXT NOT NULL CHECK (type IN ('debt','sip','subscription','bills')),
+  active      INTEGER NOT NULL CHECK (active IN (0,1)),
+  created_at  TEXT NOT NULL,
+  updated_at  TEXT NOT NULL
+) STRICT;
+CREATE INDEX IF NOT EXISTS commitments_profile ON commitments(profile_id);
+
 -- End of P1 schema. F-4 summary is read-only; packs/overlay and backups are files.

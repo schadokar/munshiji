@@ -1,0 +1,44 @@
+{{define "commitmentdrawer"}}
+<header class="dhead"><h2>{{.Title}}</h2><button type="button" class="x" data-close aria-label="Close">×</button></header>
+<form id="cform" class="dbody" method="post" action="/commitments" hx-post="/commitments" hx-target="#drawer-body">
+  <input type="hidden" name="id" value="{{.ID}}">
+  {{template "err" dict "E" .Errors "K" "form"}}
+  <label class="field"><span>Name</span><input name="name" value="{{.Name}}" placeholder="e.g. PPFAS SIP">{{template "err" dict "E" .Errors "K" "name"}}</label>
+  <div class="two">
+    <label class="field"><span>Type</span>
+      <select name="type" aria-label="Type" hx-get="/commitments/drawer" hx-trigger="change" hx-include="#cform" hx-target="#drawer-body">
+        {{range .Types}}<option value="{{.ID}}"{{if eq .ID $.Type}} selected{{end}}>{{.Name}}</option>{{end}}</select></label>
+    <label class="field"><span>Amount (₹)</span><input name="amount" value="{{.Amount}}" inputmode="decimal">{{template "err" dict "E" .Errors "K" "amount"}}</label>
+  </div>
+  {{if .Solo}}<input type="hidden" name="owner" value="{{.Owner}}">{{else}}<label class="field"><span>Owner</span>
+    <select name="owner" aria-label="Owner" hx-get="/commitments/drawer" hx-trigger="change" hx-include="#cform" hx-target="#drawer-body">
+      {{range .Owners}}<option value="{{.ID}}"{{if eq .ID $.Owner}} selected{{end}}>{{.Name}}</option>{{end}}</select></label>{{end}}
+  <label class="field"><span>Linked account{{if or (eq .Type "subscription") (eq .Type "bills")}} (optional){{end}}</span>
+    <select name="account" aria-label="Linked account"><option value="">None</option>
+      {{range .Accounts}}<option value="{{.ID}}"{{if eq .ID $.Account}} selected{{end}}>{{.Name}}</option>{{end}}</select></label>
+  <div class="two">
+    <label class="field"><span>Due day</span><input name="due_day" value="{{.DueDay}}" inputmode="numeric">{{template "err" dict "E" .Errors "K" "due_day"}}</label>
+    <label class="field"><span>Payment</span>
+      <select name="payment" aria-label="Payment" hx-get="/commitments/drawer" hx-trigger="change" hx-include="#cform" hx-target="#drawer-body">
+        <option value="fixed"{{if eq .Payment "fixed"}} selected{{end}}>Fixed</option><option value="one-time"{{if eq .Payment "one-time"}} selected{{end}}>One-time</option></select></label>
+  </div>
+  {{if eq .Payment "one-time"}}
+  <label class="field"><span>Due month</span><input type="text" data-pick="month" pattern="\d{4}-\d{2}" placeholder="YYYY-MM" inputmode="numeric" autocomplete="off" name="due_on" value="{{.DueOn}}">{{template "err" dict "E" .Errors "K" "due_on"}}</label>
+  <input type="hidden" name="frequency" value="{{.Frequency}}">
+  {{else}}
+  <div class="two">
+    <label class="field"><span>Frequency</span>
+      <select name="frequency" aria-label="Frequency" hx-get="/commitments/drawer" hx-trigger="change" hx-include="#cform" hx-target="#drawer-body">
+        <option value="monthly"{{if eq .Frequency "monthly"}} selected{{end}}>Monthly</option><option value="yearly"{{if eq .Frequency "yearly"}} selected{{end}}>Yearly</option></select></label>
+    {{if eq .Frequency "yearly"}}<label class="field"><span>Due month</span>
+      <select name="due_month" aria-label="Due month"><option value="">Pick…</option>{{range .Months}}<option value="{{.ID}}"{{if eq .ID $.DueMonth}} selected{{end}}>{{.Name}}</option>{{end}}</select>
+      {{template "err" dict "E" .Errors "K" "due_month"}}</label>{{end}}
+  </div>
+  {{end}}
+  <label class="field"><span><input type="checkbox" name="autopay" value="1"{{if .Autopay}} checked{{end}}> Autopay enabled</span></label>
+  <label class="field"><span><input type="checkbox" name="active" value="1"{{if .Active}} checked{{end}}> Active (inactive ones never prefill a check-in)</span></label>
+  <div class="actions"><button type="submit">Save</button></div>
+  {{if .ID}}<footer class="dfoot"><button type="submit" class="linkbtn" form="cdelete">Delete commitment</button></footer>{{end}}
+</form>
+{{if .ID}}<form id="cdelete" method="post" action="/commitments/{{.ID}}/delete"></form>{{end}}
+{{end}}
