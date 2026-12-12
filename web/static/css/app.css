@@ -133,6 +133,7 @@ button.link:hover{color:var(--ink)}
 .group span{text-transform:none;letter-spacing:0}
 .row{display:grid;grid-template-columns:minmax(0,1fr) 110px 150px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line)}
 .row:last-child{border-bottom:0}
+.row.hasinv{grid-template-columns:minmax(0,1fr) 110px 150px 130px}
 .row.x{grid-template-columns:minmax(0,1fr) 110px 150px 24px}
 .row .name small{display:block;color:var(--muted);font-size:11px}
 .row .prev{text-align:right;color:var(--muted);font-size:12px}
@@ -177,13 +178,13 @@ button.link:hover{color:var(--ink)}
 .nwline .asof{margin-left:auto;font-size:12px}
 .sheet{padding:0;overflow:hidden;margin-bottom:18px}
 .sheet h2{display:flex;justify-content:space-between;margin:0;padding:12px 16px;font-size:15px;border-bottom:var(--outline);background:#efe4d5}
-.arow{display:grid;grid-template-columns:minmax(0,2.2fr) 1.1fr .8fr 1fr 1fr 1fr;gap:10px;align-items:center;padding:8px 16px;border-top:1px dashed var(--line)}
-.solo .arow{grid-template-columns:minmax(0,2.2fr) 1.1fr 1fr 1fr 1fr}
+.arow{display:grid;grid-template-columns:minmax(0,2.2fr) 1.1fr .8fr .9fr 1fr 1fr 1.3fr 1fr;gap:10px;align-items:center;padding:8px 16px;border-top:1px dashed var(--line)}
+.solo .arow{grid-template-columns:minmax(0,2.2fr) 1.1fr .9fr 1fr 1fr 1.3fr 1fr}
 .arow[data-id]:not(.h){cursor:pointer}
 .arow[data-id]:not(.h):hover{background:#f2e9dc}
 .arow.h{font-size:11px;color:var(--muted);text-transform:uppercase;border-top:0;cursor:default}
 .arow.child .nm{padding-left:26px}
-.grp{display:flex;justify-content:space-between;padding:8px 16px;background:#f3eadc;font-size:12px;border-top:1px solid var(--line)}
+.grp{padding:8px 16px;background:#f3eadc;font-size:12px;border-top:1px solid var(--line)}
 .grp b{font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:11px}
 .nm{display:flex;align-items:center;gap:8px;min-width:0}
 .av{width:24px;height:24px;border-radius:50%;border:var(--outline);display:grid;place-items:center;font-size:10px;font-weight:700;background:var(--accent);flex:none}

@@ -19,7 +19,7 @@ type AccountStore interface {
 	GetAccount(ctx context.Context, id models.ID) (models.Account, error)
 	// ListAccounts fills Account and TagName; the service adds the rest.
 	ListAccounts(ctx context.Context, scope models.Scope, includeArchived bool) ([]models.AccountRow, error)
-	UpdateAccount(ctx context.Context, id models.ID, name string, tagID models.ID, catalogueItemID string, now time.Time) error
+	UpdateAccount(ctx context.Context, id models.ID, name string, tagID models.ID, creditLimit int64, catalogueItemID string, now time.Time) error
 	SetAccountArchived(ctx context.Context, id models.ID, archived bool, now time.Time) error
 	ActiveChildCount(ctx context.Context, id models.ID) (int, error)
 }
@@ -87,6 +87,7 @@ type CreateAccountInput struct {
 	Kind            string
 	Currency        string // "" = household base
 	TagID           models.ID
+	CreditLimit     int64 // credit cards only; 0 = none
 	ParentID        models.ID
 	CatalogueItemID string
 	Loan            *models.LoanTerms // required for class loan, refused otherwise
@@ -127,9 +128,12 @@ func (s *Service) CreateAccount(ctx context.Context, in CreateAccountInput) (mod
 	if err := checkLoan(kind, in.Loan); err != nil {
 		return models.Account{}, err
 	}
+	if err := checkLimit(kind, in.CreditLimit); err != nil {
+		return models.Account{}, err
+	}
 	a := models.Account{
 		ID: models.NewID(), ProfileID: in.ProfileID, Name: name, Kind: kind.ID, Nature: kind.Nature, Class: kind.Class,
-		Currency: cur, TagID: in.TagID, ParentID: in.ParentID, CatalogueItemID: in.CatalogueItemID,
+		Currency: cur, TagID: in.TagID, CreditLimit: in.CreditLimit, ParentID: in.ParentID, CatalogueItemID: in.CatalogueItemID,
 	}
 	return a, s.accounts.CreateAccount(ctx, a, in.Loan, s.clock.Now())
 }
@@ -222,10 +226,22 @@ func checkLoan(kind models.Kind, l *models.LoanTerms) error {
 	return nil
 }
 
+// checkLimit: only credit cards carry a limit (D-064).
+func checkLimit(kind models.Kind, limit int64) error {
+	switch {
+	case limit < 0:
+		return invalid("credit limit cannot be negative")
+	case limit > 0 && kind.ID != "credit_card":
+		return invalid("only a credit card has a limit")
+	}
+	return nil
+}
+
 type EditAccountInput struct {
 	Name            string
 	Kind            string // optional; must equal the current kind (D-046: kind is read-only)
 	TagID           models.ID
+	CreditLimit     int64 // credit cards only; 0 = none
 	CatalogueItemID string
 }
 
@@ -242,6 +258,13 @@ func (s *Service) EditAccount(ctx context.Context, id models.ID, in EditAccountI
 	if err != nil {
 		return err
 	}
+	kind, err := s.packs.Kind(cur.Kind)
+	if err != nil {
+		return err
+	}
+	if err := checkLimit(kind, in.CreditLimit); err != nil {
+		return err
+	}
 	// Only validate what changed, so an old link to a since-delisted item or archived tag can stay.
 	if in.TagID != cur.TagID {
 		if err := s.checkTag(ctx, in.TagID); err != nil {
@@ -249,15 +272,11 @@ func (s *Service) EditAccount(ctx context.Context, id models.ID, in EditAccountI
 		}
 	}
 	if in.CatalogueItemID != cur.CatalogueItemID {
-		kind, err := s.packs.Kind(cur.Kind)
-		if err != nil {
-			return err
-		}
 		if err := s.checkLink(ctx, kind, in.CatalogueItemID); err != nil {
 			return err
 		}
 	}
-	return s.accounts.UpdateAccount(ctx, id, name, in.TagID, in.CatalogueItemID, s.clock.Now())
+	return s.accounts.UpdateAccount(ctx, id, name, in.TagID, in.CreditLimit, in.CatalogueItemID, s.clock.Now())
 }
 
 // ArchiveAccount refuses while the account has active children (a brokerage with holdings).

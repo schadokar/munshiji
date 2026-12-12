@@ -7,7 +7,7 @@
   <div class="card llist" aria-label="Loans">
     {{range .Items}}<a class="litem{{if .Selected}} on{{end}}" data-testid="loan-item" href="/loans?loan={{.ID}}">
       <div class="t">{{.Name}}</div>
-      <div class="s">{{if .Owner}}{{.Owner}} · {{end}}{{inrShort .Outstanding}} left</div>
+      <div class="s">{{if .Owner}}{{.Owner}} · {{end}}{{inrShort .Outstanding}} left of {{inrShort .Sanctioned}}</div>
       <div class="bar"><i style="width:{{.Pct}}%"></i></div>
       <div class="s">{{.Pct}}% of principal repaid</div></a>{{end}}
   </div>
@@ -18,7 +18,7 @@
         <a class="btn" data-testid="edit-terms" href="/accounts" hx-get="/accounts/{{.ID}}/edit" hx-target="#drawer-body">Edit terms</a>
         <button type="button" id="cr" hx-get="/loans/{{.ID}}/rate" hx-target="#drawer-body">Change rate</button></div>
       <div class="stats">
-        <div class="stat" data-testid="stat-outstanding"><div class="k">Outstanding</div><div class="v">{{inr .Outstanding}}</div><div class="n">after latest EMI, as per statement</div></div>
+        <div class="stat" data-testid="stat-outstanding"><div class="k">Outstanding</div><div class="v">{{inr .Outstanding}}</div><div class="n">of {{inr .Principal}} sanctioned · after latest EMI, as per statement</div></div>
         <div class="stat" data-testid="stat-rate"><div class="k">Rate · EMI</div><div class="v">{{printf "%.2f" .Rate}}% · {{inr .EMI}}</div><div class="n">EMI as per bank</div></div>
         {{if .ProjectionError}}<div class="stat wide" data-testid="projection-error"><div class="k">Projection</div><div class="n bad">{{.ProjectionError}}</div></div>
         {{else}}

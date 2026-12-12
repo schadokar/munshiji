@@ -24,6 +24,7 @@ import (
 	"github.com/schadokar/munshiji/internal/models"
 	"github.com/schadokar/munshiji/internal/usecase/auth"
 	"github.com/schadokar/munshiji/internal/usecase/backup"
+	"github.com/schadokar/munshiji/internal/usecase/ledger"
 	"github.com/schadokar/munshiji/internal/usecase/market"
 )
 
@@ -487,5 +488,35 @@ func TestBackup_T19_05_StartRemovesStaleParts(t *testing.T) {
 	got := e.listDir(t)
 	if len(got) != 3 || got[0] != "a.zip" || got[1] != "munshiji-20260101-000000.zip" || got[2] != "notes.txt" {
 		t.Fatalf("dir = %v", got)
+	}
+}
+
+func TestBackup_T22_07_RestoreKeepsInvestedAndLimit(t *testing.T) {
+	e := newBackupEnv(t)
+	ctx := context.Background()
+	if err := e.led.EditAccount(ctx, e.acc["card"], ledger.EditAccountInput{Name: "card", CreditLimit: rupees(500000)}); err != nil {
+		t.Fatal(err)
+	}
+	mar := e.mar(false)
+	mar.Balances[4].Invested = p64(rupees(40000)) // ppfas
+	e.create(t, mar)
+	path, err := e.svc.BackupNow(ctx, e.owner.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, q := range []string{`UPDATE accounts SET credit_limit = NULL`, `UPDATE checkin_balances SET invested = NULL`} {
+		if _, err := e.db.Exec(q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	e.clk.Advance(time.Minute)
+	if err := e.svc.Restore(ctx, e.owner.ID, path); err != nil {
+		t.Fatal(err)
+	}
+	var limit, invested int64
+	e.db.QueryRow(`SELECT credit_limit FROM accounts WHERE id = ?`, string(e.acc["card"])).Scan(&limit)
+	e.db.QueryRow(`SELECT invested FROM checkin_balances WHERE invested IS NOT NULL`).Scan(&invested)
+	if limit != rupees(500000) || invested != rupees(40000) {
+		t.Errorf("after restore: limit %d, invested %d", limit, invested)
 	}
 }

@@ -52,6 +52,34 @@ func groupOf(a models.AccountRow) string {
 	return "Cash & bank"
 }
 
+// sanctionedOrLimit is a loan's principal or a card's limit; 0 when unknown.
+func sanctionedOrLimit(a models.AccountRow, sanctioned map[models.ID]int64) int64 {
+	if a.Class == "loan" {
+		return sanctioned[a.ID]
+	}
+	return a.CreditLimit
+}
+
+func ratioPct(n, d int64) int { return int(math.Round(float64(n) * 100 / float64(d))) }
+
+// metric is the Gain column: asset gain vs invested, loan share repaid, card share used.
+func metric(a models.AccountRow, value, basis int64) (string, bool) {
+	switch {
+	case a.Nature == "asset":
+		sign, g := "+", value-basis
+		if g < 0 {
+			sign, g = "−", -g
+		}
+		if basis == 0 {
+			return sign + models.FormatINR(g), value >= basis
+		}
+		return fmt.Sprintf("%s%s (%d%%)", sign, models.FormatINR(g), ratioPct(abs64(value-basis), basis)), value >= basis
+	case a.Class == "loan":
+		return fmt.Sprintf("%d%% repaid", ratioPct(basis-value, basis)), true
+	}
+	return fmt.Sprintf("%d%% used", ratioPct(value, basis)), value*2 <= basis
+}
+
 // accountsPage is the grouped balance sheet (D-045), valued at each owner's latest check-in.
 func (s *Server) accountsPage(w http.ResponseWriter, r *http.Request, c *reqCtx) error {
 	ctx := r.Context()
@@ -76,6 +104,16 @@ func (s *Server) accountsPage(w http.ResponseWriter, r *http.Request, c *reqCtx)
 		return owners[id]
 	}
 
+	loans, err := s.Loans.ListLoans(ctx, c.Scope)
+	if err != nil {
+		return err
+	}
+	sanctioned := map[models.ID]int64{}
+	for _, l := range loans {
+		sanctioned[l.AccountID] = l.Principal
+	}
+	base := s.Market.Pack().BaseCurrency
+
 	var pg view.AccountsPage
 	toRow := func(a models.AccountRow) view.AcctRow {
 		v := vals.ByAccount[a.ID]
@@ -84,6 +122,21 @@ func (s *Server) accountsPage(w http.ResponseWriter, r *http.Request, c *reqCtx)
 		if v.HasPrev {
 			row.Delta = v.Value - v.Prev
 			row.Good = (a.Nature == "asset") == (row.Delta > 0)
+		}
+		// the basis of the gain / % column, in base currency (D-064)
+		var basis *int64
+		if a.Nature == "asset" {
+			basis = v.Invested
+		} else if n := sanctionedOrLimit(a, sanctioned); n > 0 && v.HasValue {
+			if a.Currency == base {
+				basis = &n
+			} else if m, err := (models.Money{Minor: n, Currency: a.Currency}).Convert(base, v.RateMicros); err == nil {
+				basis = &m.Minor
+			}
+		}
+		if basis != nil {
+			row.Basis, row.HasBasis = *basis, true
+			row.Metric, row.MetricGood = metric(a, v.Value, *basis)
 		}
 		return row
 	}
@@ -96,6 +149,9 @@ func (s *Server) accountsPage(w http.ResponseWriter, r *http.Request, c *reqCtx)
 		g := groups[groupOf(a)]
 		g.Rows = append(g.Rows, toRow(a))
 		g.Total += vals.ByAccount[a.ID].Value
+		if r := g.Rows[len(g.Rows)-1]; r.HasBasis {
+			g.Basis, g.BasisValue, g.HasBasis = g.Basis+r.Basis, g.BasisValue+r.Value, true
+		}
 	}
 	for _, a := range rows {
 		switch {
@@ -119,6 +175,18 @@ func (s *Server) accountsPage(w http.ResponseWriter, r *http.Request, c *reqCtx)
 	for _, t := range order[4:] {
 		if g := groups[t]; len(g.Rows) > 0 {
 			liabs.Groups, liabs.Total = append(liabs.Groups, *g), liabs.Total+g.Total
+		}
+	}
+	assets.Liab, liabs.Liab = false, true
+	for _, sh := range []*view.AcctSheet{&assets, &liabs} {
+		for i, g := range sh.Groups {
+			if g.HasBasis {
+				kind := models.AccountRow{Account: models.Account{Nature: "asset"}}
+				if sh.Liab {
+					kind = models.AccountRow{Account: models.Account{Nature: "liability", Class: map[bool]string{true: "loan"}[g.Title == "Loans"]}}
+				}
+				sh.Groups[i].Metric, sh.Groups[i].MetricGood = metric(kind, g.BasisValue, g.Basis)
+			}
 		}
 	}
 	pg.Sheets = []view.AcctSheet{assets, liabs}
@@ -193,7 +261,7 @@ func (s *Server) drawerFor(r *http.Request, c *reqCtx, v url.Values, editID stri
 		Kind: kind, KindLabel: k.Label, Owner: owner, Solo: c.ScopeID != "household", Currency: v.Get("currency"), Tag: v.Get("tag"), Parent: v.Get("parent"),
 		KindGroups: view.KindGroups(list), Currencies: currencies, Errors: errs,
 		CatalogueID: v.Get("catalogue_id"), Principal: v.Get("principal"), Rate: v.Get("rate"), Tenure: v.Get("tenure"),
-		Start: v.Get("start"), EMI: v.Get("emi"), EMITouched: v.Get("emi_touched") == "1"}
+		Start: v.Get("start"), EMI: v.Get("emi"), EMITouched: v.Get("emi_touched") == "1", CreditCard: kind == "credit_card", Limit: v.Get("limit")}
 	if d.Currency == "" {
 		d.Currency = string(s.Market.Pack().BaseCurrency)
 	}
@@ -289,6 +357,9 @@ func (s *Server) editGet(w http.ResponseWriter, r *http.Request, c *reqCtx) erro
 			}
 		}
 	}
+	if a.CreditLimit > 0 {
+		v.Set("limit", amountText(a.CreditLimit))
+	}
 	if a.Class == "loan" {
 		l, err := s.Loans.GetLoan(ctx, a.ID)
 		if err != nil {
@@ -346,7 +417,7 @@ func (s *Server) catalogueSearch(w http.ResponseWriter, r *http.Request, c *reqC
 // fieldOf guesses which drawer field a usecase message is about, so it shows next to that field.
 func fieldOf(msg string) string {
 	m := strings.ToLower(msg)
-	for _, f := range []string{"parent", "catalogue", "tag", "currency", "loan", "profile"} {
+	for _, f := range []string{"parent", "catalogue", "tag", "currency", "loan", "profile", "limit"} {
 		if strings.Contains(m, f) {
 			switch f {
 			case "catalogue":
@@ -407,6 +478,13 @@ func (s *Server) accountSave(w http.ResponseWriter, r *http.Request, c *reqCtx) 
 			errs["tag"] = "Unknown tag."
 		}
 	}
+	var limit int64
+	if kindOK && k.ID == "credit_card" && strings.TrimSpace(v.Get("limit")) != "" {
+		var ok bool
+		if limit, ok = parseAmount(v.Get("limit")); !ok || limit <= 0 {
+			errs["limit"] = "Enter the credit limit, or leave it blank."
+		}
+	}
 	var terms *models.LoanTerms
 	if kindOK && k.Class == "loan" {
 		terms = &models.LoanTerms{}
@@ -440,13 +518,13 @@ func (s *Server) accountSave(w http.ResponseWriter, r *http.Request, c *reqCtx) 
 	if len(errs) == 0 {
 		var err error
 		if editID != "" {
-			err = s.Ledger.EditAccount(ctx, editID, ledger.EditAccountInput{Name: name, Kind: cur.Kind, TagID: tagID, CatalogueItemID: cur.CatalogueItemID})
+			err = s.Ledger.EditAccount(ctx, editID, ledger.EditAccountInput{Name: name, Kind: cur.Kind, TagID: tagID, CreditLimit: limit, CatalogueItemID: cur.CatalogueItemID})
 			if err == nil && terms != nil {
 				err = s.Loans.EditTerms(ctx, editID, loan.TermsInput{Principal: terms.Principal, TenureMonths: terms.TenureMonths, StartOn: terms.StartOn, EMI: terms.EMI})
 			}
 		} else {
 			_, err = s.Ledger.CreateAccount(ctx, ledger.CreateAccountInput{ProfileID: models.ID(v.Get("owner")), Name: name, Kind: v.Get("kind"),
-				Currency: v.Get("currency"), TagID: tagID, ParentID: models.ID(v.Get("parent")), CatalogueItemID: v.Get("catalogue_id"), Loan: terms})
+				Currency: v.Get("currency"), TagID: tagID, CreditLimit: limit, ParentID: models.ID(v.Get("parent")), CatalogueItemID: v.Get("catalogue_id"), Loan: terms})
 		}
 		switch {
 		case err == nil:

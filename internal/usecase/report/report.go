@@ -395,6 +395,8 @@ func (s *Service) NetWorthSeries(ctx context.Context, scope models.Scope, endMon
 type AccountValue struct {
 	Value, Prev       int64
 	HasValue, HasPrev bool
+	Invested          *int64 // latest check-in's cost basis in base currency; nil = not tracked (D-064)
+	RateMicros        int64  // the latest check-in's rate for the account's currency; 0 for base
 }
 
 type AccountValues struct {
@@ -417,9 +419,12 @@ func (s *Service) AccountValues(ctx context.Context, scope models.Scope) (Accoun
 			if err != nil {
 				return out, err
 			}
-			m := models.Money{Minor: b.Amount, Currency: a.Currency}
+			m, inv := models.Money{Minor: b.Amount, Currency: a.Currency}, models.Money{Currency: a.Currency}
+			var rate int64
+			if b.Invested != nil {
+				inv.Minor = *b.Invested
+			}
 			if a.Currency != base {
-				var rate int64
 				for _, r := range v.FXRates {
 					if r.Currency == a.Currency {
 						rate = r.RateMicros
@@ -428,10 +433,17 @@ func (s *Service) AccountValues(ctx context.Context, scope models.Scope) (Accoun
 				if m, err = m.Convert(base, rate); err != nil {
 					return out, err
 				}
+				if inv, err = inv.Convert(base, rate); err != nil {
+					return out, err
+				}
 			}
 			cur := out.ByAccount[b.AccountID]
 			cur.Prev, cur.HasPrev = cur.Value, cur.HasValue
-			cur.Value, cur.HasValue = m.Minor, true
+			cur.Value, cur.HasValue, cur.RateMicros = m.Minor, true, rate
+			cur.Invested = nil
+			if b.Invested != nil {
+				cur.Invested = &inv.Minor
+			}
 			out.ByAccount[b.AccountID] = cur
 		}
 	}

@@ -41,6 +41,10 @@
   <label class="field"><span>Tag (optional)</span>
     <select name="tag" aria-label="Tag"><option value="">—</option>{{range .Tags}}<option{{if eq . $.Tag}} selected{{end}}>{{.}}</option>{{end}}</select></label>
 
+  {{if .CreditCard}}
+  <label class="field"><span>Credit limit (optional)</span><input name="limit" value="{{.Limit}}" inputmode="decimal" placeholder="e.g. 5,00,000">{{template "err" dict "E" .Errors "K" "limit"}}</label>
+  {{end}}
+
   {{if .LoanTerms}}
   <div class="loanblock" data-testid="loan-terms">
     <h3>Loan terms <span class="muted">shown because kind is a loan</span></h3>

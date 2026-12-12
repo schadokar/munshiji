@@ -49,17 +49,23 @@ func (q *Queries) GetCheckin(ctx context.Context, id string) (GetCheckinRow, err
 }
 
 const insertBalance = `-- name: InsertBalance :exec
-INSERT INTO checkin_balances (checkin_id, account_id, balance) VALUES (?, ?, ?)
+INSERT INTO checkin_balances (checkin_id, account_id, balance, invested) VALUES (?, ?, ?, ?)
 `
 
 type InsertBalanceParams struct {
 	CheckinID string
 	AccountID string
 	Balance   int64
+	Invested  sql.NullInt64
 }
 
 func (q *Queries) InsertBalance(ctx context.Context, arg InsertBalanceParams) error {
-	_, err := q.exec(ctx, q.insertBalanceStmt, insertBalance, arg.CheckinID, arg.AccountID, arg.Balance)
+	_, err := q.exec(ctx, q.insertBalanceStmt, insertBalance,
+		arg.CheckinID,
+		arg.AccountID,
+		arg.Balance,
+		arg.Invested,
+	)
 	return err
 }
 
@@ -168,12 +174,13 @@ func (q *Queries) InsertTransaction(ctx context.Context, arg InsertTransactionPa
 }
 
 const listBalances = `-- name: ListBalances :many
-SELECT account_id, balance FROM checkin_balances WHERE checkin_id = ? ORDER BY account_id
+SELECT account_id, balance, invested FROM checkin_balances WHERE checkin_id = ? ORDER BY account_id
 `
 
 type ListBalancesRow struct {
 	AccountID string
 	Balance   int64
+	Invested  sql.NullInt64
 }
 
 func (q *Queries) ListBalances(ctx context.Context, checkinID string) ([]ListBalancesRow, error) {
@@ -185,7 +192,7 @@ func (q *Queries) ListBalances(ctx context.Context, checkinID string) ([]ListBal
 	var items []ListBalancesRow
 	for rows.Next() {
 		var i ListBalancesRow
-		if err := rows.Scan(&i.AccountID, &i.Balance); err != nil {
+		if err := rows.Scan(&i.AccountID, &i.Balance, &i.Invested); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

@@ -17,6 +17,7 @@ type Account struct {
 	Class           string
 	Currency        string
 	TagID           sql.NullString
+	CreditLimit     sql.NullInt64
 	ParentAccountID sql.NullString
 	CatalogueItemID sql.NullString
 	ArchivedAt      sql.NullString
@@ -62,6 +63,7 @@ type CheckinBalance struct {
 	CheckinID string
 	AccountID string
 	Balance   int64
+	Invested  sql.NullInt64
 }
 
 type CheckinContribution struct {
