@@ -45,8 +45,8 @@
         <label class="field"><span>Type RESTORE to confirm</span><input name="confirm" placeholder="RESTORE" data-confirm="RESTORE" autocomplete="off" class="narrow"></label>
         <button type="submit" class="danger" data-testid="restore" disabled>Restore</button></div></form>
     <form method="get" action="/settings/backup/export" class="sblock"><h3>Export CSV</h3><p class="muted">Transactions and investment flows.</p>
-      <div class="inline"><label class="field"><span>From</span><input type="month" name="from" value="{{.Backup.ExportFrom}}"></label>
-        <label class="field"><span>To</span><input type="month" name="to" value="{{.Backup.ExportTo}}"></label>
+      <div class="inline"><label class="field"><span>From</span><input type="text" data-pick="month" pattern="\d{4}-\d{2}" placeholder="YYYY-MM" inputmode="numeric" autocomplete="off" name="from" value="{{.Backup.ExportFrom}}"></label>
+        <label class="field"><span>To</span><input type="text" data-pick="month" pattern="\d{4}-\d{2}" placeholder="YYYY-MM" inputmode="numeric" autocomplete="off" name="to" value="{{.Backup.ExportTo}}"></label>
         <label class="field"><span>Profile</span><select name="profile"><option value="all">All profiles</option>{{range .Backup.Profiles}}<option value="{{.ID}}">{{.Name}}</option>{{end}}</select></label>
         <button type="submit">Export</button></div></form>
   </section>

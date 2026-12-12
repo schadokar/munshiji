@@ -52,7 +52,7 @@
       <label class="field"><span>Principal</span><input name="principal" value="{{.Principal}}" inputmode="decimal" hx-get="/accounts/emi" hx-trigger="input changed delay:250ms" hx-include="#acctform" hx-target="#emihint" hx-swap="outerHTML">{{template "err" dict "E" .Errors "K" "principal"}}</label>
       <label class="field"><span>Rate % (annual)</span><input name="rate" value="{{.Rate}}" inputmode="decimal" hx-get="/accounts/emi" hx-trigger="input changed delay:250ms" hx-include="#acctform" hx-target="#emihint" hx-swap="outerHTML">{{template "err" dict "E" .Errors "K" "rate"}}</label>
       <label class="field"><span>Tenure (months)</span><input name="tenure" value="{{.Tenure}}" inputmode="numeric" hx-get="/accounts/emi" hx-trigger="input changed delay:250ms" hx-include="#acctform" hx-target="#emihint" hx-swap="outerHTML">{{template "err" dict "E" .Errors "K" "tenure"}}</label>
-      <label class="field"><span>Start date</span><input type="date" name="start" value="{{.Start}}">{{template "err" dict "E" .Errors "K" "start"}}</label>
+      <label class="field"><span>Start date</span><input type="text" data-pick="date" pattern="\d{4}-\d{2}-\d{2}" placeholder="YYYY-MM-DD" inputmode="numeric" autocomplete="off" name="start" value="{{.Start}}">{{template "err" dict "E" .Errors "K" "start"}}</label>
     </div>
     <label class="field"><span>EMI (as per bank)</span><input id="emi" name="emi" value="{{.EMI}}" inputmode="decimal">{{template "err" dict "E" .Errors "K" "emi"}}</label>
     <input type="hidden" name="emi_touched" id="emi_touched" value="{{if .EMITouched}}1{{end}}">
