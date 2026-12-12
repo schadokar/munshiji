@@ -1,8 +1,10 @@
 package sqlite
 
 import (
+	"context"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -91,5 +93,39 @@ func TestOpen_T0_03b_PathWithSpecialChars(t *testing.T) {
 	}
 	if _, err := Open(filepath.Join(t.TempDir(), "a?b.db")); err == nil {
 		t.Fatal("path with '?' accepted")
+	}
+}
+
+func TestQuickCheck_T19_04(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "m.db")
+	db, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := QuickCheck(context.Background(), db); err != nil {
+		t.Fatalf("fresh db: %v", err)
+	}
+	db.Exec(`CREATE TABLE junk (id INTEGER PRIMARY KEY, v TEXT)`)
+	for i := 0; i < 2000; i++ {
+		db.Exec(`INSERT INTO junk (v) VALUES (?)`, strings.Repeat("x", 200))
+	}
+	db.Exec(`PRAGMA wal_checkpoint(TRUNCATE)`)
+	db.Close()
+
+	f, err := os.OpenFile(path, os.O_RDWR, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	st, _ := f.Stat()
+	f.WriteAt([]byte(strings.Repeat("\xff", 8192)), st.Size()/2)
+	f.Close()
+
+	db, err = Open(path)
+	if err != nil {
+		t.Skipf("corruption caught at open: %v", err)
+	}
+	defer db.Close()
+	if err := QuickCheck(context.Background(), db); err == nil {
+		t.Fatal("corrupt db passed quick_check")
 	}
 }

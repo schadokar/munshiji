@@ -72,6 +72,7 @@ type Files interface {
 	List(dir string) ([]string, error)    // backup names only, oldest first (what retention counts)
 	ListAll(dir string) ([]string, error) // backups and pre-restore snapshots, for display
 	Remove(dir, name string) error
+	RemoveParts(dir string) error // deletes leftover *.part files
 }
 
 type Logins interface {
@@ -285,6 +286,12 @@ func (s *Service) RunDue(ctx context.Context) (bool, error) {
 // fixed hour, so it asks "is the last backup old?" instead of firing at a set time (C-3).
 func (s *Service) Start(ctx context.Context, logf func(msg string, err error)) {
 	go func() {
+		// The data-dir lock means no other writer, so any .part file is a leftover (D-060).
+		if set, err := s.db.BackupSettings(ctx); err == nil && set.Found {
+			if err := s.files.RemoveParts(s.dir(set)); err != nil && logf != nil {
+				logf("could not remove stale backup parts", err)
+			}
+		}
 		t := time.NewTicker(checkInterval)
 		defer t.Stop()
 		for {

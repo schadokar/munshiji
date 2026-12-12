@@ -2,6 +2,7 @@
 package sqlite
 
 import (
+	"context"
 	"database/sql"
 	"errors"
 	"strings"
@@ -38,4 +39,28 @@ func applySchema(db *sql.DB) error {
 		return err
 	}
 	return tx.Commit()
+}
+
+// QuickCheck runs PRAGMA quick_check and returns an error holding the first problems it reports.
+func QuickCheck(ctx context.Context, db *sql.DB) error {
+	rows, err := db.QueryContext(ctx, `PRAGMA quick_check(3)`)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	var msgs []string
+	for rows.Next() {
+		var m string
+		if err := rows.Scan(&m); err != nil {
+			return err
+		}
+		msgs = append(msgs, m)
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	if len(msgs) == 1 && msgs[0] == "ok" {
+		return nil
+	}
+	return errors.New("integrity check failed: " + strings.Join(msgs, "; "))
 }

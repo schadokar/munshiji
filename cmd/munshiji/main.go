@@ -25,6 +25,7 @@ import (
 	"github.com/schadokar/munshiji/internal/adapters/backupdir"
 	"github.com/schadokar/munshiji/internal/adapters/clock"
 	"github.com/schadokar/munshiji/internal/adapters/csvexport"
+	"github.com/schadokar/munshiji/internal/adapters/datalock"
 	"github.com/schadokar/munshiji/internal/adapters/packyaml"
 	"github.com/schadokar/munshiji/internal/config"
 	handlers "github.com/schadokar/munshiji/internal/handlers/http"
@@ -206,16 +207,38 @@ func openInBrowser(addr string, getenv func(string) string, open func(string) er
 	}
 }
 
+// recovery tells Sir how to restore by hand: a damaged database can't safely take a restore through the UI.
+func recovery(ctx context.Context, bk *backup.Service, dataDir string) string {
+	newest := "no backup found"
+	if items, err := bk.Recent(ctx); err == nil {
+		for _, it := range items { // newest first
+			if !it.Snapshot {
+				newest = "the newest backup is " + it.Name
+				break
+			}
+		}
+	}
+	return fmt.Sprintf("munshiji will not start on a damaged database; %s. Stop munshiji, unzip it, replace munshiji.db in %s with the zip's db.sqlite, then start again.", newest, dataDir)
+}
+
 func serve(ctx context.Context) error {
 	cfg, err := config.Load()
 	if err != nil {
 		return err
 	}
+	lock, err := datalock.Acquire(cfg.DataDir)
+	if err != nil {
+		return err
+	}
+	defer lock.Release()
 	a, err := newApp(ctx)
 	if err != nil {
 		return err
 	}
 	defer a.db.Close()
+	if err := sqlite.QuickCheck(ctx, a.db); err != nil {
+		return fmt.Errorf("%w\n%s", err, recovery(ctx, a.backup, cfg.DataDir))
+	}
 	// Before setup there is no household row; setup runs the import itself.
 	if ok, err := a.auth.IsSetUp(ctx); err != nil {
 		return err
