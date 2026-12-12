@@ -10,12 +10,12 @@
   <small>{{.R.Others}}% other · {{.R.Free}}% free</small>
   {{if .R.Over}}<small class="err">⚠ over 100% by {{.R.OverBy}}%</small>{{end}}</span>{{end}}
 
-{{define "savebtn"}}<button type="submit" id="save"{{if .Disabled}} disabled{{end}}{{if .OOB}} hx-swap-oob="true"{{end}}>Save goal</button>{{end}}
+{{define "savebtn"}}<button type="submit" id="save" form="goalform"{{if .Disabled}} disabled{{end}}{{if .OOB}} hx-swap-oob="true"{{end}}>Save goal</button>{{end}}
 
 {{define "goalpreview"}}{{template "gsum" .Summary}}{{range .Rows}}{{template "rowst" dict "R" . "OOB" true}}{{end}}{{template "savebtn" dict "Disabled" (ne .Summary.OverText "") "OOB" true}}{{end}}
 
 {{define "goaldrawer"}}
-<header class="dhead"><h2>{{.Title}}</h2><button type="button" class="x" data-close aria-label="Close">×</button></header>
+<header class="dhead pinned"><h2>{{.Title}}</h2><span class="spacer"></span><button type="button" data-close>Cancel</button>{{template "savebtn" dict "Disabled" (ne .Summary.OverText "") "OOB" false}}</header>
 <form id="goalform" class="dbody" method="post" action="/goals" hx-post="/goals" hx-target="#drawer-body">
   <input type="hidden" name="id" value="{{.ID}}">
   <input type="hidden" name="prev" value="{{.Prev}}">
@@ -39,10 +39,7 @@
   </div>
   <p class="hint">Only cash and investment accounts of the members are listed. Money lent, cards and loans can't fund a goal.</p>
   {{template "gsum" .Summary}}
-  <footer class="dfoot">
-    {{if .ID}}<button type="submit" class="linkbtn" form="archiveform">Archive goal</button>{{end}}
-    <span class="spacer"></span><button type="button" data-close>Cancel</button>{{template "savebtn" dict "Disabled" (ne .Summary.OverText "") "OOB" false}}
-  </footer>
+  {{if .ID}}<footer class="dfoot"><button type="submit" class="linkbtn" form="archiveform">Archive goal</button></footer>{{end}}
 </form>
 {{if .ID}}<form id="archiveform" method="post" action="/goals/{{.ID}}/archive"></form>{{end}}
 {{end}}
