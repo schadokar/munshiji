@@ -1,0 +1,30 @@
+{{define "title"}}Goals{{end}}
+{{define "goalcard"}}<div class="card goal{{if .Done}} done{{end}}" data-testid="goal-card" data-id="{{.ID}}" hx-get="/goals/drawer?id={{.ID}}" hx-target="#drawer-body" tabindex="0" role="button">
+  <div class="t"><h3>{{.Name}}</h3>{{if .Done}}<span class="badge">achieved</span>{{else}}<span class="muted">{{if .Date}}{{.Date}}{{else}}no date{{end}}</span>{{end}}</div>
+  <div><span class="big">{{inrShort .Value}}</span> <span class="muted">of {{inrShort .Target}} · {{.Pct}}%</span></div>
+  <div class="bar">{{range .Bar}}<i style="width:{{.Width}}%;background:{{.Colour}}"></i>{{end}}</div>
+  {{if eq .Pace "ok"}}<div class="pace"><span>{{inrShort .Left}} left</span><span>{{.Months}} months</span><b>{{inrShort .PerMonth}}/month</b></div>
+  {{else if eq .Pace "nodate"}}<div class="pace"><span>{{inrShort .Left}} left</span><span class="muted">no target date</span></div>
+  {{else if eq .Pace "passed"}}<div class="pace"><span>{{inrShort .Left}} left</span><span class="bad">target date passed</span></div>{{end}}
+  <div class="chips">{{range .Chips}}<span class="chip" style="background:{{.Colour}}">{{.Name}} {{inrShort .Amount}}</span>{{end}}{{if .Shared}}<span class="muted">shared</span>{{end}}</div>
+  <div class="alloc">{{range .Allocs}}<div><span>{{.Name}} <span class="muted">· {{.Owner}}</span></span> <span>{{.Pct}}% = {{inrShort .Amount}}</span></div>{{end}}</div>
+</div>{{end}}
+
+{{define "content"}}
+<div class="pagehead"><span class="muted">progress from each owner's latest check-in</span><span class="spacer"></span>
+  <button type="button" id="new" hx-get="/goals/drawer" hx-target="#drawer-body">+ New goal</button></div>
+<div class="ggrid">{{range .Cards}}{{template "goalcard" .}}{{else}}<p class="muted">No goals for this Scope.</p>{{end}}</div>
+<div class="acctfoot">
+  {{if .ShowArchived}}<a data-testid="show-archived" href="/goals">Hide archived ({{.ArchivedCount}})</a>
+  {{else}}<a data-testid="show-archived" href="/goals?archived=1">Show archived ({{.ArchivedCount}})</a>{{end}}
+</div>
+{{if .ShowArchived}}
+<section class="card sheet" data-testid="archived"><h2><span>Archived goals</span></h2>
+  {{range .Archived}}<div class="arow2" data-testid="archived-goal" data-id="{{.ID}}"><span><b>{{.Name}}</b> <span class="muted">{{inrShort .Value}} of {{inrShort .Target}}</span></span>
+    <form method="post" action="/goals/{{.ID}}/unarchive"><button type="submit">Unarchive</button></form></div>{{end}}
+</section>
+{{end}}
+<div class="scrim" id="scrim"></div>
+<aside class="drawer wide" id="drawer" role="dialog" aria-modal="true" aria-label="Goal"><div id="drawer-body"></div></aside>
+<script src="/static/js/accounts.js" defer></script>
+{{end}}

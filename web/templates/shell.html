@@ -1,0 +1,32 @@
+{{define "body"}}
+<div class="app">
+  <aside class="side">
+    {{template "brand" "Household ledger"}}
+    <nav class="nav">
+      {{range .Nav}}{{if .Divider}}<hr>{{end}}<a href="{{.Href}}"{{if or (eq .Href $.Path) (and (ne .Href "/") (hasprefix $.Path (print .Href "/")))}} class="on" aria-current="page"{{end}}>{{.Label}}</a>
+      {{end}}
+    </nav>
+    <div class="foot"><span data-testid="backup">Last backup: {{.LastBackup}}</span><br><span data-testid="version" title="app version from the git tag, short commit (C-10)">{{.Version}}</span></div>
+  </aside>
+  <div class="main">
+    <header class="top">
+      <details class="dd">
+        <summary class="select" data-testid="scope-current"><span class="dot"></span>{{.ScopeName}} ▾</summary>
+        <div class="menu" data-testid="scope-menu">
+          {{range .Scopes}}<a href="/scope?to={{.Slug}}&next={{$.Path}}">{{.Name}}</a>{{end}}
+        </div>
+      </details>
+      <span class="spacer"></span>
+      <a class="btn" data-testid="checkin-btn" href="{{.CheckinHref}}">+ Check-in</a>
+      <details class="dd right">
+        <summary class="avatar" data-testid="avatar">{{.Initials}}</summary>
+        <div class="menu"><form method="post" action="/logout"><button type="submit" class="link">Sign out</button></form></div>
+      </details>
+    </header>
+    <main class="content">
+      <h1>{{template "title" .}}</h1>
+      {{template "content" .}}
+    </main>
+  </div>
+</div>
+{{end}}

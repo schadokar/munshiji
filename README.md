@@ -1,0 +1,356 @@
+# Munshiji
+
+Munshiji is a local-first app for a household's monthly money check-in. Once a month, each person
+types the balance of every account (savings, cards, investments, loans, money lent to friends) and
+Munshiji works out where the money went: how much was spent, how much was invested, how much
+loan principal was repaid and how much was left in cash. Everything runs on your own computer. The
+data is one SQLite file, and nothing is sent anywhere.
+
+![The Munshiji dashboard](docs/screenshot.png)
+
+Money is entered once a month, not transaction by transaction. That is the whole idea: balances are
+easy to read off a statement, and spending can be derived from them.
+
+- One small binary per system (macOS, Windows, Linux) with the web interface built in, or Docker.
+- Several people in one household, each with their own profile, accounts and check-ins, and a
+  combined Household view.
+- Built for India first: rupees with lakh/crore grouping, Indian banks, brokerages and mutual funds
+  to pick from, PPF, EPF, NPS, fixed deposits. Other markets are a data file away.
+- Loans with the bank's EMI, a rate history, payoff projection and expected-versus-actual outstanding.
+- Goals funded by a share of real accounts, so progress follows your balances.
+- Backups, restore and CSV export.
+
+## Quick start
+
+### Download a binary
+
+Download the archive for your system from the Releases page, check it against `checksums.txt`,
+unpack it and run it:
+
+```
+./munshiji serve
+```
+
+Your browser opens at http://127.0.0.1:7070 and asks you to set up the household. Binaries are not
+code-signed yet, so macOS (Gatekeeper) and Windows (SmartScreen) warn on the first run.
+
+Other commands:
+
+```
+munshiji version                        # version, commit and build time
+munshiji reset-password <login>         # set a new password for any login (see Security)
+```
+
+### Docker
+
+```
+make up      # builds the image and starts it on http://127.0.0.1:7070
+make down
+```
+
+The container keeps its data in a named volume mounted at `/data`. The port is published on
+127.0.0.1 only, and the container does not try to open a browser.
+
+### From source
+
+You need Go 1.27 or newer. No C compiler is needed: the SQLite driver is pure Go.
+
+```
+make build            # writes bin/munshiji
+./bin/munshiji serve
+```
+
+## First run
+
+1. **Set up.** The setup page asks for the market (India, INR) and then for the owner's username
+   and password (at least 8 characters). The owner can add other logins later. Setup also creates
+   the first profile, named after the owner; rename it in Settings.
+2. **Add profiles.** A profile is whose money it is: you, a spouse, a parent. Profiles are not the
+   same as logins. Every login sees every profile. Add one in Settings > Profiles. The Scope
+   switcher in the top bar picks Household (all profiles) or one profile for every page.
+3. **Add accounts.** Open Accounts and choose "+ Add account". An account has a kind, an owner, a
+   currency and an optional tag.
+   - Banks, brokerages and mutual funds can be picked from the built-in catalogue, or you can type
+     a name by hand (it is then shown as "unlinked").
+   - Mutual funds and stocks always sit under a **brokerage** account of the same owner, such as
+     Zerodha Coin or Groww. Add the brokerage first. The brokerage's own balance is its unused cash.
+   - **Money lent** is an account per borrower ("Lent to Ramesh"); its balance is what is still
+     owed to you.
+   - **Loans** (home, car, personal, education) ask for the principal, the annual rate, the tenure,
+     the first EMI date and the EMI your bank charges. The EMI is suggested from the formula, but
+     your bank's figure is what is kept.
+4. **Make the first check-in.** Open "+ Check-in", pick the profile and type each account's balance
+   (what you owe, for cards and loans). For a loan, enter the principal outstanding after the latest
+   EMI, as printed on the loan statement. This first check-in is the **baseline**: there is nothing
+   to compare with yet, so it shows balances and net worth but no spending.
+5. **Check in again next month.** The form is prefilled from the last check-in. Update the balances,
+   enter income, what you put into investments and the EMI paid, and optionally list expenses. Now
+   the dashboard shows the month's flow, and a live panel on the right shows the numbers as you type.
+
+Check-ins are per profile and per month, and any past check-in can be edited or deleted.
+
+## How the numbers work
+
+Munshiji does not ask you to record every purchase. It compares two sets of balances and works out
+what must have happened in between.
+
+- **Spent** is derived from balances:
+  income + cash before - cash now - money put into investments and loans + loan interest + withdrawals.
+  "Cash" means savings and current accounts, cash in hand, brokerage cash, and credit cards counted
+  as negative (money owed). **Money lent** counts with cash, so lending money out, or getting it back,
+  is not spending, and a written-off loan to a friend shows up as spending.
+- **Invested** is what you put into investment accounts this month (SIPs, deposits, PPF).
+  Market gains and losses on those accounts change their balance but are not spending or saving.
+- **Loan interest** comes from your statement, not from a formula: EMI paid minus how much the
+  outstanding balance dropped. It always matches the bank, including prepayments and rate changes.
+  A loan's first check-in is its own baseline, with no interest for that period.
+- **Loan principal repaid** is the EMI paid minus the interest, and includes prepayments. It is shown
+  as its own line, apart from "invested".
+- **Added to cash** is how much cash grew or shrank over the period.
+- **Untracked** is what was spent but not accounted for by the expenses you listed:
+  spent - loan interest - listed expenses. Loan interest is known, so it is never untracked.
+  Listing expenses is optional; whatever you do not list simply shows as untracked.
+- **Withdrawals** are money moved from an investment or loan account into your own cash (an FD
+  maturing, a fund redemption). Record them as a withdrawal on the check-in so they are not read as
+  income. Interest and dividends you receive are entered as income lines.
+
+Every month balances out: **income + withdrawals = spent + invested + loan principal repaid + added to
+cash**. The check-in's live panel shows this identity, the dashboard funnel draws it, and the savings
+rate is (invested + principal repaid + added to cash) / income.
+
+**Warnings.** If spending, or untracked, comes out negative, Munshiji shows "unrecorded withdrawal or
+income?" instead of a number it cannot explain, and asks you to check a balance or add the missing
+withdrawal.
+
+**Other currencies.** An account can be in another currency. The check-in then asks for that
+currency's rate in rupees, and each check-in is converted with its own rate. Money is kept as whole
+paise (integers), never as floating-point numbers.
+
+## Goals
+
+A goal has a name, a target amount, an optional target month and one or more member profiles (one
+member is a personal goal, more make a shared one). It does not hold money of its own. Instead it
+claims a **percentage of real accounts**: "50% of this mutual fund and all of that savings account".
+Only the members' own cash and investment accounts can be used, and an account's shares across
+active goals cannot add up to more than 100%, so the same rupee never funds two goals. The drawer
+shows how much of each account is still free while you type.
+
+Progress is the value of those shares at each owner's latest check-in. Each goal shows how much is
+left, the months to the target date and what you would need to put in per month, and each member's
+contribution. A goal is achieved when progress reaches the target. Archived goals stop counting
+against the 100% limit.
+
+## Reports
+
+- **Monthly summary:** for a range of months, the income, spending (tracked, untracked and loan
+  interest), investing, loan principal repaid and added to cash, with percentages of income and a
+  bar chart. Months in which a profile did not check in are marked as missing, never shown as zero.
+- **Account timeline:** pick any account and see its value at each check-in, the change, what you
+  contributed, expenses paid from it and withdrawals. Loans show the EMI, interest, principal and the
+  rate in effect, the same figures as the Loans page.
+
+The Loans page lists each loan with the outstanding amount and the share repaid, projects the
+payoff month and the interest still to pay at the current rate, and compares the outstanding
+balance on your statement with what the loan terms predict. Changing the rate adds a new row to the
+rate history from a chosen date; old rows are never edited.
+
+## Backup, restore and export
+
+All of this is in Settings > Backup & data, and only the owner can use it.
+
+- **Backup now** downloads one zip: a consistent snapshot of the database (`db.sqlite`), your
+  `overlay.yaml` if you have one, and a `manifest.json` with the app, schema and catalogue versions.
+- **Automatic backups.** The app checks every hour and, if the newest backup is more than a day old,
+  writes a new one to the backup folder (by default `backups/` inside the data folder) and keeps
+  the newest N (7 by default). Point the folder at Dropbox, iCloud Drive or Google Drive and you have
+  off-machine backups without Munshiji ever touching the network. Files not named like backups are
+  never deleted.
+- **Restore** replaces all data with a backup after you type `RESTORE`. It first checks the zip, the
+  checksum and the schema version (a backup from a newer version is refused), then saves a
+  "pre-restore" snapshot of today's data, then swaps the data in a single transaction, so a failure
+  leaves your current data untouched. Everyone is signed out afterwards.
+- **Export CSV** gives a zip with `transactions.csv` (expenses and withdrawals) and
+  `checkin_flows.csv` (balances, income, contributions, FX rates and the computed figures), for a
+  date range and a profile or all profiles. Amounts are plain decimals; text that starts with
+  `=`, `+`, `-` or `@` is prefixed so spreadsheets do not run it as a formula.
+
+## Security model
+
+Munshiji is meant to run on your own machine and listens on `127.0.0.1` by default. Nothing is
+reachable from other computers unless you change `MUNSHIJI_ADDR`, and then you should put it behind
+something that provides HTTPS.
+
+- **Logins.** The owner creates logins for other people; there is no open sign-up. Passwords are
+  hashed with argon2id. Usernames are lowercase, 3 to 32 characters (a-z, 0-9, dot, dash,
+  underscore). Passwords are 8 to 128 characters.
+- **Sessions.** A random token in an HttpOnly, SameSite=Strict cookie (Secure when served over TLS).
+  Only its hash is stored. Sessions end after 7 days without use, and changing a password ends the
+  other sessions.
+- **Rate limit.** Five failed logins in a minute for a username block that username for the rest of
+  the minute. The count is in memory, so a restart clears it.
+- **Owner and members.** Everyone sees every profile and can check in for any of them. Only the owner
+  adds, resets and removes logins, and uses Backup & data (download, restore, export).
+- **Forgotten owner password.** On the computer running Munshiji, run
+  `munshiji reset-password <login>`. It asks for the new password twice (or reads two lines from
+  standard input if it is not a terminal) and signs that login out everywhere. Physical access to
+  the machine is the trust anchor.
+- **Browser protections.** A content security policy that forbids inline scripts and framing, a
+  check that state-changing requests come from the same site, and no third-party requests of any
+  kind: every script, font and style is embedded in the binary.
+- **Not covered.** The login protects the app, not the SQLite file on disk. The database is not
+  encrypted; use your operating system's disk encryption.
+
+## Configuration
+
+Environment variables:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `MUNSHIJI_DATA_DIR` | `munshiji` inside your user config folder | Where `munshiji.db`, `overlay.yaml` and `backups/` live. Created if missing. |
+| `MUNSHIJI_ADDR` | `127.0.0.1:7070` | The address to listen on. |
+| `MUNSHIJI_NO_BROWSER` | unset | Set to `1` to stop `serve` from opening the browser (the Docker image sets it). |
+
+The default data folder is `~/Library/Application Support/munshiji` on macOS, `~/.config/munshiji`
+on Linux and `%AppData%\munshiji` on Windows. Docker uses `/data`.
+
+### Your own account kinds: `overlay.yaml`
+
+The shipped market pack defines the account kinds. To add your own, or change one, create
+`overlay.yaml` in the data folder and restart. Entries with the same `id` replace the shipped kind
+(give the full definition); new ids are added; `remove_kinds` hides kinds you never use. Unknown keys
+and bad values are rejected with the file, line and field.
+
+```yaml
+kinds:
+  - id: crypto
+    label: Crypto
+    nature: asset          # asset | liability
+    class: investment      # cash | investment | loan | receivable
+  - id: savings            # replaces the shipped "savings" kind
+    label: My savings
+    nature: asset
+    class: cash
+    catalogue: bank        # optional: bank | brokerage | mf
+remove_kinds: [gold]
+```
+
+A kind with `requires_parent: brokerage` (investment kinds only) must sit under a brokerage account.
+A kind that existing accounts use cannot be removed, and the app refuses to start with an overlay that
+tries.
+
+### Catalogue
+
+The pick-lists of banks, brokerages and mutual funds (only Direct + Growth plans) are built into the
+binary. They are updated with each release, never over the network: on start, if the built-in
+version is newer than the one in your database, the rows are updated, and funds that disappeared are
+marked inactive so accounts already linked to them keep working. Maintainers rebuild the lists with
+`make catalogue`, which reads AMFI's NAV file and `catalogue/in/src/`.
+
+## Markets
+
+Munshiji ships one market pack, India: INR, the account kinds above, and the seed income and
+expense categories. A pack is a YAML file (`packs/in.yaml`) that names the market, the base currency,
+the account kinds with their nature and class, and the starting categories; it is embedded in the
+binary and checked when it loads. The market is chosen once at setup and fixed after that. Adding
+another country means writing a pack file, a catalogue folder under `catalogue/`, and offering it at
+setup; the rest of the code reads kinds and currency from the pack and has no India-specific logic
+apart from the rupee formatting.
+
+## Project layout
+
+The code follows clean architecture, split per domain inside each layer. Dependencies point inward:
+handlers call use cases, use cases call ports that the repository implements, and models know nothing
+about any of them.
+
+```
+cmd/munshiji/             the binary: serve, version, reset-password; wires everything together
+cmd/uipreview/            preview server for the web UI with dummy data (not part of the product)
+internal/models/          money, IDs, Scope, domain types and errors; no dependencies
+internal/usecase/         one package per domain, each with its ports (small interfaces)
+  auth/ household/ ledger/ checkin/ loan/ goal/ report/ export/ backup/ market/ catalogue/
+internal/repository/sqlite/   the SQLite implementation of those ports; sqlc-generated code in db/
+internal/adapters/        clock, CSV export, backup folder, market pack YAML reader
+internal/handlers/http/   HTTP handlers; view/ holds the page view models and template functions;
+                          fixtures/ is the dummy data behind the preview server
+web/                      HTML templates and static assets, embedded into the binary
+schemas/sqlite/           schema.sql (applied at start) and the sqlc queries
+packs/                    the embedded market pack
+catalogue/                the embedded bank, brokerage and fund lists
+tools/catalogue/          the program that builds those lists from AMFI data
+tests/e2egoserver/        end-to-end tests of the real binary over HTTP
+```
+
+## Development
+
+```
+make test             # go test ./... and go vet ./...
+make build            # bin/munshiji with the version taken from the git tag
+make cross            # build all five release targets (macOS arm64/amd64, Windows amd64, Linux amd64/arm64)
+make release-local    # the release archives and checksums.txt in dist/, as a dry run
+make gen              # regenerate the database code with sqlc
+make catalogue        # rebuild the catalogue lists from AMFI's live NAV file
+make e2e              # the Playwright browser tests, when tests/e2e exists
+make up / make down   # Docker compose
+```
+
+- **Database code.** Queries live in `schemas/sqlite/queries/*.sql`. After changing them or
+  `schema.sql`, run `make gen` (sqlc runs as a Go tool, so there is nothing to install) and commit the
+  generated files.
+- **Tests.** Money and formulas have table tests with fixtures that are round multiples of Rs 100,
+  worked out by hand (the "Shubham's February" household). Use cases are tested against a real SQLite
+  file, and the HTTP handlers with `httptest` and goquery on top of it. `tests/e2egoserver` builds the
+  real binary, starts it on a free port with a temporary data folder and drives it over HTTP:
+  setup, accounts, two check-ins, goal, reports, backup, restore, the login lockout and the refusal of
+  a newer backup. A Playwright suite in `tests/e2e` (`make e2e`) covers the pages in Chromium, Firefox and WebKit.
+- **UI preview.** `go run ./cmd/uipreview` serves every page from dummy data on
+  http://127.0.0.1:7071 with a fake sign-in (add `-fresh` to see the setup flow). It is how the pages
+  were designed and styled without a database.
+- **Releases.** Pushing a tag like `v0.1.0` builds the five binaries with `CGO_ENABLED=0`, packs
+  them with a checksums file and attaches them to a GitHub Release. The version comes from the git
+  tag.
+
+## Design decisions and trade-offs
+
+- **A monthly check-in instead of a daily ledger.** Balances are the truth; flows are derived. It
+  takes about ten minutes a month and survives missed days, but spending is only as detailed as the
+  expenses you list, and there are no mid-month entries.
+- **SQLite, with Postgres-portable rules.** One file is the simplest thing that can be backed up and
+  moved. The schema avoids SQLite-only tricks (text IDs, integer money, no case-insensitive collation,
+  archive instead of delete) and all queries are plain SQL through sqlc, so a Postgres repository
+  would replace one package.
+- **Integer money.** Amounts are int64 paise. Currency conversion and percentages use integer
+  arithmetic with explicit rounding (half away from zero).
+- **Server-rendered pages with HTMX instead of a single-page app.** Go templates produce the HTML;
+  HTMX handles the live check-in panel and the drawers; ECharts draws the charts. There is no build
+  step and no JavaScript framework, and the whole UI is embedded in the binary.
+- **Everything embedded.** The schema, templates, scripts, fonts, market pack and catalogue are in
+  the binary, so it works offline and a release is a single file.
+- **Interfaces only at the seams.** Ports exist where a second implementation is expected or a test
+  needs a fake (stores, the clock, the market pack source, the exporter), defined by the code that
+  uses them. Nothing else is abstracted.
+- **Archive, never delete.** Profiles, accounts, tags, categories and goals are archived so history
+  stays intact and comes back if unarchived. Archived profiles drop out of the Household view.
+- **Localhost first.** The default is a single user machine with a login as a gate, not a hosted
+  service.
+
+## Known limits and future work
+
+- No joint accounts: each account has one owner profile.
+- No stocks catalogue (stock names are typed by hand) and no price or NAV sync; balances are what
+  you enter.
+- No bank logos, budgets, reminders or tax reports.
+- No receipts or statement import.
+- Database migrations are not numbered yet; the schema is one file applied at start. Restoring a
+  backup made with an older schema will need a migration step once the first schema change ships.
+- Releases are not code-signed.
+- Only the India market pack exists.
+- The licence has not been chosen yet. Until a licence file is added, all rights are reserved.
+
+## Why Go
+
+One statically linked binary per operating system, built from one command with no C compiler thanks
+to a pure-Go SQLite driver, with the web interface embedded: that is the install story, and Go makes it
+cheap. The standard library covers the web server, templates, CSV, zip and testing, so the
+dependency list is short: the SQLite driver, a YAML parser, argon2, ULIDs and a terminal-password
+helper. The cost is some verbose domain code, which the architecture keeps in small, separately
+tested packages.

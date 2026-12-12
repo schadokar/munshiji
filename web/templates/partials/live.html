@@ -1,0 +1,34 @@
+{{define "live"}}
+<h3><span>Live</span><span class="muted">updates as you type</span></h3>
+{{range .Notices}}<p class="warn bad" data-testid="live-notice">{{.}}</p>{{end}}
+<div class="kv"><span class="k">Total assets</span><span data-testid="live-assets">{{inr .Assets}}</span></div>
+<div class="kv"><span class="k">Total liabilities</span><span data-testid="live-liabilities">{{inr .Liabilities}}</span></div>
+<div class="kv big"><span>Net worth</span><span data-testid="live-networth">{{inr .NetWorth}}</span></div>
+<div class="kv"><span class="k">{{.Since}}</span><span data-testid="live-nwchange" class="{{if ge .NWChange 0}}good{{else}}bad{{end}}">{{if ge .NWChange 0}}▲{{else}}▼{{end}} {{inr (abs .NWChange)}}</span></div>
+<div class="sep"></div>
+<div class="kv"><span class="k"><i class="sq" style="background:var(--income)"></i>Income</span><span data-testid="live-income">{{inr .Income}}</span></div>
+<div class="kv"><span class="k"><i class="sq" style="background:var(--invested)"></i>Invested</span><span data-testid="live-invested">{{inr .Invested}} · {{.InvestedPct}}</span></div>
+<div class="kv"><span class="k"><i class="sq" style="background:var(--loans)"></i>Loan principal repaid</span><span data-testid="live-principal">{{inr .Principal}} · {{.PrincipalPct}}</span></div>
+<div class="kv"><span class="k"><i class="sq" style="background:var(--cash)"></i>Added to cash</span><span data-testid="live-tocash">{{inr .ToCash}} · {{.ToCashPct}}</span></div>
+<div class="sep"></div>
+<div class="kv big"><span><i class="sq" style="background:var(--spending)"></i>Spent</span><span data-testid="live-spent">{{inr .Spent}}</span></div>
+<div class="kv sub"><span class="k">tracked</span><span data-testid="live-tracked">{{inr .Tracked}}</span></div>
+<div class="kv sub"><span class="k">loan interest</span><span data-testid="live-interest">{{inr .LoanInterest}}</span></div>
+<div class="kv sub"><span class="k">untracked</span><span data-testid="live-untracked">{{inr .Untracked}} · {{.UntrackedPct}}</span></div>
+<p class="identity" data-testid="live-identity">income + withdrawals = spent + invested + principal repaid + added to cash<br>
+  <span class="{{if .Identity}}good{{else}}bad{{end}}">{{inr (add .Income .Withdrawals)}} = {{inr .Spent}} + {{inr .Invested}} + {{inr .Principal}} + {{inr .ToCash}} {{if .Identity}}✓{{else}}✗{{end}}</span></p>
+<div class="warn {{if .Warning}}bad{{else}}ok{{end}}" data-testid="live-warning">{{if lt .Spent 0}}⚠ Spending came out negative. Is there an unrecorded withdrawal or income? <a href="#s5">Add a withdrawal</a>
+  {{else if .Warning}}⚠ Listed expenses are more than the spending worked out from balances. Check a balance, or an unrecorded withdrawal or income. <a href="#s5">Add a withdrawal</a>
+  {{else}}✓ Numbers add up. No warnings.{{end}}</div>
+<p class="formula">untracked = spent − loan interest − expenses (D-058)<br>spent = income + (cash+receivable)(open) − (cash+receivable)(close) − contributions + loan interest + withdrawals<br>
+  loan interest = EMI paid − drop in outstanding<br>principal repaid = EMI paid − loan interest (D-057)<br>cards count as cash (negative); money lent counts with cash (D-047)</p>
+{{end}}
+
+{{/* the live panel plus the section totals, swapped into the page out of band */}}
+{{define "preview"}}{{template "live" .}}
+<span class="sum" id="sumA" hx-swap-oob="true">{{inr .Assets}}</span>
+<span class="sum" id="sumL" hx-swap-oob="true">{{inr .Liabilities}}</span>
+<span class="sum" id="sumI" hx-swap-oob="true">{{inr .Income}}</span>
+<span class="sum" id="sumC" hx-swap-oob="true">{{inr .Contributions}}</span>
+<span class="sum" id="sumX" hx-swap-oob="true">{{inr .Tracked}}</span>
+{{end}}

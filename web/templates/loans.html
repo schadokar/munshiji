@@ -1,0 +1,63 @@
+{{define "title"}}Loans{{end}}
+{{define "content"}}
+{{if not .Items}}
+<div class="card" data-testid="loans-empty"><p>No loans. <a href="/accounts">Add one in Accounts.</a></p></div>
+{{else}}
+<div class="loans">
+  <div class="card llist" aria-label="Loans">
+    {{range .Items}}<a class="litem{{if .Selected}} on{{end}}" data-testid="loan-item" href="/loans?loan={{.ID}}">
+      <div class="t">{{.Name}}</div>
+      <div class="s">{{.Owner}} · {{inrShort .Outstanding}} left</div>
+      <div class="bar"><i style="width:{{.Pct}}%"></i></div>
+      <div class="s">{{.Pct}}% of principal repaid</div></a>{{end}}
+  </div>
+  {{with .Sel}}
+  <div class="ldetail">
+    <section class="card">
+      <div class="dh"><h2 data-testid="loan-title">{{.Name}}</h2><span class="muted">{{.Owner}}</span><span class="spacer"></span>
+        <a class="btn" data-testid="edit-terms" href="/accounts" hx-get="/accounts/{{.ID}}/edit" hx-target="#drawer-body">Edit terms</a>
+        <button type="button" id="cr" hx-get="/loans/{{.ID}}/rate" hx-target="#drawer-body">Change rate</button></div>
+      <div class="stats">
+        <div class="stat" data-testid="stat-outstanding"><div class="k">Outstanding</div><div class="v">{{inr .Outstanding}}</div><div class="n">after latest EMI, as per statement</div></div>
+        <div class="stat" data-testid="stat-rate"><div class="k">Rate · EMI</div><div class="v">{{printf "%.2f" .Rate}}% · {{inr .EMI}}</div><div class="n">EMI as per bank</div></div>
+        {{if .ProjectionError}}<div class="stat wide" data-testid="projection-error"><div class="k">Projection</div><div class="n bad">{{.ProjectionError}}</div></div>
+        {{else}}
+        <div class="stat" data-testid="stat-payoff"><div class="k">Projected payoff</div><div class="v">{{.Payoff}}</div><div class="n">{{.EMIsLeft}} EMIs left at current rate</div></div>
+        <div class="stat" data-testid="stat-interest-left"><div class="k">Interest left</div><div class="v">{{inrShort .InterestLeft}}</div><div class="n">if nothing changes</div></div>
+        {{end}}
+        <div class="stat" data-testid="stat-expected"><div class="k">Expected by schedule</div><div class="v">{{inr .Expected}}</div><div class="n">from terms + rate history</div></div>
+        <div class="stat" data-testid="stat-gap"><div class="k">Gap</div>
+          <div class="v {{if le .Gap 0}}good{{else}}bad{{end}}">{{if .OnSchedule}}₹0{{else if lt .Gap 0}}▼ {{inrShort (abs .Gap)}}{{else}}▲ {{inrShort .Gap}}{{end}}</div>
+          <div class="n">{{if .OnSchedule}}on schedule{{else if lt .Gap 0}}ahead of schedule{{if .Prepaid}}: {{inrShort .Prepaid}} prepaid in {{.PrepaidMonth}}{{if .GapRest}} + {{inr .GapRest}} less interest and drift{{end}}{{end}}{{else}}behind schedule{{end}}</div></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-h"><h3>EMIs by check-in</h3><span class="muted">interest = EMI paid − drop in outstanding</span></div>
+      <table><tr><th>Check-in</th><th>Paid</th><th>Interest</th><th>Principal</th><th>Outstanding</th><th>Rate</th></tr>
+        {{range .Rows}}<tr data-testid="emi-row">
+          <td>{{.Date.Format "2 Jan 2006"}}{{if .Baseline}}<span class="note">baseline</span>{{end}}{{if .Prepaid}}<span class="note">prepaid {{inrShort .Prepaid}}</span>{{end}}</td>
+          <td>{{inr .Paid}}</td>
+          {{if .Baseline}}<td class="muted">—</td><td class="muted">—</td>
+          {{else}}<td>{{inr .Interest}}<span class="isplit" title="interest vs principal"><i style="width:{{.InterestPct}}%;background:var(--loans)"></i><i style="width:{{sub100 .InterestPct}}%;background:var(--income)"></i></span></td><td>{{inr .Principal}}</td>{{end}}
+          <td>{{inr .Outstanding}}</td><td>{{printf "%.2f" .Rate}}%</td></tr>{{end}}
+      </table>
+    </section>
+
+    <div class="two">
+      <section class="card"><div class="card-h"><h3>Rate history</h3></div>
+        {{range .Rates}}<div class="rate" data-testid="rate-row"><span>{{printf "%.2f" .Pct}}%</span> <span class="muted">from {{.From.Format "Jan 2006"}}{{if .Current}} · current{{end}}</span></div>{{end}}</section>
+      <section class="card terms" data-testid="terms"><div class="card-h"><h3>Terms</h3></div>
+        <div><span class="muted">Principal</span> <span>{{inr .Principal}}</span></div>
+        <div><span class="muted">Tenure</span> <span>{{.Tenure}} months</span></div>
+        <div><span class="muted">Start</span> <span>{{.Start.Format "Jan 2006"}}</span></div>
+        <div><span class="muted">EMI</span> <span>{{inr .EMI}}</span></div></section>
+    </div>
+  </div>
+  {{end}}
+</div>
+{{end}}
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Loan"><div id="drawer-body"></div></aside>
+<script src="/static/js/accounts.js" defer></script>
+{{end}}
