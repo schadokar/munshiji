@@ -10,19 +10,19 @@
   <small>{{.R.Others}}% other · {{.R.Free}}% free</small>
   {{if .R.Over}}<small class="err">⚠ over 100% by {{.R.OverBy}}%</small>{{end}}</span>{{end}}
 
-{{define "savebtn"}}<button type="submit" id="save"{{if .Disabled}} disabled{{end}}{{if .OOB}} hx-swap-oob="true"{{end}}>Save goal</button>{{end}}
+{{define "savebtn"}}<button type="submit" id="save" form="goalform"{{if .Disabled}} disabled{{end}}{{if .OOB}} hx-swap-oob="true"{{end}}>Save goal</button>{{end}}
 
 {{define "goalpreview"}}{{template "gsum" .Summary}}{{range .Rows}}{{template "rowst" dict "R" . "OOB" true}}{{end}}{{template "savebtn" dict "Disabled" (ne .Summary.OverText "") "OOB" true}}{{end}}
 
 {{define "goaldrawer"}}
-<header class="dhead"><h2>{{.Title}}</h2><button type="button" class="x" data-close aria-label="Close">×</button></header>
+<header class="dhead pinned"><h2>{{.Title}}</h2><span class="spacer"></span><button type="button" data-close>Cancel</button>{{template "savebtn" dict "Disabled" (ne .Summary.OverText "") "OOB" false}}</header>
 <form id="goalform" class="dbody" method="post" action="/goals" hx-post="/goals" hx-target="#drawer-body">
   <input type="hidden" name="id" value="{{.ID}}">
   <input type="hidden" name="prev" value="{{.Prev}}">
   <label class="field"><span>Name</span><input name="name" value="{{.Name}}">{{template "err" dict "E" .Errors "K" "name"}}</label>
   <div class="two">
     <label class="field"><span>Target (₹)</span><input name="target" value="{{.Target}}" inputmode="decimal" hx-post="/goals/preview" hx-trigger="input changed delay:250ms" hx-include="#goalform" hx-target="#gsum" hx-swap="outerHTML">{{template "err" dict "E" .Errors "K" "target"}}</label>
-    <label class="field"><span>Target date (optional)</span><input type="month" name="date" value="{{.Date}}">{{template "err" dict "E" .Errors "K" "date"}}</label>
+    <label class="field"><span>Target date (optional)</span><input type="text" data-pick="month" pattern="\d{4}-\d{2}" placeholder="YYYY-MM" inputmode="numeric" autocomplete="off" name="date" value="{{.Date}}">{{template "err" dict "E" .Errors "K" "date"}}</label>
   </div>
   <div class="field"><span>Members: whose accounts can fund it</span></div>
   <div class="members">{{range .Members}}<label style="background:{{if .On}}{{.Colour}}{{else}}#fffaf3{{end}}"><input type="checkbox" name="member" value="{{.Slug}}"{{if .On}} checked{{end}} hx-get="/goals/drawer" hx-trigger="change" hx-include="#goalform" hx-target="#drawer-body">{{.Name}}</label>{{end}}</div>
@@ -30,19 +30,22 @@
   {{if .DroppedText}}<p class="warning" data-testid="dropped">{{.DroppedText}}</p>{{end}}
   <div class="field"><span>Funding: % of each account's value</span></div>
   <div class="atable">
-    <div class="ar h"><span>Account</span><span>Value</span><span>Used by others</span><span class="r">This %</span></div>
-    {{range .Rows}}{{$id := .ID}}<div class="ar" data-testid="alloc-row" data-id="{{.ID}}">
+    <div class="ar h"><span>Account</span><span>Value</span><span>Used by others</span><span class="r">This %</span><span></span></div>
+    {{range .Rows}}{{$id := .ID}}{{$name := .Name}}<div class="ar" data-testid="alloc-row" data-id="{{.ID}}">
       <span>{{.Name}}<small>{{.Owner}}</small></span><span>{{inrShort .Value}}</span>
       <span>{{template "rowst" dict "R" . "OOB" false}}</span>
       <span><input class="pct{{if .Over}} bad{{end}}" name="pct.{{.ID}}" value="{{.Mine}}" placeholder="0" inputmode="decimal" aria-label="Funding % from {{.Name}}" hx-post="/goals/preview" hx-trigger="input changed delay:250ms" hx-include="#goalform" hx-target="#gsum" hx-swap="outerHTML">
-        {{with index $.Errors (print "pct-" $id)}}<small class="err" data-testid="err-pct-{{$id}}">{{.}}</small>{{end}}</span></div>{{end}}
+        {{with index $.Errors (print "pct-" $id)}}<small class="err" data-testid="err-pct-{{$id}}">{{.}}</small>{{end}}</span>
+      <button type="button" class="x" name="remove" value="{{.ID}}" aria-label="Remove {{$name}}" hx-get="/goals/drawer" hx-include="#goalform" hx-target="#drawer-body">×</button></div>{{end}}
   </div>
+  <select name="add" aria-label="Add account" hx-get="/goals/drawer" hx-trigger="change" hx-include="#goalform" hx-target="#drawer-body">
+    <option value="">Add account…</option>
+    {{range .Add}}<option value="{{.ID}}">{{.Text}}</option>{{end}}
+    {{if .Full}}<optgroup label="Fully used by other goals">{{range .Full}}<option value="{{.ID}}" disabled>{{.Text}}</option>{{end}}</optgroup>{{end}}
+  </select>
   <p class="hint">Only cash and investment accounts of the members are listed. Money lent, cards and loans can't fund a goal.</p>
   {{template "gsum" .Summary}}
-  <footer class="dfoot">
-    {{if .ID}}<button type="submit" class="linkbtn" form="archiveform">Archive goal</button>{{end}}
-    <span class="spacer"></span><button type="button" data-close>Cancel</button>{{template "savebtn" dict "Disabled" (ne .Summary.OverText "") "OOB" false}}
-  </footer>
+  {{if .ID}}<footer class="dfoot"><button type="submit" class="linkbtn" form="archiveform">Archive goal</button></footer>{{end}}
 </form>
 {{if .ID}}<form id="archiveform" method="post" action="/goals/{{.ID}}/archive"></form>{{end}}
 {{end}}

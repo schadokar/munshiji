@@ -5,6 +5,7 @@ import "time"
 type LoanItem struct {
 	ID, Name, Owner string
 	Outstanding     int64
+	Sanctioned      int64
 	Pct             int
 	Selected        bool
 }

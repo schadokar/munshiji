@@ -20,7 +20,7 @@ type LedgerStore struct{ db *sql.DB }
 
 func NewLedgerStore(db *sql.DB) *LedgerStore { return &LedgerStore{db} }
 
-func toAccount(id, profileID, name, kind, nature, class, currency string, tag, parent, cat, archived sql.NullString, createdAt string) models.Account {
+func toAccount(id, profileID, name, kind, nature, class, currency string, tag, parent, cat, archived sql.NullString, limit sql.NullInt64, createdAt string) models.Account {
 	var archivedAt time.Time
 	if archived.Valid {
 		archivedAt = parseTS(archived.String)
@@ -28,7 +28,7 @@ func toAccount(id, profileID, name, kind, nature, class, currency string, tag, p
 	return models.Account{
 		ID: models.ID(id), ProfileID: models.ID(profileID), Name: name, Kind: kind, Nature: nature, Class: class,
 		Currency: models.Currency(currency), TagID: models.ID(tag.String), ParentID: models.ID(parent.String),
-		CatalogueItemID: cat.String, Archived: archived.Valid, CreatedAt: parseTS(createdAt), ArchivedAt: archivedAt,
+		CatalogueItemID: cat.String, CreditLimit: limit.Int64, Archived: archived.Valid, CreatedAt: parseTS(createdAt), ArchivedAt: archivedAt,
 	}
 }
 
@@ -41,7 +41,7 @@ func (s *LedgerStore) CreateAccount(ctx context.Context, a models.Account, loan 
 	q, t := gen.New(tx), ts(now)
 	err = q.InsertAccount(ctx, gen.InsertAccountParams{
 		ID: string(a.ID), ProfileID: string(a.ProfileID), Name: a.Name, Kind: a.Kind, Nature: a.Nature, Class: a.Class,
-		Currency: string(a.Currency), TagID: nullable(string(a.TagID)), ParentAccountID: nullable(string(a.ParentID)),
+		Currency: string(a.Currency), TagID: nullable(string(a.TagID)), CreditLimit: nullInt(a.CreditLimit), ParentAccountID: nullable(string(a.ParentID)),
 		CatalogueItemID: nullable(a.CatalogueItemID), CreatedAt: t, UpdatedAt: t,
 	})
 	if err != nil {
@@ -67,7 +67,7 @@ func (s *LedgerStore) GetAccount(ctx context.Context, id models.ID) (models.Acco
 	if err != nil {
 		return models.Account{}, notFound(err, "account")
 	}
-	return toAccount(r.ID, r.ProfileID, r.Name, r.Kind, r.Nature, r.Class, r.Currency, r.TagID, r.ParentAccountID, r.CatalogueItemID, r.ArchivedAt, r.CreatedAt), nil
+	return toAccount(r.ID, r.ProfileID, r.Name, r.Kind, r.Nature, r.Class, r.Currency, r.TagID, r.ParentAccountID, r.CatalogueItemID, r.ArchivedAt, r.CreditLimit, r.CreatedAt), nil
 }
 
 func (s *LedgerStore) ListAccounts(ctx context.Context, scope models.Scope, includeArchived bool) ([]models.AccountRow, error) {
@@ -83,15 +83,15 @@ func (s *LedgerStore) ListAccounts(ctx context.Context, scope models.Scope, incl
 	out := make([]models.AccountRow, len(rows))
 	for i, r := range rows {
 		out[i] = models.AccountRow{
-			Account: toAccount(r.ID, r.ProfileID, r.Name, r.Kind, r.Nature, r.Class, r.Currency, r.TagID, r.ParentAccountID, r.CatalogueItemID, r.ArchivedAt, r.CreatedAt),
+			Account: toAccount(r.ID, r.ProfileID, r.Name, r.Kind, r.Nature, r.Class, r.Currency, r.TagID, r.ParentAccountID, r.CatalogueItemID, r.ArchivedAt, r.CreditLimit, r.CreatedAt),
 			TagName: r.TagName,
 		}
 	}
 	return out, nil
 }
 
-func (s *LedgerStore) UpdateAccount(ctx context.Context, id models.ID, name string, tagID models.ID, catalogueItemID string, now time.Time) error {
-	n, err := gen.New(s.db).UpdateAccount(ctx, gen.UpdateAccountParams{Name: name, TagID: nullable(string(tagID)),
+func (s *LedgerStore) UpdateAccount(ctx context.Context, id models.ID, name string, tagID models.ID, creditLimit int64, catalogueItemID string, now time.Time) error {
+	n, err := gen.New(s.db).UpdateAccount(ctx, gen.UpdateAccountParams{Name: name, TagID: nullable(string(tagID)), CreditLimit: nullInt(creditLimit),
 		CatalogueItemID: nullable(catalogueItemID), UpdatedAt: ts(now), ID: string(id)})
 	return one(n, err, "account")
 }

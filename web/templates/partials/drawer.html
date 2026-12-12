@@ -41,6 +41,10 @@
   <label class="field"><span>Tag (optional)</span>
     <select name="tag" aria-label="Tag"><option value="">—</option>{{range .Tags}}<option{{if eq . $.Tag}} selected{{end}}>{{.}}</option>{{end}}</select></label>
 
+  {{if .CreditCard}}
+  <label class="field"><span>Credit limit (optional)</span><input name="limit" value="{{.Limit}}" inputmode="decimal" placeholder="e.g. 5,00,000">{{template "err" dict "E" .Errors "K" "limit"}}</label>
+  {{end}}
+
   {{if .LoanTerms}}
   <div class="loanblock" data-testid="loan-terms">
     <h3>Loan terms <span class="muted">shown because kind is a loan</span></h3>
@@ -48,7 +52,7 @@
       <label class="field"><span>Principal</span><input name="principal" value="{{.Principal}}" inputmode="decimal" hx-get="/accounts/emi" hx-trigger="input changed delay:250ms" hx-include="#acctform" hx-target="#emihint" hx-swap="outerHTML">{{template "err" dict "E" .Errors "K" "principal"}}</label>
       <label class="field"><span>Rate % (annual)</span><input name="rate" value="{{.Rate}}" inputmode="decimal" hx-get="/accounts/emi" hx-trigger="input changed delay:250ms" hx-include="#acctform" hx-target="#emihint" hx-swap="outerHTML">{{template "err" dict "E" .Errors "K" "rate"}}</label>
       <label class="field"><span>Tenure (months)</span><input name="tenure" value="{{.Tenure}}" inputmode="numeric" hx-get="/accounts/emi" hx-trigger="input changed delay:250ms" hx-include="#acctform" hx-target="#emihint" hx-swap="outerHTML">{{template "err" dict "E" .Errors "K" "tenure"}}</label>
-      <label class="field"><span>Start date</span><input type="date" name="start" value="{{.Start}}">{{template "err" dict "E" .Errors "K" "start"}}</label>
+      <label class="field"><span>Start date</span><input type="text" data-pick="date" pattern="\d{4}-\d{2}-\d{2}" placeholder="YYYY-MM-DD" inputmode="numeric" autocomplete="off" name="start" value="{{.Start}}">{{template "err" dict "E" .Errors "K" "start"}}</label>
     </div>
     <label class="field"><span>EMI (as per bank)</span><input id="emi" name="emi" value="{{.EMI}}" inputmode="decimal">{{template "err" dict "E" .Errors "K" "emi"}}</label>
     <input type="hidden" name="emi_touched" id="emi_touched" value="{{if .EMITouched}}1{{end}}">
@@ -58,7 +62,7 @@
   {{if not .Edit}}<p class="hint">The account appears as <b>new</b> in the owner's next check-in, opening at 0.</p>{{end}}
 
   <footer class="dfoot">
-    {{if .Edit}}<a class="hist" data-testid="history" href="{{.HistoryHref}}">View history in Reports →</a>{{end}}
+    {{if and .Edit .HistoryHref}}<a class="hist" data-testid="history" href="{{.HistoryHref}}">View history in Reports →</a>{{end}}
     <span class="spacer"></span>
     <button type="button" data-close>Cancel</button><button type="submit">Save account</button>
   </footer>

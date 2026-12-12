@@ -59,7 +59,7 @@ func Eligible(accts []Acct, kinds map[string]models.Kind, members map[string]boo
 	var out []Acct
 	for _, a := range accts {
 		k := kinds[a.Kind]
-		if members[a.Owner] && !a.Archived && k.Nature == "asset" && (k.Class == "cash" || k.Class == "investment") {
+		if members[a.Owner] && !a.Archived && k.Nature == "asset" && (k.Class == "cash" || k.Class == "investment") && k.ID != "brokerage" {
 			out = append(out, a)
 		}
 	}
@@ -161,7 +161,7 @@ func GoalValues(g Goal) url.Values {
 
 // GoalDrawer builds the drawer from form values. A row is "over" when this goal's % plus what
 // other active goals use passes 100.
-func GoalDrawer(goals []Goal, accts []Acct, kinds map[string]models.Kind, v url.Values, errs map[string]string) view.GoalDrawer {
+func GoalDrawer(goals []Goal, accts []Acct, kinds map[string]models.Kind, v url.Values, errs map[string]string, household bool) view.GoalDrawer {
 	d := view.GoalDrawer{ID: v.Get("id"), Title: "New goal", Name: v.Get("name"), Target: v.Get("target"), Date: v.Get("date"), Errors: errs}
 	on := map[string]bool{}
 	for _, m := range v["member"] {
@@ -189,6 +189,19 @@ func GoalDrawer(goals []Goal, accts []Acct, kinds map[string]models.Kind, v url.
 		owner, _ := ProfileBySlug(a.Owner)
 		mine, _ := ParsePct(v.Get("pct." + a.ID))
 		others := OthersBP(goals, d.ID, a.ID)
+		if !v.Has("pct." + a.ID) { // not in the goal yet: offered in the dropdown
+			who := ""
+			if household {
+				who = owner.Name
+			}
+			opt := view.NewAddOpt(a.ID, a.Name, who, BPText(others), a.Value)
+			if others >= 10000 {
+				d.Full = append(d.Full, opt)
+			} else {
+				d.Add = append(d.Add, opt)
+			}
+			continue
+		}
 		r := view.AllocRow{ID: a.ID, Name: a.Name, Owner: owner.Name, Value: a.Value, Mine: v.Get("pct." + a.ID), Others: BPText(others),
 			Free: BPText(max(0, 10000-others)), OthersPct: min(100, others/100), MinePct: min(100-min(100, others/100), mine/100)}
 		if r.Over = others+mine > 10000; r.Over {

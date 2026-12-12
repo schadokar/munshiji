@@ -240,3 +240,19 @@ func TestCompute_Overflow(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 }
+
+// T-22.6: invested is display only; February's figures do not move.
+func TestCompute_T22_06_InvestedChangesNothing(t *testing.T) {
+	plain := compute(t, ck1(), ck2())
+	feb := ck2()
+	for i, b := range feb.Balances {
+		if accounts[b.AccountID].Nature == "asset" {
+			feb.Balances[i].Invested = func(n int64) *int64 { return &n }(rs(12345600))
+		}
+	}
+	got := compute(t, ck1(), feb)
+	if got.Spending != plain.Spending || got.Untracked != plain.Untracked || got.Invested != plain.Invested || got.AddedToCash != plain.AddedToCash ||
+		got.Assets != plain.Assets || got.Income != plain.Income {
+		t.Errorf("figures moved: %+v vs %+v", got, plain)
+	}
+}

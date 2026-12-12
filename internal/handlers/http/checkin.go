@@ -85,6 +85,7 @@ func (d *ciData) opts(keep func(models.AccountRow) bool) (out []view.Opt) {
 // one before it (for the "last" column).
 type lastValues struct {
 	balances, prevBalances map[models.ID]int64
+	invested               map[models.ID]*int64 // cost basis typed last time (D-064)
 	hasPrev                bool
 	income                 []models.IncomeLine
 	prevIncome             map[models.ID]int64
@@ -97,14 +98,14 @@ type lastValues struct {
 // newFormValues prefills a new check-in from the profile's last one (D-043: accounts added
 // since show as new with opening 0).
 func (s *Server) newFormValues(ctx context.Context, d *ciData) (lastValues, error) {
-	lv := lastValues{balances: map[models.ID]int64{}, prevBalances: map[models.ID]int64{}, contrib: map[models.ID]int64{}, prevContrib: map[models.ID]int64{},
+	lv := lastValues{balances: map[models.ID]int64{}, invested: map[models.ID]*int64{}, prevBalances: map[models.ID]int64{}, contrib: map[models.ID]int64{}, prevContrib: map[models.ID]int64{},
 		prevIncome: map[models.ID]int64{}, fx: map[models.Currency]int64{}}
 	pf, err := s.Checkins.Prefill(ctx, d.profile.ID)
 	if err != nil {
 		return lv, err
 	}
 	for _, b := range pf.Balances {
-		lv.balances[b.AccountID] = b.Amount
+		lv.balances[b.AccountID], lv.invested[b.AccountID] = b.Amount, b.Invested
 		if !b.New { // an account added since the last check-in has no earlier value (D-043)
 			lv.prevBalances[b.AccountID] = b.Amount
 			lv.hasPrev = true
@@ -134,10 +135,10 @@ func (s *Server) newFormValues(ctx context.Context, d *ciData) (lastValues, erro
 
 // editFormValues takes the stored check-in's values against its predecessor's.
 func (s *Server) editFormValues(ctx context.Context, v checkin.View, d *ciData) (lastValues, error) {
-	lv := lastValues{balances: map[models.ID]int64{}, prevBalances: map[models.ID]int64{}, contrib: map[models.ID]int64{}, prevContrib: map[models.ID]int64{},
+	lv := lastValues{balances: map[models.ID]int64{}, invested: map[models.ID]*int64{}, prevBalances: map[models.ID]int64{}, contrib: map[models.ID]int64{}, prevContrib: map[models.ID]int64{},
 		prevIncome: map[models.ID]int64{}, fx: map[models.Currency]int64{}, date: v.CheckedOn}
 	for _, b := range v.Balances {
-		lv.balances[b.AccountID] = b.Amount
+		lv.balances[b.AccountID], lv.invested[b.AccountID] = b.Amount, b.Invested
 	}
 	for _, x := range v.Contributions {
 		lv.contrib[x.AccountID] = x.Amount
@@ -217,7 +218,10 @@ func (s *Server) buildForm(ctx context.Context, d *ciData, lv lastValues, dateIS
 		}
 		_, had := lv.prevBalances[a.ID]
 		r := view.CheckinRow{ID: string(a.ID), Name: a.Name, Kind: a.KindLabel, Tag: tag, Note: note, Value: amountText(lv.balances[a.ID]),
-			Prev: lv.prevBalances[a.ID], Child: a.ParentID != "", New: lv.hasPrev && !had}
+			Prev: lv.prevBalances[a.ID], Child: a.ParentID != "", New: lv.hasPrev && !had, Asset: a.Nature == "asset"}
+		if inv := lv.invested[a.ID]; inv != nil {
+			r.Invested = amountText(*inv)
+		}
 		if a.Currency != base {
 			r.Currency = string(a.Currency)
 		}
@@ -433,7 +437,12 @@ func (s *Server) parseCheckin(r *http.Request, d *ciData) *postedCheckin {
 		return n
 	}
 	for _, id := range sortedFormKeys(r, "acc.") {
-		in.Balances = append(in.Balances, models.CheckinBalance{AccountID: models.ID(id), Amount: money(r.PostFormValue("acc." + id))})
+		b := models.CheckinBalance{AccountID: models.ID(id), Amount: money(r.PostFormValue("acc." + id))}
+		if v := strings.TrimSpace(r.PostFormValue("inv." + id)); v != "" { // blank = not tracked
+			n := money(v)
+			b.Invested = &n
+		}
+		in.Balances = append(in.Balances, b)
 	}
 	for _, id := range sortedFormKeys(r, "con.") {
 		if n := money(r.PostFormValue("con." + id)); n != 0 {
@@ -817,6 +826,9 @@ func keepPosted(f *view.CheckinForm, r *http.Request) {
 			for i, row := range g.Rows {
 				if v, ok := r.PostForm["acc."+row.ID]; ok {
 					g.Rows[i].Value = v[0]
+				}
+				if v, ok := r.PostForm["inv."+row.ID]; ok {
+					g.Rows[i].Invested = v[0]
 				}
 			}
 		}

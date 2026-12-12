@@ -74,6 +74,10 @@ th{color:var(--muted);font-weight:400}
 .seg{display:inline-flex;border:var(--outline);border-radius:8px;overflow:hidden;box-shadow:var(--shadow)}
 .seg button{border:0;border-radius:0;box-shadow:none;background:var(--surface);color:var(--muted);font-weight:400}
 .seg button.on{background:var(--accent);color:var(--ink);font-weight:700}
+.seg a{padding:6px 14px;background:var(--surface);color:var(--muted);text-decoration:none}
+.seg a+a,.seg button+button{border-left:var(--outline)}
+.seg a.on{background:var(--accent);color:var(--ink);font-weight:700}
+.card-h .seg{margin-left:14px}
 .block{padding:0;overflow:hidden;margin-bottom:16px}
 .block header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:#efe4d5;border-bottom:var(--outline)}
 .block header a{margin-left:auto;font-size:12px;color:var(--ink)}
@@ -133,6 +137,7 @@ button.link:hover{color:var(--ink)}
 .group span{text-transform:none;letter-spacing:0}
 .row{display:grid;grid-template-columns:minmax(0,1fr) 110px 150px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line)}
 .row:last-child{border-bottom:0}
+.row.hasinv{grid-template-columns:minmax(0,1fr) 110px 150px 130px}
 .row.x{grid-template-columns:minmax(0,1fr) 110px 150px 24px}
 .row .name small{display:block;color:var(--muted);font-size:11px}
 .row .prev{text-align:right;color:var(--muted);font-size:12px}
@@ -177,13 +182,19 @@ button.link:hover{color:var(--ink)}
 .nwline .asof{margin-left:auto;font-size:12px}
 .sheet{padding:0;overflow:hidden;margin-bottom:18px}
 .sheet h2{display:flex;justify-content:space-between;margin:0;padding:12px 16px;font-size:15px;border-bottom:var(--outline);background:#efe4d5}
-.arow{display:grid;grid-template-columns:minmax(0,2.2fr) 1.1fr .8fr 1fr 1fr 1fr;gap:10px;align-items:center;padding:8px 16px;border-top:1px dashed var(--line)}
-.solo .arow{grid-template-columns:minmax(0,2.2fr) 1.1fr 1fr 1fr 1fr}
+.arow{display:grid;grid-template-columns:minmax(0,2.2fr) 1.1fr .8fr .9fr 1fr 1fr 1.3fr 1fr;gap:10px;align-items:center;padding:8px 16px;border-top:1px dashed var(--line)}
+.solo .arow{grid-template-columns:minmax(0,2.2fr) 1.1fr .9fr 1fr 1fr 1.3fr 1fr}
 .arow[data-id]:not(.h){cursor:pointer}
 .arow[data-id]:not(.h):hover{background:#f2e9dc}
 .arow.h{font-size:11px;color:var(--muted);text-transform:uppercase;border-top:0;cursor:default}
 .arow.child .nm{padding-left:26px}
-.grp{display:flex;justify-content:space-between;padding:8px 16px;background:#f3eadc;font-size:12px;border-top:1px solid var(--line)}
+.arow.sum{cursor:pointer;list-style:none}
+.arow.sum::-webkit-details-marker{display:none}
+.arow.sum:hover{background:#f2e9dc}
+.arow.sum:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.mk::before{content:"▸";display:inline-block;width:14px}
+details[open]>.arow.sum .mk::before{content:"▾"}
+.grp{padding:8px 16px;background:#f3eadc;font-size:12px;border-top:1px solid var(--line)}
 .grp b{font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:11px}
 .nm{display:flex;align-items:center;gap:8px;min-width:0}
 .av{width:24px;height:24px;border-radius:50%;border:var(--outline);display:grid;place-items:center;font-size:10px;font-weight:700;background:var(--accent);flex:none}
@@ -198,6 +209,8 @@ body.open .scrim{display:block}
 body.open .drawer{transform:none}
 .dhead{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:var(--outline)}
 .dhead h2{margin:0;font-size:15px}
+.dhead.pinned{position:sticky;top:0;z-index:2;background:var(--surface);gap:10px}
+.dhead.pinned button[data-close]{background:var(--surface)}
 .x{border:0;box-shadow:none;background:none;font-size:20px;padding:0 6px}
 .dbody{padding:14px 18px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -214,7 +227,7 @@ body.open .drawer{transform:none}
 .dfoot{display:flex;gap:10px;align-items:center;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 .dfoot .hist{color:var(--ink);font-size:12px}
 .archive{padding:0 18px 18px}
-.field input[type=date]{font:inherit}
+
 .dfoot button[data-close]{background:var(--surface)}
 
 /* loans */
@@ -239,6 +252,8 @@ body.open .drawer{transform:none}
 .stat .n.bad{color:var(--spending)}
 .card-h{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:var(--outline);background:#efe4d5}
 .card-h h3{margin:0;font-size:13px}
+.card-t{display:flex;flex-direction:column;gap:2px;min-width:0}
+.card-t h2{margin:0}
 .card-h .muted{font-size:11.5px}
 .card table th:last-child,.card table td:last-child,.card table th:not(:first-child),.card table td:not(:first-child){text-align:right}
 .note{font-size:11px;padding:0 6px;border-radius:4px;border:1px solid var(--ink);background:#fbe5bd;margin-left:6px}
@@ -268,10 +283,12 @@ body.open .drawer{transform:none}
 .drawer.wide{width:520px}
 .members{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
 .members label{display:flex;gap:6px;align-items:center;padding:4px 10px;border:var(--outline);border-radius:99px;cursor:pointer;background:#fffaf3}
-.atable .ar{display:grid;grid-template-columns:minmax(0,1fr) 70px 150px 74px;gap:8px;align-items:center;padding:6px 0;border-top:1px dashed var(--line)}
+.atable .ar{display:grid;grid-template-columns:minmax(0,1fr) 70px 150px 74px 28px;gap:8px;align-items:center;padding:6px 0;border-top:1px dashed var(--line)}
 .atable .ar.h{font-size:11px;color:var(--muted);text-transform:uppercase;border-top:0}
 .atable small{display:block;color:var(--muted);font-size:11px}
 .atable small.err{color:var(--spending)}
+.atable .x{padding:0;width:28px;height:28px;line-height:1;border-radius:6px}
+.dbody select[name=add]{width:100%;max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-sizing:border-box;font:inherit;color:var(--ink);background:var(--paper);border:var(--outline);border-radius:8px;padding:8px 10px;margin-top:8px}
 .used{height:8px;border:1px solid var(--ink);border-radius:99px;overflow:hidden;display:flex;background:#fffaf3}
 .used i{display:block;height:100%}
 .pct{width:100%;box-sizing:border-box;text-align:right;padding:5px 6px;border-radius:8px;border:var(--outline);background:#fffaf3;font:inherit}
@@ -369,3 +386,41 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,su
 .amts .amt{flex:1;min-width:0}
 .amts [hidden]{display:none}
 .atable .ar:has(.st small.err) .pct{background:#f8d5cf}
+
+/* Open dropdown lists in the app's style where the browser supports customizable selects
+   (Chrome/Edge today); other browsers keep their native list. */
+@supports (appearance: base-select) {
+  select,::picker(select){appearance:base-select}
+  select{display:inline-flex;align-items:center;justify-content:space-between;gap:8px}
+  select::picker-icon{content:"▾";color:var(--muted)}
+  select:open::picker-icon{content:"▴"}
+  ::picker(select){background:var(--surface);color:var(--ink);border:var(--outline);box-shadow:var(--shadow);border-radius:8px;padding:4px;margin-top:4px;font:13px/1.5 "JetBrains Mono",ui-monospace,monospace;max-height:min(60vh,420px)}
+  select option{padding:6px 10px;border-radius:6px}
+  select option:hover,select option:focus-visible{background:var(--paper);outline:none}
+  select option:checked{background:var(--accent);font-weight:700}
+  select option::checkmark{content:"✓";margin-right:6px}
+  select optgroup legend{padding:8px 10px 2px;color:var(--muted);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+}
+
+/* date and month picker (datepick.js) */
+.datepick{position:fixed;z-index:30;width:252px;box-sizing:border-box;background:var(--surface);border:var(--outline);box-shadow:var(--shadow);border-radius:var(--radius);padding:10px;font:13px/1.5 "JetBrains Mono",ui-monospace,monospace}
+.dp-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.dp-title{font-weight:700}
+.datepick button{font:inherit;color:var(--ink);background:transparent;border:1.5px solid transparent;box-shadow:none;border-radius:8px;padding:0;cursor:pointer}
+.dp-nav{width:28px;height:28px;font-weight:700;border-color:var(--ink)!important;background:var(--surface)!important}
+.dp-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.dp-months{grid-template-columns:repeat(3,1fr);gap:6px}
+.dp-dow{color:var(--muted);font-size:11px}
+.dp-cell{height:30px}
+.dp-months .dp-cell{height:38px}
+.dp-cell:hover{background:var(--paper)!important}
+.dp-out{color:var(--muted)!important}
+.dp-today{border-color:var(--ink)!important}
+.dp-cell[aria-selected]{background:var(--accent)!important;font-weight:700}
+.datepick button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.head input[data-pick],.filters input[data-pick],.range input[data-pick]{width:11ch}
+/* the goal drawer's Add account list stays inside the drawer: as wide as the field, long names wrap */
+@supports (appearance: base-select) {
+  .dbody select[name=add]::picker(select){width:anchor-size(width);max-width:calc(100vw - 24px);box-sizing:border-box}
+  .dbody select[name=add] option{white-space:normal}
+}

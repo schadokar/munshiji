@@ -6,8 +6,8 @@
   <span class="spacer"></span>
   {{if eq .Tab "summary"}}
   <form method="get" action="/reports" class="range"><input type="hidden" name="tab" value="summary">
-    <label>From <input type="month" name="from" value="{{.Summary.From}}"></label>
-    <label>To <input type="month" name="to" value="{{.Summary.To}}"></label><button type="submit">Apply</button></form>
+    <label>From <input type="text" data-pick="month" pattern="\d{4}-\d{2}" placeholder="YYYY-MM" inputmode="numeric" autocomplete="off" name="from" value="{{.Summary.From}}"></label>
+    <label>To <input type="text" data-pick="month" pattern="\d{4}-\d{2}" placeholder="YYYY-MM" inputmode="numeric" autocomplete="off" name="to" value="{{.Summary.To}}"></label><button type="submit">Apply</button></form>
   {{end}}
 </div>
 

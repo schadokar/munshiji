@@ -23,7 +23,7 @@ func (q *Queries) CountActiveChildren(ctx context.Context, parentAccountID sql.N
 }
 
 const getAccount = `-- name: GetAccount :one
-SELECT id, profile_id, name, kind, nature, class, currency, tag_id, parent_account_id, catalogue_item_id, archived_at, created_at, updated_at FROM accounts WHERE id = ?
+SELECT id, profile_id, name, kind, nature, class, currency, tag_id, credit_limit, parent_account_id, catalogue_item_id, archived_at, created_at, updated_at FROM accounts WHERE id = ?
 `
 
 func (q *Queries) GetAccount(ctx context.Context, id string) (Account, error) {
@@ -38,6 +38,7 @@ func (q *Queries) GetAccount(ctx context.Context, id string) (Account, error) {
 		&i.Class,
 		&i.Currency,
 		&i.TagID,
+		&i.CreditLimit,
 		&i.ParentAccountID,
 		&i.CatalogueItemID,
 		&i.ArchivedAt,
@@ -48,8 +49,8 @@ func (q *Queries) GetAccount(ctx context.Context, id string) (Account, error) {
 }
 
 const insertAccount = `-- name: InsertAccount :exec
-INSERT INTO accounts (id, profile_id, name, kind, nature, class, currency, tag_id, parent_account_id, catalogue_item_id, created_at, updated_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+INSERT INTO accounts (id, profile_id, name, kind, nature, class, currency, tag_id, credit_limit, parent_account_id, catalogue_item_id, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 `
 
 type InsertAccountParams struct {
@@ -61,6 +62,7 @@ type InsertAccountParams struct {
 	Class           string
 	Currency        string
 	TagID           sql.NullString
+	CreditLimit     sql.NullInt64
 	ParentAccountID sql.NullString
 	CatalogueItemID sql.NullString
 	CreatedAt       string
@@ -77,6 +79,7 @@ func (q *Queries) InsertAccount(ctx context.Context, arg InsertAccountParams) er
 		arg.Class,
 		arg.Currency,
 		arg.TagID,
+		arg.CreditLimit,
 		arg.ParentAccountID,
 		arg.CatalogueItemID,
 		arg.CreatedAt,
@@ -135,7 +138,7 @@ func (q *Queries) InsertLoanRate(ctx context.Context, arg InsertLoanRateParams) 
 }
 
 const listAccounts = `-- name: ListAccounts :many
-SELECT a.id, a.profile_id, a.name, a.kind, a.nature, a.class, a.currency, a.tag_id, a.parent_account_id, a.catalogue_item_id, a.archived_at, a.created_at, a.updated_at, COALESCE(t.name, '') AS tag_name
+SELECT a.id, a.profile_id, a.name, a.kind, a.nature, a.class, a.currency, a.tag_id, a.credit_limit, a.parent_account_id, a.catalogue_item_id, a.archived_at, a.created_at, a.updated_at, COALESCE(t.name, '') AS tag_name
 FROM accounts a LEFT JOIN tags t ON t.id = a.tag_id
 WHERE a.profile_id IN (/*SLICE:profile_ids*/?) AND (a.archived_at IS NULL OR ? = 1)  -- include archived; plain ? because sqlc's ?2 breaks with sqlc.slice
 ORDER BY a.name, a.id
@@ -155,6 +158,7 @@ type ListAccountsRow struct {
 	Class           string
 	Currency        string
 	TagID           sql.NullString
+	CreditLimit     sql.NullInt64
 	ParentAccountID sql.NullString
 	CatalogueItemID sql.NullString
 	ArchivedAt      sql.NullString
@@ -192,6 +196,7 @@ func (q *Queries) ListAccounts(ctx context.Context, arg ListAccountsParams) ([]L
 			&i.Class,
 			&i.Currency,
 			&i.TagID,
+			&i.CreditLimit,
 			&i.ParentAccountID,
 			&i.CatalogueItemID,
 			&i.ArchivedAt,
@@ -231,12 +236,13 @@ func (q *Queries) SetAccountArchivedAt(ctx context.Context, arg SetAccountArchiv
 }
 
 const updateAccount = `-- name: UpdateAccount :execrows
-UPDATE accounts SET name = ?, tag_id = ?, catalogue_item_id = ?, updated_at = ? WHERE id = ?
+UPDATE accounts SET name = ?, tag_id = ?, credit_limit = ?, catalogue_item_id = ?, updated_at = ? WHERE id = ?
 `
 
 type UpdateAccountParams struct {
 	Name            string
 	TagID           sql.NullString
+	CreditLimit     sql.NullInt64
 	CatalogueItemID sql.NullString
 	UpdatedAt       string
 	ID              string
@@ -246,6 +252,7 @@ func (q *Queries) UpdateAccount(ctx context.Context, arg UpdateAccountParams) (i
 	result, err := q.exec(ctx, q.updateAccountStmt, updateAccount,
 		arg.Name,
 		arg.TagID,
+		arg.CreditLimit,
 		arg.CatalogueItemID,
 		arg.UpdatedAt,
 		arg.ID,

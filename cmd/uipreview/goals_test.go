@@ -30,8 +30,8 @@ func TestGoalCards(t *testing.T) { // G-01, G-02, G-05
 		t.Fatalf("cards %s", got)
 	}
 	home := card(d, "home-dp")
-	for _, want := range []string{"Dec 2027", "₹9.7 L of ₹30.0 L · 32%", "₹20.3 L left", "12 months", "₹1.7 L/month", "Self ₹7.9 L", "Spouse ₹1.9 L", "shared",
-		"Stocks · Zerodha · Self 100% = ₹4.8 L", "Axis Bluechip Fund – Direct Growth · Self 50% = ₹3.1 L", "Kotak Savings · Spouse 40% = ₹38,600"} {
+	for _, want := range []string{"Dec 2027", "₹9.7 L of ₹30.0 L", "32% complete", "₹20.3 L left", "12 months", "₹1.7 L/month", "Self ₹7.9 L", "Spouse ₹1.9 L", "shared",
+		"Stocks · Zerodha · Self 100% ₹4.8 L", "Axis Bluechip Fund – Direct Growth · Self 50% ₹3.1 L", "Kotak Savings · Spouse 40% ₹38,600"} {
 		if !strings.Contains(txt(home), want) {
 			t.Errorf("Home card %q lacks %q", txt(home), want)
 		}
@@ -47,7 +47,7 @@ func TestGoalCards(t *testing.T) { // G-01, G-02, G-05
 		}
 	}
 	em := card(d, "emergency")
-	if !em.HasClass("done") || !strings.Contains(txt(em.Find(".badge")), "achieved") || em.Find(".pace").Length() != 0 || !strings.Contains(txt(em), "₹2.5 L of ₹2.4 L · 100%") {
+	if !em.HasClass("done") || !strings.Contains(txt(em.Find(".badge")), "achieved") || em.Find(".pace").Length() != 0 || !strings.Contains(txt(em), "₹2.5 L of ₹2.4 L") {
 		t.Errorf("achieved card: %q", txt(em))
 	}
 }
@@ -72,6 +72,12 @@ func rowIDs(d *goquery.Document) string {
 	return strings.Join(ids, ",")
 }
 
+func addIDs(d *goquery.Document) string {
+	var ids []string
+	d.Find(`select[name=add] option[value!=""]`).Each(func(_ int, r *goquery.Selection) { ids = append(ids, r.AttrOr("value", "")) })
+	return strings.Join(ids, ",")
+}
+
 func TestGoalDrawerNew(t *testing.T) { // G-06 (H), G-07, G-12, UT-8.2
 	e := newEnv(t, true)
 	d := drawerDoc(t, e, "/goals/drawer")
@@ -83,7 +89,7 @@ func TestGoalDrawerNew(t *testing.T) { // G-06 (H), G-07, G-12, UT-8.2
 			t.Errorf("missing %s", n)
 		}
 	}
-	if d.Find(`input[name=date]`).AttrOr("type", "") != "month" {
+	if d.Find(`input[name=date]`).AttrOr("data-pick", "") != "month" {
 		t.Error("date is a month input")
 	}
 	var mem []string
@@ -97,15 +103,31 @@ func TestGoalDrawerNew(t *testing.T) { // G-06 (H), G-07, G-12, UT-8.2
 	if strings.Join(mem, ",") != "self*,spouse,mom" {
 		t.Errorf("members %v (Self ticked, Dad never listed)", mem)
 	}
-	// only Self's cash and investment assets: no loan, no card, no money lent
-	if got := rowIDs(d); got != "hdfc-savings,zerodha-coin,axis-bluechip,stocks-zerodha,ppf,epf-self" {
+	// a new goal has no rows; the dropdown offers only Self's cash and investment assets: no loan, no card, no money lent (T-30.1)
+	if got := rowIDs(d); got != "" {
 		t.Errorf("allocation rows %s", got)
 	}
+	if got := addIDs(d); got != "hdfc-savings,axis-bluechip,ppf,epf-self,stocks-zerodha" { // Stocks is 100% used: last, in the disabled group
+		t.Errorf("dropdown %s", got)
+	}
 	for _, bad := range []string{"home-loan", "icici-amazon", "lent-ramesh", "car-loan", "hdfc-millennia"} {
-		if d.Find(`[data-id="`+bad+`"]`).Length() != 0 {
+		if d.Find(`option[value="`+bad+`"]`).Length() != 0 {
 			t.Errorf("%s must never be listed", bad)
 		}
 	}
+	if o := txt(d.Find(`option[value="axis-bluechip"]`)); !strings.Contains(o, "₹6.1 L · 70% used by others") {
+		t.Errorf("axis option %q", o)
+	}
+	// picking adds one empty row and it leaves the dropdown; × brings it back (T-30.2)
+	d = drawerDoc(t, e, "/goals/drawer?member=self&add=axis-bluechip")
+	if rowIDs(d) != "axis-bluechip" || d.Find(`option[value="axis-bluechip"]`).Length() != 0 || d.Find(`button[name=remove][value="axis-bluechip"]`).Length() != 1 {
+		t.Errorf("after add: rows %q", rowIDs(d))
+	}
+	d = drawerDoc(t, e, "/goals/drawer?member=self&pct.axis-bluechip=&remove=axis-bluechip")
+	if rowIDs(d) != "" || d.Find(`option[value="axis-bluechip"]`).Length() != 1 {
+		t.Error("remove should put the account back in the dropdown")
+	}
+	d = drawerDoc(t, e, "/goals/drawer?member=self&add=axis-bluechip")
 	// G-07: value, used by other goals, free, this goal's % input
 	axis := d.Find(`[data-testid="alloc-row"][data-id="axis-bluechip"]`)
 	if !strings.Contains(txt(axis), "₹6.1 L") || !strings.Contains(txt(axis), "70% other · 30% free") || axis.Find(`input[name="pct.axis-bluechip"]`).Length() != 1 {
@@ -123,8 +145,11 @@ func TestGoalDrawerNew(t *testing.T) { // G-06 (H), G-07, G-12, UT-8.2
 		t.Error("spouse scope should tick Spouse")
 	}
 	d = drawerDoc(t, e, "/goals/drawer?member=self&member=spouse")
-	if got := rowIDs(d); !strings.Contains(got, "kotak-savings") || !strings.Contains(got, "ppfas-flexi") || strings.Contains(got, "car-loan") {
-		t.Errorf("Self + Spouse rows %s", got)
+	if got := addIDs(d); !strings.Contains(got, "kotak-savings") || !strings.Contains(got, "ppfas-flexi") || strings.Contains(got, "car-loan") {
+		t.Errorf("Self + Spouse options %s", got)
+	}
+	if o := txt(d.Find(`option[value="kotak-savings"]`)); !strings.HasSuffix(o, "Spouse") { // Household Scope names the owner
+		t.Errorf("owner in option %q", o)
 	}
 }
 
@@ -261,12 +286,12 @@ func TestGoalSaveEditArchive(t *testing.T) { // G-03, G-04, G-14
 		!strings.Contains(txt(d.Find(`[data-testid="show-archived"]`)), "Hide archived (2)") {
 		t.Error("archived goal not under Show archived")
 	}
-	dr := drawerDoc(t, e, "/goals/drawer")
+	dr := drawerDoc(t, e, "/goals/drawer?member=self&add=axis-bluechip")
 	if got := txt(dr.Find(`[data-testid="alloc-row"][data-id="axis-bluechip"]`)); !strings.Contains(got, "50% other · 50% free") {
 		t.Errorf("archiving should free its %%: %q", got)
 	}
 	e.do("POST", "/goals/europe/unarchive", url.Values{}, c)
-	if got := txt(drawerDoc(t, e, "/goals/drawer").Find(`[data-testid="alloc-row"][data-id="axis-bluechip"]`)); !strings.Contains(got, "70% other · 30% free") {
+	if got := txt(drawerDoc(t, e, "/goals/drawer?member=self&add=axis-bluechip").Find(`[data-testid="alloc-row"][data-id="axis-bluechip"]`)); !strings.Contains(got, "70% other · 30% free") {
 		t.Errorf("after unarchive: %q", got)
 	}
 	if e.do("POST", "/goals/nope/archive", url.Values{}, c).StatusCode != 404 {

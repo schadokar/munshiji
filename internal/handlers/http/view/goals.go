@@ -52,6 +52,18 @@ type AllocRow struct {
 	Over                                        bool
 }
 
+// AddOpt is one entry of the drawer's "Add account" dropdown.
+type AddOpt struct{ ID, Text string }
+
+// NewAddOpt words an option "Name · ₹value · x% used by others", plus the owner in the Household Scope (owner "" otherwise).
+func NewAddOpt(id, name, owner, usedText string, value int64) AddOpt {
+	t := name + " · " + inrShort(value) + " · " + usedText + "% used by others"
+	if owner != "" {
+		t += " · " + owner
+	}
+	return AddOpt{ID: id, Text: t}
+}
+
 type GoalSummary struct {
 	Funded, Target int64
 	Pct            int
@@ -62,6 +74,7 @@ type GoalDrawer struct {
 	ID, Title, Name, Target, Date, Prev, DroppedText string
 	Members                                          []MemberOpt
 	Rows                                             []AllocRow
+	Add, Full                                        []AddOpt // accounts not yet in the goal; Full are 100% used by other goals
 	Summary                                          GoalSummary
 	Errors                                           map[string]string
 	Archived                                         bool

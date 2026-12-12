@@ -12,6 +12,7 @@ type Account struct {
 	Class           string // cash | investment | loan | receivable
 	Currency        Currency
 	TagID           ID     // "" = none
+	CreditLimit     int64  // credit cards only, account currency; 0 = not set (D-064)
 	ParentID        ID     // brokerage for holdings (D-055); "" = none
 	CatalogueItemID string // "" = typed by hand, unlinked
 	Archived        bool

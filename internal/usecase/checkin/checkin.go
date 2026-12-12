@@ -101,8 +101,12 @@ func (s *Service) validate(ctx context.Context, in *models.Checkin) error {
 	}
 	seen := map[models.ID]bool{}
 	for _, b := range in.Balances {
-		if _, err := own(b.AccountID); err != nil {
+		a, err := own(b.AccountID)
+		if err != nil {
 			return err
+		}
+		if b.Invested != nil && (*b.Invested < 0 || a.Nature != "asset") {
+			return invalid("invested must be zero or more, and only for an asset (%q)", a.Name)
 		}
 		if seen[b.AccountID] {
 			return invalid("two balances for one account")
@@ -349,7 +353,8 @@ func (s *Service) LatestCheckin(ctx context.Context, profile models.ID) (models.
 type PrefillLine struct {
 	AccountID models.ID
 	Amount    int64
-	New       bool // added since the last check-in: opening value is 0 (D-043)
+	Invested  *int64 // last check-in's cost basis (D-064)
+	New       bool   // added since the last check-in: opening value is 0 (D-043)
 }
 
 type Prefill struct {
@@ -373,14 +378,14 @@ func (s *Service) Prefill(ctx context.Context, profile models.ID) (Prefill, erro
 	if err != nil && !errors.Is(err, models.ErrNotFound) {
 		return Prefill{}, err
 	}
-	last := map[models.ID]int64{}
+	last := map[models.ID]models.CheckinBalance{}
 	for _, b := range prev.Balances {
-		last[b.AccountID] = b.Amount
+		last[b.AccountID] = b
 	}
 	p := Prefill{Income: prev.Income, Contributions: prev.Contributions}
 	for _, r := range rows {
-		amount, had := last[r.ID]
-		p.Balances = append(p.Balances, PrefillLine{AccountID: r.ID, Amount: amount, New: hasPrev && !had})
+		b, had := last[r.ID]
+		p.Balances = append(p.Balances, PrefillLine{AccountID: r.ID, Amount: b.Amount, Invested: b.Invested, New: hasPrev && !had})
 	}
 	return p, nil
 }

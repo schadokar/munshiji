@@ -118,9 +118,16 @@ func (s *Server) timelinePage(r *http.Request, c *reqCtx, selID string) (view.Ti
 	order := []string{"Cash & bank", "Brokerages", "Investments", "Money lent", "Credit cards", "Loans"}
 	groups := map[string][]models.AccountRow{}
 	for _, a := range rows {
+		if a.Kind == "brokerage" { // idle cash only (D-065): its holdings are listed, it is not
+			if string(a.ID) == selID {
+				pg.Missing = "A brokerage account only holds idle cash, so it has no timeline. Pick one of its holdings."
+				selID = ""
+			}
+			continue
+		}
 		groups[groupOf(a)] = append(groups[groupOf(a)], a)
 	}
-	if selID == "" {
+	if selID == "" && pg.Missing == "" {
 		for _, t := range order {
 			if len(groups[t]) > 0 {
 				selID = string(groups[t][0].ID)
@@ -144,7 +151,7 @@ func (s *Server) timelinePage(r *http.Request, c *reqCtx, selID string) (view.Ti
 		pg.Picker = append(pg.Picker, g)
 	}
 	if sel == nil {
-		if selID != "" {
+		if selID != "" && pg.Missing == "" {
 			pg.Missing = "Unknown account."
 			if _, err := s.Ledger.GetAccount(ctx, models.ID(selID)); err == nil {
 				pg.Missing = "That account isn't in this Scope."

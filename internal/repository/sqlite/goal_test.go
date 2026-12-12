@@ -92,12 +92,12 @@ func TestGoal_T9_02_EligibleAccounts(t *testing.T) {
 			Allocations: []models.Allocation{{AccountID: account, ShareBP: 1000}}})
 		return err
 	}
-	for _, ok := range []string{"hdfc", "fd1", "ppfas", "zer"} {
+	for _, ok := range []string{"hdfc", "fd1", "ppfas"} {
 		if err := try(g.acc[ok], g.sir.ID); err != nil {
 			t.Errorf("%s: %v", ok, err)
 		}
 	}
-	for name, id := range map[string]models.ID{"loan": g.acc["loan"], "receivable": g.acc["lent"], "credit card": g.acc["card"], "unknown": "nope"} {
+	for name, id := range map[string]models.ID{"loan": g.acc["loan"], "receivable": g.acc["lent"], "credit card": g.acc["card"], "brokerage": g.acc["zer"], "unknown": "nope"} {
 		if err := try(id, g.sir.ID); !errors.Is(err, models.ErrInvalid) {
 			t.Errorf("%s: %v", name, err)
 		}

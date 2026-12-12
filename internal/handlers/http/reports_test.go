@@ -133,3 +133,26 @@ func TestReports_Timeline(t *testing.T) {
 		t.Error("an account with no check-in has no empty state")
 	}
 }
+
+// A brokerage account only holds idle cash (D-065), so it has no timeline; its holdings still do.
+func TestReports_TimelineSkipsBrokerage(t *testing.T) {
+	e := newSeeded(t)
+	zerodha, ppfas := string(e.acc["Zerodha Coin"]), string(e.acc["PPFAS Flexi Cap"])
+	d, _ := e.page("/reports?tab=timeline")
+	if d.Find(`select[name=account] option[value="`+zerodha+`"]`).Length() != 0 {
+		t.Error("brokerage account is in the picker")
+	}
+	if d.Find(`select[name=account] option[value="`+ppfas+`"]`).Length() != 1 {
+		t.Error("a brokerage's holding is missing from the picker")
+	}
+	d, _ = e.page("/reports?tab=timeline&account=" + zerodha)
+	if !strings.Contains(text(d, `[data-testid=account-missing]`), "idle cash") {
+		t.Errorf("direct link = %q", text(d, `[data-testid=account-missing]`))
+	}
+	if d, _ = e.page("/accounts/" + zerodha + "/edit"); d.Find(`[data-testid=history]`).Length() != 0 {
+		t.Error("the brokerage drawer links to a timeline that does not exist")
+	}
+	if d, _ = e.page("/accounts/" + ppfas + "/edit"); d.Find(`[data-testid=history]`).Length() != 1 {
+		t.Error("a holding lost its history link")
+	}
+}
