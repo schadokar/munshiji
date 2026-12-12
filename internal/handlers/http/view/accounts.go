@@ -13,6 +13,8 @@ type AcctRow struct {
 	HasBasis   bool
 	Metric     string
 	MetricGood bool
+	// Kids is set on a brokerage with holdings: its Cash line, then each holding (D-065).
+	Kids []AcctRow
 }
 
 type AcctGroup struct {
