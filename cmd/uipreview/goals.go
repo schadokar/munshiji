@@ -64,7 +64,13 @@ func (a *app) goalDrawerGet(w http.ResponseWriter, r *http.Request, _ string) {
 		http.NotFound(w, r)
 		return
 	}
-	a.block(w, 200, "goaldrawer", fixtures.GoalDrawer(a.goalsSnapshot(), a.accountsSnapshot(), a.kinds, v, nil))
+	if x := v.Get("add"); x != "" && !v.Has("pct."+x) {
+		v.Set("pct."+x, "")
+	}
+	if x := v.Get("remove"); x != "" {
+		v.Del("pct." + x)
+	}
+	a.block(w, 200, "goaldrawer", fixtures.GoalDrawer(a.goalsSnapshot(), a.accountsSnapshot(), a.kinds, v, nil, slug == "household"))
 }
 
 func (a *app) goalExists(id string) bool {
@@ -79,7 +85,7 @@ func (a *app) goalExists(id string) bool {
 // goalPreview recomputes the summary, each row's free share and the Save button as % are typed.
 func (a *app) goalPreview(w http.ResponseWriter, r *http.Request, _ string) {
 	r.ParseForm()
-	d := fixtures.GoalDrawer(a.goalsSnapshot(), a.accountsSnapshot(), a.kinds, r.PostForm, nil)
+	d := fixtures.GoalDrawer(a.goalsSnapshot(), a.accountsSnapshot(), a.kinds, r.PostForm, nil, false)
 	a.block(w, 200, "goalpreview", d)
 }
 
@@ -134,6 +140,9 @@ func (a *app) goalSave(w http.ResponseWriter, r *http.Request, _ string) {
 	}
 	g.Alloc = map[string]int{}
 	for _, acct := range fixtures.Eligible(accts, a.kinds, on) { // others' accounts are ignored
+		if !v.Has("pct." + acct.ID) { // a removed row is no allocation
+			continue
+		}
 		raw := v.Get("pct." + acct.ID)
 		bp, ok := fixtures.ParsePct(raw)
 		switch {
@@ -146,7 +155,8 @@ func (a *app) goalSave(w http.ResponseWriter, r *http.Request, _ string) {
 		}
 	}
 	if len(errs) > 0 {
-		d := fixtures.GoalDrawer(goals, accts, a.kinds, v, errs)
+		slug, _ := currentScope(r)
+		d := fixtures.GoalDrawer(goals, accts, a.kinds, v, errs, slug == "household")
 		a.block(w, http.StatusUnprocessableEntity, "goaldrawer", d)
 		return
 	}

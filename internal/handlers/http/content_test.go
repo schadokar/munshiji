@@ -272,8 +272,11 @@ func TestGoals_T13_03(t *testing.T) {
 			t.Errorf("card %q lacks %q", txt, want)
 		}
 	}
-	if !strings.Contains(card.Find(".alloc").Text(), "100% = ₹2.9 L") {
-		t.Errorf("funding = %q", card.Find(".alloc").Text())
+	if a := card.Find(".alloc"); !strings.Contains(a.Text(), "₹2.9 L") || strings.Contains(a.Text(), "=") || a.Find(".pill").First().Text() != "100%" {
+		t.Errorf("funding = %q", a.Text()) // T-30.5: the % is a badge, no "="
+	}
+	if got := card.Find(`[data-testid=progress]`).Text(); got != "39% complete" { // T-30.5
+		t.Errorf("progress badge = %q", got)
 	}
 	// a goal on the Dashboard too
 	d, _ = e.page("/")
@@ -289,17 +292,19 @@ func TestGoals_DrawerSaveArchive(t *testing.T) {
 	if d.Find(`input[name=member][value="`+sir+`"]`).Length() != 1 {
 		t.Fatal("no member checkbox")
 	}
-	rows := d.Find(`[data-testid=alloc-row]`)
-	if rows.Length() == 0 {
-		t.Fatal("no allocation rows for the default member")
+	if d.Find(`[data-testid=alloc-row]`).Length() != 0 {
+		t.Fatal("a new goal starts with no rows") // T-30.1
 	}
-	d.Find(`[data-testid=alloc-row]`).Each(func(_ int, s *goquery.Selection) { // UT-8.2: no loan, no money lent, no card
+	d.Find(`select[name=add] option`).Each(func(_ int, s *goquery.Selection) { // UT-8.2: no loan, no money lent, no card
 		for _, bad := range []string{"Home loan", "Lent to Ramesh", "ICICI Card"} {
 			if strings.Contains(s.Text(), bad) {
 				t.Errorf("drawer offers %s", bad)
 			}
 		}
 	})
+	if o := d.Find(`select[name=add] option`).FilterFunction(func(_ int, s *goquery.Selection) bool { return strings.HasPrefix(s.Text(), "HDFC Salary") }); o.Text() != "HDFC Salary · ₹2.9 L · 0% used by others · Shubham" {
+		t.Errorf("add option = %q", o.Text()) // Household Scope appends the owner
+	}
 	form := url.Values{"name": {"House"}, "target": {"5,00,000"}, "date": {"2028-12"}, "member": {sir}, "pct." + string(e.acc["HDFC Salary"]): {"50"}}
 	resp, _ := e.post("/goals", form)
 	if resp.StatusCode != http.StatusSeeOther || resp.Header.Get("Location") != "/goals" {
@@ -417,5 +422,55 @@ func TestDashboard_WelcomeOnANewInstall(t *testing.T) { // D-10
 	}
 	if d.Find(`[data-testid=dash-welcome] a[href="/checkins/new"]`).Length() != 1 {
 		t.Error("welcome has no link to the first check-in")
+	}
+}
+
+func TestGoals_T30_Picker(t *testing.T) {
+	e := newSeeded(t)
+	sir := string(e.sir.ID)
+	fd, hdfc := string(e.acc["FD1"]), string(e.acc["HDFC Salary"])
+	e.emergencyGoal() // uses FD1 and HDFC Salary at 100%
+	// T-30.3: fully used accounts are disabled, in their own group
+	d, _ := e.page("/goals/drawer")
+	full := d.Find(`select[name=add] optgroup[label="Fully used by other goals"] option[disabled]`)
+	if full.Length() != 2 || d.Find(`select[name=add] > option[disabled]`).Length() != 0 {
+		t.Fatalf("fully used options = %d", full.Length())
+	}
+	sel := d.Find(`select[name=add]`)
+	if sel.AttrOr("aria-label", "") == "" || sel.AttrOr("hx-get", "") != "/goals/drawer" || sel.AttrOr("hx-include", "") != "#goalform" {
+		t.Error("the dropdown re-renders the drawer")
+	}
+	// T-30.2: picking adds one empty row, which leaves the dropdown; remove brings it back
+	ppfas := string(e.acc["PPFAS Flexi Cap"])
+	d, _ = e.page("/goals/drawer?member=" + sir + "&name=X&add=" + ppfas)
+	rows := d.Find(`[data-testid=alloc-row]`)
+	if rows.Length() != 1 || rows.AttrOr("data-id", "") != ppfas || rows.Find(`input.pct`).AttrOr("value", "x") != "" {
+		t.Fatalf("rows after add = %d", rows.Length())
+	}
+	if d.Find(`select[name=add] option[value="`+ppfas+`"]`).Length() != 0 {
+		t.Error("shown account still in the dropdown")
+	}
+	if b := rows.Find(`button[name=remove]`); b.AttrOr("value", "") != ppfas || !strings.HasPrefix(b.AttrOr("aria-label", ""), "Remove ") {
+		t.Error("no remove button")
+	}
+	d, _ = e.page("/goals/drawer?member=" + sir + "&name=X&pct." + ppfas + "=&remove=" + ppfas)
+	if d.Find(`[data-testid=alloc-row]`).Length() != 0 || d.Find(`select[name=add] option[value="`+ppfas+`"]`).Length() != 1 {
+		t.Error("remove did not return the account to the dropdown")
+	}
+	// T-30.4: the edit drawer shows only the saved allocations; saving unchanged keeps them
+	list, _ := e.deps.Goals.ListGoals(t.Context(), e.sirScope(), false)
+	id := string(list[0].Goal.ID)
+	d, _ = e.page("/goals/drawer?id=" + id)
+	if d.Find(`[data-testid=alloc-row]`).Length() != 2 {
+		t.Fatalf("edit rows = %d", d.Find(`[data-testid=alloc-row]`).Length())
+	}
+	e.post("/goals", url.Values{"id": {id}, "name": {"Emergency fund"}, "target": {"10,00,000"}, "member": {sir}, "pct." + fd: {"100"}, "pct." + hdfc: {"100"}})
+	if g, _ := e.deps.Goals.GetGoal(t.Context(), models.ID(id)); len(g.Allocations) != 2 {
+		t.Errorf("allocations after unchanged save = %d", len(g.Allocations))
+	}
+	// a removed row means no allocation
+	e.post("/goals", url.Values{"id": {id}, "name": {"Emergency fund"}, "target": {"10,00,000"}, "member": {sir}, "pct." + fd: {"100"}})
+	if g, _ := e.deps.Goals.GetGoal(t.Context(), models.ID(id)); len(g.Allocations) != 1 {
+		t.Errorf("allocations after removing one = %d", len(g.Allocations))
 	}
 }

@@ -283,10 +283,12 @@ body.open .drawer{transform:none}
 .drawer.wide{width:520px}
 .members{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
 .members label{display:flex;gap:6px;align-items:center;padding:4px 10px;border:var(--outline);border-radius:99px;cursor:pointer;background:#fffaf3}
-.atable .ar{display:grid;grid-template-columns:minmax(0,1fr) 70px 150px 74px;gap:8px;align-items:center;padding:6px 0;border-top:1px dashed var(--line)}
+.atable .ar{display:grid;grid-template-columns:minmax(0,1fr) 70px 150px 74px 28px;gap:8px;align-items:center;padding:6px 0;border-top:1px dashed var(--line)}
 .atable .ar.h{font-size:11px;color:var(--muted);text-transform:uppercase;border-top:0}
 .atable small{display:block;color:var(--muted);font-size:11px}
 .atable small.err{color:var(--spending)}
+.atable .x{padding:0;width:28px;height:28px;line-height:1;border-radius:6px}
+.dbody select[name=add]{width:100%;box-sizing:border-box;font:inherit;color:var(--ink);background:var(--paper);border:var(--outline);border-radius:8px;padding:8px 10px;margin-top:8px}
 .used{height:8px;border:1px solid var(--ink);border-radius:99px;overflow:hidden;display:flex;background:#fffaf3}
 .used i{display:block;height:100%}
 .pct{width:100%;box-sizing:border-box;text-align:right;padding:5px 6px;border-radius:8px;border:var(--outline);background:#fffaf3;font:inherit}
