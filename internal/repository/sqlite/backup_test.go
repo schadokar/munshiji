@@ -12,6 +12,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -466,5 +467,25 @@ func TestBackup_RestoreReloadsPackAndCatalogue(t *testing.T) {
 	}
 	if e.imp.calls != before+1 {
 		t.Fatalf("catalogue import calls = %d, want %d", e.imp.calls, before+1)
+	}
+}
+
+func TestBackup_T19_05_StartRemovesStaleParts(t *testing.T) {
+	e := newBackupEnv(t)
+	os.MkdirAll(e.backupDir(), 0o700)
+	for _, n := range []string{"a.zip.part", "b.zip.part", "a.zip", "notes.txt"} {
+		os.WriteFile(filepath.Join(e.backupDir(), n), nil, 0o600)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	e.svc.Start(ctx, nil)
+	// Start also makes a first backup; once it exists the parts step has long finished.
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) && !slices.Contains(e.listDir(t), "munshiji-20260101-000000.zip") {
+		time.Sleep(20 * time.Millisecond)
+	}
+	got := e.listDir(t)
+	if len(got) != 3 || got[0] != "a.zip" || got[1] != "munshiji-20260101-000000.zip" || got[2] != "notes.txt" {
+		t.Fatalf("dir = %v", got)
 	}
 }
