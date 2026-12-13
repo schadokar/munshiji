@@ -24,6 +24,8 @@ type GoalCard struct {
 	Value, Target  int64
 	Pct            int
 	Done, Shared   bool
+	MilestonePct   string // marker position on the bar, "" without a milestone
+	MilestoneHit   bool
 	Bar            []BarSeg
 	Pace           string
 	Left, PerMonth int64
@@ -71,11 +73,11 @@ type GoalSummary struct {
 }
 
 type GoalDrawer struct {
-	ID, Title, Name, Target, Date, Prev, DroppedText string
-	Members                                          []MemberOpt
-	Rows                                             []AllocRow
-	Add, Full                                        []AddOpt // accounts not yet in the goal; Full are 100% used by other goals
-	Summary                                          GoalSummary
-	Errors                                           map[string]string
-	Archived                                         bool
+	ID, Title, Name, Target, Milestone, Date, Prev, DroppedText string
+	Members                                                     []MemberOpt
+	Rows                                                        []AllocRow
+	Add, Full                                                   []AddOpt // accounts not yet in the goal; Full are 100% used by other goals
+	Summary                                                     GoalSummary
+	Errors                                                      map[string]string
+	Archived                                                    bool
 }

@@ -61,15 +61,16 @@ func (q *Queries) DeleteMemberAllocations(ctx context.Context, arg DeleteMemberA
 }
 
 const getGoal = `-- name: GetGoal :one
-SELECT id, name, target_amount, target_on, archived_at FROM goals WHERE id = ?
+SELECT id, name, target_amount, target_on, milestone_amount, archived_at FROM goals WHERE id = ?
 `
 
 type GetGoalRow struct {
-	ID           string
-	Name         string
-	TargetAmount int64
-	TargetOn     sql.NullString
-	ArchivedAt   sql.NullString
+	ID              string
+	Name            string
+	TargetAmount    int64
+	TargetOn        sql.NullString
+	MilestoneAmount sql.NullInt64
+	ArchivedAt      sql.NullString
 }
 
 func (q *Queries) GetGoal(ctx context.Context, id string) (GetGoalRow, error) {
@@ -80,22 +81,24 @@ func (q *Queries) GetGoal(ctx context.Context, id string) (GetGoalRow, error) {
 		&i.Name,
 		&i.TargetAmount,
 		&i.TargetOn,
+		&i.MilestoneAmount,
 		&i.ArchivedAt,
 	)
 	return i, err
 }
 
 const insertGoal = `-- name: InsertGoal :exec
-INSERT INTO goals (id, name, target_amount, target_on, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)
+INSERT INTO goals (id, name, target_amount, target_on, milestone_amount, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)
 `
 
 type InsertGoalParams struct {
-	ID           string
-	Name         string
-	TargetAmount int64
-	TargetOn     sql.NullString
-	CreatedAt    string
-	UpdatedAt    string
+	ID              string
+	Name            string
+	TargetAmount    int64
+	TargetOn        sql.NullString
+	MilestoneAmount sql.NullInt64
+	CreatedAt       string
+	UpdatedAt       string
 }
 
 func (q *Queries) InsertGoal(ctx context.Context, arg InsertGoalParams) error {
@@ -104,6 +107,7 @@ func (q *Queries) InsertGoal(ctx context.Context, arg InsertGoalParams) error {
 		arg.Name,
 		arg.TargetAmount,
 		arg.TargetOn,
+		arg.MilestoneAmount,
 		arg.CreatedAt,
 		arg.UpdatedAt,
 	)
@@ -284,15 +288,16 @@ func (q *Queries) SumOtherActiveShares(ctx context.Context, arg SumOtherActiveSh
 }
 
 const updateGoal = `-- name: UpdateGoal :execrows
-UPDATE goals SET name = ?, target_amount = ?, target_on = ?, updated_at = ? WHERE id = ?
+UPDATE goals SET name = ?, target_amount = ?, target_on = ?, milestone_amount = ?, updated_at = ? WHERE id = ?
 `
 
 type UpdateGoalParams struct {
-	Name         string
-	TargetAmount int64
-	TargetOn     sql.NullString
-	UpdatedAt    string
-	ID           string
+	Name            string
+	TargetAmount    int64
+	TargetOn        sql.NullString
+	MilestoneAmount sql.NullInt64
+	UpdatedAt       string
+	ID              string
 }
 
 func (q *Queries) UpdateGoal(ctx context.Context, arg UpdateGoalParams) (int64, error) {
@@ -300,6 +305,7 @@ func (q *Queries) UpdateGoal(ctx context.Context, arg UpdateGoalParams) (int64, 
 		arg.Name,
 		arg.TargetAmount,
 		arg.TargetOn,
+		arg.MilestoneAmount,
 		arg.UpdatedAt,
 		arg.ID,
 	)

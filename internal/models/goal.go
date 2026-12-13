@@ -6,6 +6,7 @@ type Goal struct {
 	Name         string
 	TargetAmount int64  // base currency, minor units
 	TargetOn     string // YYYY-MM-DD, optional
+	Milestone    int64  // base currency, minor units; 0 = none (D-069)
 	Archived     bool
 	Members      []ID // profiles; 1 = personal, 2+ = shared
 	Allocations  []Allocation

@@ -103,13 +103,14 @@ type Commitment struct {
 }
 
 type Goal struct {
-	ID           string
-	Name         string
-	TargetAmount int64
-	TargetOn     sql.NullString
-	ArchivedAt   sql.NullString
-	CreatedAt    string
-	UpdatedAt    string
+	ID              string
+	Name            string
+	TargetAmount    int64
+	TargetOn        sql.NullString
+	MilestoneAmount sql.NullInt64
+	ArchivedAt      sql.NullString
+	CreatedAt       string
+	UpdatedAt       string
 }
 
 type GoalAllocation struct {

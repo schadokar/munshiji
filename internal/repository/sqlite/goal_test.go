@@ -331,3 +331,61 @@ func TestGoal_ListAndOptions(t *testing.T) {
 		}
 	}
 }
+
+// T-33.1, T-33.2, T-33.6: the milestone is stored, validated, and kept below the target.
+func TestGoal_T33_MilestoneRules(t *testing.T) {
+	g := newGoalEnv(t)
+	ctx := context.Background()
+	e := g.emergency(t)
+	if e.Milestone != 0 {
+		t.Fatalf("no milestone given, got %d", e.Milestone)
+	}
+	in := goal.Input{Name: e.Name, TargetAmount: e.TargetAmount, Milestone: rupees(300000), Members: e.Members, Allocations: e.Allocations}
+	if _, err := g.svc.EditGoal(ctx, e.ID, in); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := g.svc.GetGoal(ctx, e.ID); got.Milestone != rupees(300000) {
+		t.Fatalf("stored milestone = %d", got.Milestone)
+	}
+	for _, bad := range []int64{-rupees(100), rupees(1000000), rupees(1200000)} { // negative, equal to the target, above it
+		in.Milestone = bad
+		if _, err := g.svc.EditGoal(ctx, e.ID, in); !errors.Is(err, models.ErrInvalid) {
+			t.Errorf("milestone %d: err = %v", bad, err)
+		}
+	}
+	in.Milestone = rupees(300000)
+	in.TargetAmount = rupees(300000) // lowering the target to the milestone
+	if _, err := g.svc.EditGoal(ctx, e.ID, in); !errors.Is(err, models.ErrInvalid) {
+		t.Errorf("target = milestone: err = %v", err)
+	}
+	in.TargetAmount = rupees(1200000) // raising it, then clearing the milestone
+	if _, err := g.svc.EditGoal(ctx, e.ID, in); err != nil {
+		t.Fatal(err)
+	}
+	in.Milestone = 0
+	if _, err := g.svc.EditGoal(ctx, e.ID, in); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := g.svc.GetGoal(ctx, e.ID); got.Milestone != 0 {
+		t.Fatalf("cleared milestone = %d", got.Milestone)
+	}
+}
+
+// T-33.4: reached at or above the milestone, independent of achieved.
+func TestGoal_T33_MilestoneReached(t *testing.T) {
+	g := newGoalEnv(t)
+	g.checkins(t) // progress 6,00,000
+	ctx := context.Background()
+	e := g.emergency(t)
+	in := goal.Input{Name: e.Name, TargetAmount: e.TargetAmount, Members: e.Members, Allocations: e.Allocations}
+	for milestone, want := range map[int64]bool{0: false, rupees(800000): false, rupees(600000): true, rupees(300000): true} {
+		in.Milestone = milestone
+		if _, err := g.svc.EditGoal(ctx, e.ID, in); err != nil {
+			t.Fatal(err)
+		}
+		p, _ := g.svc.Progress(ctx, e.ID)
+		if p.MilestoneHit != want || p.Achieved {
+			t.Errorf("milestone %d: hit=%v achieved=%v", milestone, p.MilestoneHit, p.Achieved)
+		}
+	}
+}

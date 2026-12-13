@@ -1,14 +1,14 @@
 -- name: InsertGoal :exec
-INSERT INTO goals (id, name, target_amount, target_on, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?);
+INSERT INTO goals (id, name, target_amount, target_on, milestone_amount, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?);
 
 -- name: UpdateGoal :execrows
-UPDATE goals SET name = ?, target_amount = ?, target_on = ?, updated_at = ? WHERE id = ?;
+UPDATE goals SET name = ?, target_amount = ?, target_on = ?, milestone_amount = ?, updated_at = ? WHERE id = ?;
 
 -- name: SetGoalArchivedAt :execrows
 UPDATE goals SET archived_at = ?, updated_at = ? WHERE id = ?;
 
 -- name: GetGoal :one
-SELECT id, name, target_amount, target_on, archived_at FROM goals WHERE id = ?;
+SELECT id, name, target_amount, target_on, milestone_amount, archived_at FROM goals WHERE id = ?;
 
 -- name: InsertGoalMember :exec
 INSERT INTO goal_members (goal_id, profile_id) VALUES (?, ?);

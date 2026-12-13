@@ -16,6 +16,8 @@ type GoalStore struct{ db *sql.DB }
 
 func NewGoalStore(db *sql.DB) *GoalStore { return &GoalStore{db} }
 
+func milestone(m int64) sql.NullInt64 { return sql.NullInt64{Int64: m, Valid: m > 0} }
+
 // writeParts replaces a goal's members and allocations using q (a transaction's queries).
 func writeParts(ctx context.Context, q *gen.Queries, g models.Goal) error {
 	for _, m := range g.Members {
@@ -38,7 +40,7 @@ func (s *GoalStore) CreateGoal(ctx context.Context, g models.Goal, now time.Time
 	}
 	defer tx.Rollback()
 	q := gen.New(tx)
-	err = q.InsertGoal(ctx, gen.InsertGoalParams{ID: string(g.ID), Name: g.Name, TargetAmount: g.TargetAmount, TargetOn: nullable(g.TargetOn), CreatedAt: ts(now), UpdatedAt: ts(now)})
+	err = q.InsertGoal(ctx, gen.InsertGoalParams{ID: string(g.ID), Name: g.Name, TargetAmount: g.TargetAmount, TargetOn: nullable(g.TargetOn), MilestoneAmount: milestone(g.Milestone), CreatedAt: ts(now), UpdatedAt: ts(now)})
 	if err != nil {
 		return err
 	}
@@ -55,7 +57,7 @@ func (s *GoalStore) ReplaceGoal(ctx context.Context, g models.Goal, now time.Tim
 	}
 	defer tx.Rollback()
 	q := gen.New(tx)
-	n, err := q.UpdateGoal(ctx, gen.UpdateGoalParams{Name: g.Name, TargetAmount: g.TargetAmount, TargetOn: nullable(g.TargetOn), UpdatedAt: ts(now), ID: string(g.ID)})
+	n, err := q.UpdateGoal(ctx, gen.UpdateGoalParams{Name: g.Name, TargetAmount: g.TargetAmount, TargetOn: nullable(g.TargetOn), MilestoneAmount: milestone(g.Milestone), UpdatedAt: ts(now), ID: string(g.ID)})
 	if err := one(n, err, "goal"); err != nil {
 		return err
 	}
@@ -77,7 +79,7 @@ func (s *GoalStore) GetGoal(ctx context.Context, id models.ID) (models.Goal, err
 	if err != nil {
 		return models.Goal{}, notFound(err, "goal")
 	}
-	g := models.Goal{ID: id, Name: r.Name, TargetAmount: r.TargetAmount, TargetOn: r.TargetOn.String, Archived: r.ArchivedAt.Valid}
+	g := models.Goal{ID: id, Name: r.Name, TargetAmount: r.TargetAmount, TargetOn: r.TargetOn.String, Milestone: r.MilestoneAmount.Int64, Archived: r.ArchivedAt.Valid}
 	ms, err := q.ListGoalMembers(ctx, string(id))
 	if err != nil {
 		return g, err
