@@ -478,3 +478,44 @@ func TestGoals_T30_Picker(t *testing.T) {
 		t.Errorf("allocations after removing one = %d", len(g.Allocations))
 	}
 }
+
+// T-33.1, T-33.3 to T-33.6 through the drawer and the card. Progress is 3,90,000 of 10,00,000.
+func TestGoals_T33_Milestone(t *testing.T) {
+	e := newSeeded(t)
+	g := e.emergencyGoal()
+	save := func(target, milestone string) (int, string) {
+		resp, body := e.post("/goals", url.Values{"id": {string(g.ID)}, "name": {"Emergency fund"}, "target": {target}, "milestone": {milestone}, "member": {string(e.sir.ID)},
+			"pct." + string(e.acc["FD1"]): {"100"}, "pct." + string(e.acc["HDFC Salary"]): {"100"}})
+		return resp.StatusCode, body
+	}
+	if d, _ := e.page("/goals"); d.Find(`[data-testid=milestone-mark]`).Length() != 0 || d.Find(`[data-testid=milestone-badge]`).Length() != 0 {
+		t.Error("a goal without a milestone shows no marker or badge")
+	}
+	if code, _ := save("10,00,000", "5,00,000"); code != http.StatusSeeOther {
+		t.Fatalf("save = %d", code)
+	}
+	d, _ := e.page("/goals")
+	if m := d.Find(`[data-testid=milestone-mark]`); m.Length() != 1 || !strings.Contains(m.AttrOr("style", ""), "left:50.0%") || d.Find(`[data-testid=milestone-badge]`).Length() != 0 {
+		t.Errorf("below the milestone: marker %q", m.AttrOr("style", ""))
+	}
+	if d, _ = e.page("/goals/drawer?id=" + string(g.ID)); d.Find(`input[name=milestone]`).AttrOr("value", "") != "5,00,000" {
+		t.Error("the edit drawer shows the milestone")
+	}
+	if code, _ := save("10,00,000", "3,00,000"); code != http.StatusSeeOther {
+		t.Fatalf("save = %d", code)
+	}
+	if d, _ = e.page("/goals"); !strings.Contains(text(d, `[data-testid=milestone-badge]`), "Milestone reached") {
+		t.Error("progress 3.9 L passes the 3 L milestone")
+	}
+	for _, bad := range []string{"0", "-100", "10,00,000", "12,00,000", "abc"} {
+		if code, body := save("10,00,000", bad); code != http.StatusUnprocessableEntity || !strings.Contains(body, "Enter an amount above 0") {
+			t.Errorf("milestone %q = %d", bad, code)
+		}
+	}
+	if code, _ := save("3,00,000", "3,00,000"); code != http.StatusUnprocessableEntity { // lowering the target to the milestone
+		t.Errorf("target = milestone = %d", code)
+	}
+	if code, _ := save("10,00,000", ""); code != http.StatusSeeOther {
+		t.Errorf("clearing the milestone = %d", code)
+	}
+}

@@ -24,6 +24,7 @@
     <label class="field"><span>Target (₹)</span><input name="target" value="{{.Target}}" inputmode="decimal" hx-post="/goals/preview" hx-trigger="input changed delay:250ms" hx-include="#goalform" hx-target="#gsum" hx-swap="outerHTML">{{template "err" dict "E" .Errors "K" "target"}}</label>
     <label class="field"><span>Target date (optional)</span><input type="text" data-pick="month" pattern="\d{4}-\d{2}" placeholder="YYYY-MM" inputmode="numeric" autocomplete="off" name="date" value="{{.Date}}">{{template "err" dict "E" .Errors "K" "date"}}</label>
   </div>
+  <label class="field"><span>Milestone (₹, optional)</span><input name="milestone" value="{{.Milestone}}" inputmode="decimal">{{template "err" dict "E" .Errors "K" "milestone"}}</label>
   <div class="field"><span>Members: whose accounts can fund it</span></div>
   <div class="members">{{range .Members}}<label style="background:{{if .On}}{{.Colour}}{{else}}#fffaf3{{end}}"><input type="checkbox" name="member" value="{{.Slug}}"{{if .On}} checked{{end}} hx-get="/goals/drawer" hx-trigger="change" hx-include="#goalform" hx-target="#drawer-body">{{.Name}}</label>{{end}}</div>
   {{template "err" dict "E" .Errors "K" "members"}}
