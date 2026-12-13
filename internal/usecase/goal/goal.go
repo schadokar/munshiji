@@ -63,6 +63,7 @@ type Input struct {
 	Name         string
 	TargetAmount int64
 	TargetOn     string // optional
+	Milestone    int64  // optional, 0 = none; above 0 and below the target
 	Members      []models.ID
 	Allocations  []models.Allocation
 }
@@ -82,12 +83,15 @@ func eligible(a models.Account) bool {
 
 // build validates the input into a Goal. checkCap is false for an archived goal, which holds no shares.
 func (s *Service) build(ctx context.Context, id models.ID, in Input, checkCap bool) (models.Goal, error) {
-	g := models.Goal{ID: id, Name: strings.TrimSpace(in.Name), TargetAmount: in.TargetAmount, TargetOn: in.TargetOn, Members: in.Members, Allocations: in.Allocations}
+	g := models.Goal{ID: id, Name: strings.TrimSpace(in.Name), TargetAmount: in.TargetAmount, TargetOn: in.TargetOn, Milestone: in.Milestone, Members: in.Members, Allocations: in.Allocations}
 	if n := utf8.RuneCountInString(g.Name); n == 0 || n > 80 {
 		return g, invalid("name must be 1-80 characters")
 	}
 	if g.TargetAmount <= 0 {
 		return g, invalid("target must be positive")
+	}
+	if g.Milestone < 0 || g.Milestone != 0 && g.Milestone >= g.TargetAmount {
+		return g, invalid("milestone must be above 0 and below the target")
 	}
 	if g.TargetOn != "" {
 		if _, err := time.Parse("2006-01-02", g.TargetOn); err != nil {
@@ -264,6 +268,7 @@ type Progress struct {
 	Current        int64
 	PercentBP      int64 // Current / target, uncapped (10000 = 100%)
 	Achieved       bool  // derived, never stored
+	MilestoneHit   bool  // has a milestone and Current reached it (D-069)
 	Left           int64
 	HasDate        bool
 	Overdue        bool  // the target date has passed
@@ -348,6 +353,7 @@ func (s *Service) progress(ctx context.Context, g models.Goal, latest map[models
 	}
 	p.PercentBP = mulDiv(p.Current, 10000, g.TargetAmount)
 	p.Achieved = p.Current >= g.TargetAmount
+	p.MilestoneHit = g.Milestone > 0 && p.Current >= g.Milestone
 	if !p.Achieved {
 		p.Left = g.TargetAmount - p.Current
 	}

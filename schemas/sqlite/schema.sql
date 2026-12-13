@@ -221,6 +221,7 @@ CREATE TABLE IF NOT EXISTS goals (
   name          TEXT NOT NULL,
   target_amount INTEGER NOT NULL CHECK (target_amount > 0), -- base currency
   target_on     TEXT,                                       -- optional
+  milestone_amount INTEGER CHECK (milestone_amount > 0 AND milestone_amount < target_amount), -- optional, base currency (D-069)
   archived_at   TEXT,
   created_at    TEXT NOT NULL,
   updated_at    TEXT NOT NULL

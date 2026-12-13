@@ -2,6 +2,7 @@ package sqlite
 
 import (
 	"context"
+	"database/sql"
 	"os"
 	"path/filepath"
 	"strings"
@@ -127,5 +128,43 @@ func TestQuickCheck_T19_04(t *testing.T) {
 	defer db.Close()
 	if err := QuickCheck(context.Background(), db); err == nil {
 		t.Fatal("corrupt db passed quick_check")
+	}
+}
+
+// T-33.7: a database made before step 33 gains goals.milestone_amount, keeps its goals, and a second start changes nothing.
+func TestOpen_T33_07_AddsMilestoneColumn(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "old.db")
+	db, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// rebuild goals without the column, as step 32 had it
+	for _, q := range []string{
+		`PRAGMA foreign_keys = OFF`,
+		`DROP TABLE goal_allocations`, `DROP TABLE goal_members`, `DROP TABLE goals`,
+		`CREATE TABLE goals (id TEXT PRIMARY KEY, name TEXT NOT NULL, target_amount INTEGER NOT NULL CHECK (target_amount > 0),
+		  target_on TEXT, archived_at TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL) STRICT`,
+		`INSERT INTO goals (id, name, target_amount, created_at, updated_at) VALUES ('g1', 'Emergency fund', 60000000, 'x', 'x')`,
+	} {
+		if _, err := db.Exec(q); err != nil {
+			t.Fatal(q, err)
+		}
+	}
+	db.Close()
+	for i := 0; i < 2; i++ { // the second start is a no-op
+		if db, err = Open(path); err != nil {
+			t.Fatal(err)
+		}
+		var name string
+		var m sql.NullInt64
+		if err := db.QueryRow(`SELECT name, milestone_amount FROM goals WHERE id = 'g1'`).Scan(&name, &m); err != nil || name != "Emergency fund" || m.Valid {
+			t.Fatalf("start %d: %q %v %v", i+1, name, m, err)
+		}
+		if i == 0 {
+			if _, err := db.Exec(`UPDATE goals SET milestone_amount = 60000000`); err == nil {
+				t.Fatal("milestone equal to the target must violate the CHECK")
+			}
+		}
+		db.Close()
 	}
 }

@@ -59,7 +59,10 @@ func (s *Server) goalsPage(w http.ResponseWriter, r *http.Request, c *reqCtx) er
 func goalCard(p goal.Progress, names map[models.ID]string, colours map[models.ID]template.CSS) view.GoalCard {
 	g := p.Goal
 	card := view.GoalCard{ID: string(g.ID), Name: g.Name, Date: monthText(g.TargetOn), Value: p.Current, Target: g.TargetAmount,
-		Pct: int(min(100, p.PercentBP/100)), Done: p.Achieved, Shared: len(g.Members) > 1}
+		Pct: int(min(100, p.PercentBP/100)), Done: p.Achieved, Shared: len(g.Members) > 1, MilestoneHit: p.MilestoneHit}
+	if g.Milestone > 0 {
+		card.MilestonePct = strconv.FormatFloat(float64(g.Milestone)*100/float64(g.TargetAmount), 'f', 1, 64)
+	}
 	for _, f := range p.Funding {
 		card.Allocs = append(card.Allocs, view.GoalAlloc{Name: f.AccountName, Owner: names[f.ProfileID], Pct: bpText(f.ShareBP), Amount: f.Contributed})
 	}
@@ -90,6 +93,9 @@ func (s *Server) goalValues(ctx context.Context, c *reqCtx, q url.Values) (url.V
 			return nil, err
 		}
 		v := url.Values{"id": {id}, "name": {g.Name}, "target": {amountText(g.TargetAmount)}}
+		if g.Milestone > 0 {
+			v.Set("milestone", amountText(g.Milestone))
+		}
 		if len(g.TargetOn) >= 7 {
 			v.Set("date", g.TargetOn[:7])
 		}
@@ -124,7 +130,7 @@ func (s *Server) goalDrawer(ctx context.Context, c *reqCtx, v url.Values, errs m
 		return view.GoalDrawer{}, err
 	}
 	names, colours := profileNames(profiles), s.colourOf(profiles)
-	d := view.GoalDrawer{ID: v.Get("id"), Title: "New goal", Name: v.Get("name"), Target: v.Get("target"), Date: v.Get("date"), Errors: errs}
+	d := view.GoalDrawer{ID: v.Get("id"), Title: "New goal", Name: v.Get("name"), Target: v.Get("target"), Milestone: v.Get("milestone"), Date: v.Get("date"), Errors: errs}
 	on := map[string]bool{}
 	for _, m := range v["member"] {
 		on[m] = true
@@ -279,6 +285,13 @@ func (s *Server) goalSave(w http.ResponseWriter, r *http.Request, c *reqCtx) err
 		errs["target"] = "Enter the target amount."
 	} else {
 		in.TargetAmount = t
+	}
+	if m := v.Get("milestone"); m != "" {
+		if x, ok := parseAmount(m); !ok || x <= 0 || x >= in.TargetAmount && in.TargetAmount > 0 {
+			errs["milestone"] = "Enter an amount above 0 and below the target, or leave it empty."
+		} else {
+			in.Milestone = x
+		}
 	}
 	if d := v.Get("date"); d != "" {
 		if _, err := time.Parse("2006-01", d); err != nil {

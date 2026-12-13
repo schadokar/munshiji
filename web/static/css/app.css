@@ -272,7 +272,8 @@ body.open .drawer{transform:none}
 .goal .t{display:flex;justify-content:space-between;align-items:baseline}
 .goal h3{margin:0;font-size:15px}
 .goal .big{font-size:20px;font-weight:700}
-.goal .bar{display:flex;margin:0}
+.goal .bar{display:flex;margin:0;position:relative}
+.bar .mark{position:absolute;top:0;bottom:0;width:2px;background:var(--ink)}
 .goal.done{background:#e8efd9}
 .pace{display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:6px 8px;border:1px dashed var(--ink);border-radius:8px;background:#fffaf3}
 .chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
