@@ -7,8 +7,6 @@ services:
     ports:
       - "127.0.0.1:7070:7070"
     volumes:
-      - munshiji-data:/data
+      # a folder on the host, so `go run ./cmd/munshiji serve` can use the same data
+      - ${MUNSHIJI_HOST_DATA:-${HOME}/munshiji-data}:/data
     restart: unless-stopped
-
-volumes:
-  munshiji-data:
