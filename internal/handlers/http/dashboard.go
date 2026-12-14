@@ -114,11 +114,11 @@ func (s *Server) dashboard(w http.ResponseWriter, r *http.Request, c *reqCtx) er
 	for _, p := range pts {
 		t, _ := time.Parse("2006-01", p.Month)
 		pg.NWSeries.Labels = append(pg.NWSeries.Labels, t.Format("Jan 2006"))
+		pg.NWSeries.Assets = append(pg.NWSeries.Assets, p.Assets)
+		pg.NWSeries.Liabilities = append(pg.NWSeries.Liabilities, p.Liabilities)
 		pg.NWSeries.Values = append(pg.NWSeries.Values, p.Assets-p.Liabilities)
 	}
-	last := pts[len(pts)-1]
-	pg.Assets, pg.Liabilities, pg.NetWorth = last.Assets, last.Liabilities, last.Assets-last.Liabilities
-	pg.NWDelta = pg.NetWorth - pg.NWSeries.Values[len(pts)-2]
+	pg.BalanceKPIs = view.BalanceKPIs(pg.NWSeries, "")
 
 	goals, err := s.Goals.ListGoals(ctx, c.Scope, false)
 	if err != nil {
@@ -157,14 +157,14 @@ func (s *Server) fillMonth(r *http.Request, pg *view.DashboardPage, c *reqCtx, m
 		vs = t.Month()
 	}
 	kpi := func(label, colour string, cur, before models.Money, higherGood bool) view.KPI {
-		k := view.KPI{Label: label, Colour: colour, Paise: cur.Minor}
+		k := view.KPI{Label: label, Colour: colour, Paise: cur.Minor, ID: "kpi-" + strings.ToLower(label)}
+		k.DeltaID = k.ID + "-delta"
 		if p.Checkins > 0 {
 			k.Delta, k.DeltaClass = view.Delta(cur.Minor, before.Minor, higherGood, vs.String()[:3])
 		}
 		return k
 	}
-	pg.KPIs = []view.KPI{kpi("Income", "income", m.Income, p.Income, true), kpi("Spent", "spending", m.Spent, p.Spent, false),
-		kpi("Invested", "invested", m.Invested, p.Invested, true)}
+	pg.KPIs = []view.KPI{kpi("Income", "income", m.Income, p.Income, true), kpi("Spent", "spending", m.Spent, p.Spent, false)}
 	pg.SavingsRate = int((m.SavingsRateBP + 50) / 100)
 
 	cats, err := s.Ledger.ListCategories(ctx, "", true)

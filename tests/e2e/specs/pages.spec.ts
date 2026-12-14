@@ -151,3 +151,30 @@ test('T-36 dashboard grid: goals beside the funnel at 1440px, one column under 1
   expect(Math.abs(g.x - f.x)).toBeLessThanOrEqual(2);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
+
+test('T-37 six KPIs: three per row at 1440px, two under 1024px; trend has three named lines and a legend', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/?month=2026-11');
+  const labels = await page.locator('.kpis .kpi .label').allTextContents();
+  expect(labels.map((l) => l.trim())).toEqual(['Net worth', 'Assets', 'Liabilities', 'Income', 'Spent', 'Savings rate']);
+  const rows = async () => new Set(await page.locator('.kpis .kpi').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)))).size;
+  expect(await rows()).toBe(2); // 3 + 3
+  await page.setViewportSize({ width: 800, height: 900 });
+  await page.waitForTimeout(300);
+  expect(await rows()).toBe(3); // 2 + 2 + 2
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.waitForFunction(() => (window as any).echarts?.getInstanceByDom(document.getElementById('nwchart')));
+  const o = await page.evaluate(() => {
+    const c = (window as any).echarts.getInstanceByDom(document.getElementById('nwchart'));
+    const o = c.getOption();
+    return { series: o.series.map((s: any) => ({ name: s.name, type: s.type, n: s.data.length, min: Math.min(...s.data) })),
+      legend: o.legend[0].data ?? null, tip: o.tooltip[0].valueFormatter(3000000000), title: document.querySelector('.card:has(#nwchart) h3')!.textContent };
+  });
+  expect(o.series.map((s: any) => s.name)).toEqual(['Assets', 'Liabilities', 'Net worth']);
+  expect(o.series.every((s: any) => s.type === 'line' && s.n === 12)).toBe(true);
+  expect(o.series[1].min).toBeGreaterThanOrEqual(0); // liabilities plotted positive
+  expect(o.tip).toBe('₹3,00,00,000');
+  expect(o.title).toBe('Net worth trend (12 months)');
+});

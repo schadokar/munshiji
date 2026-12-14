@@ -63,9 +63,9 @@ func TestDashHouseholdNumbers(t *testing.T) { // D-01, UT-3.1, UT-3.1b, UT-3.2
 	if got := strings.TrimSpace(d.Find(".monthnav b").Text()); got != "Nov 2026" {
 		t.Errorf("month %q", got)
 	}
-	income, spent, invested := paise(t, d, "kpi-income"), paise(t, d, "kpi-spent"), paise(t, d, "kpi-invested")
-	if income != 33120000 || spent != 16715900 || invested != 8750000 {
-		t.Errorf("KPIs %d %d %d", income, spent, invested)
+	income, spent := paise(t, d, "kpi-income"), paise(t, d, "kpi-spent")
+	if income != 33120000 || spent != 16715900 || d.Find(`[data-testid="kpi-invested"]`).Length() != 0 {
+		t.Errorf("KPIs %d %d", income, spent)
 	}
 	if got := strings.TrimSpace(d.Find(`[data-testid="kpi-income"]`).Text()); got != "₹3,31,200 ₹3.3 L" { // full amount, short form beside it (D-072)
 		t.Errorf("income card %q", got)
@@ -76,7 +76,7 @@ func TestDashHouseholdNumbers(t *testing.T) { // D-01, UT-3.1, UT-3.1b, UT-3.2
 	if got := strings.TrimSpace(d.Find(`[data-testid="kpi-rate"]`).Text()); got != "50%" {
 		t.Errorf("savings rate %q", got)
 	}
-	for id, want := range map[string]string{"kpi-income": "▼ 2.3% vs Oct", "kpi-spent": "▼ 17.7% vs Oct", "kpi-invested": "▲ 20.7% vs Oct"} {
+	for id, want := range map[string]string{"kpi-income": "▼ 2.3% vs Oct", "kpi-spent": "▼ 17.7% vs Oct"} {
 		if got := strings.TrimSpace(d.Find(`[data-testid="` + id + `-delta"]`).Text()); got != want {
 			t.Errorf("%s delta %q, want %q", id, got, want)
 		}
@@ -109,7 +109,7 @@ func TestDashHouseholdNumbers(t *testing.T) { // D-01, UT-3.1, UT-3.1b, UT-3.2
 		t.Errorf("in %d out %d income %d", inSum, outSum, income)
 	}
 	// D-057 identity: income = spent + invested + principal repaid + added to cash
-	if income != spent+invested+out["Loan principal repaid"]+out["Added to cash"] {
+	if income != spent+out["Invested"]+out["Loan principal repaid"]+out["Added to cash"] {
 		t.Error("identity broken")
 	}
 	for _, n := range s.Nodes {
@@ -142,7 +142,7 @@ func TestDashMonthPicker(t *testing.T) { // D-04, D-05
 	if got := d.Find(`a[data-testid="month-next"]`).AttrOr("href", ""); got != "/?month=2026-11" {
 		t.Errorf("next %q", got)
 	}
-	if paise(t, d, "kpi-income") != 33900000 || paise(t, d, "kpi-spent") != 20313000 || paise(t, d, "kpi-invested") != 7250000 {
+	if paise(t, d, "kpi-income") != 33900000 || paise(t, d, "kpi-spent") != 20313000 {
 		t.Error("Oct KPIs wrong")
 	}
 	if d.Find(`[data-testid="due-chip"]`).Length() != 0 {
@@ -192,7 +192,7 @@ func TestDashNegativeSpending(t *testing.T) { // D-07, UT-3.4
 
 func TestDashSelfScope(t *testing.T) { // X-05 (as H)
 	d := dash(t, "", scopeCookie("self"))
-	if paise(t, d, "kpi-income") != 21320000 || paise(t, d, "kpi-spent") != 10505900 || paise(t, d, "kpi-invested") != 5250000 {
+	if paise(t, d, "kpi-income") != 21320000 || paise(t, d, "kpi-spent") != 10505900 {
 		t.Error("Self KPIs wrong")
 	}
 	var s sankey
@@ -213,20 +213,26 @@ func TestDashSelfScope(t *testing.T) { // X-05 (as H)
 
 func TestDashNetWorthAndGoals(t *testing.T) { // D-08, D-09
 	d := dash(t, "")
-	if got := strings.TrimSpace(d.Find(`[data-testid="nw-value"]`).Text()); got != "₹5,40,376" {
+	if got := strings.TrimSpace(d.Find(`[data-testid="nw-value"]`).Text()); got != "₹5,40,376 ₹5.4 L" {
 		t.Errorf("net worth %q", got)
 	}
-	for id, want := range map[string]string{"nw-assets": "₹37.1 L", "nw-liabilities": "₹31.7 L", "nw-delta": "▼ ₹4.5 L this month"} {
+	for id, want := range map[string]string{"nw-assets": "₹37,08,700 ₹37.1 L", "nw-liabilities": "₹31,68,324 ₹31.7 L", "nw-delta": "▼ ₹4.5 L this month",
+		"kpi-assets-delta": "▼ ₹4.8 L this month", "kpi-liabilities-delta": "▼ ₹31,683 this month", "nw-note": "incl. new Car loan ₹6.4L"} { // T-37.2, T-37.4
 		if got := strings.Join(strings.Fields(d.Find(`[data-testid="`+id+`"]`).Text()), " "); !strings.Contains(got, want) {
 			t.Errorf("%s = %q, want %q", id, got, want)
 		}
 	}
+	if !d.Find(`[data-testid="kpi-liabilities-delta"]`).HasClass("good") || !d.Find(`[data-testid="nw-delta"]`).HasClass("bad") { // T-37.3
+		t.Error("falling liabilities should be good, falling net worth bad")
+	}
 	var nw struct {
-		Labels []string
-		Values []int64
+		Labels      []string
+		Values      []int64
+		Assets      []int64
+		Liabilities []int64
 	}
 	chart(t, d, "nw-data", &nw)
-	if len(nw.Labels) != 12 || len(nw.Values) != 12 || nw.Values[11] != 54037600 || nw.Labels[11] != "Nov 2026" {
+	if len(nw.Labels) != 12 || len(nw.Values) != 12 || nw.Values[11] != 54037600 || len(nw.Assets) != 12 || nw.Assets[11]-nw.Liabilities[11] != nw.Values[11] || nw.Labels[11] != "Nov 2026" {
 		t.Errorf("series %v %v", nw.Labels, nw.Values)
 	}
 

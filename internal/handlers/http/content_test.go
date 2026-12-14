@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/url"
 	"strings"
@@ -24,8 +25,8 @@ func TestDashboard_T13_03(t *testing.T) {
 		v, _ := d.Find(`[data-testid=kpi-` + label + `]`).Attr("data-paise")
 		return v
 	}
-	if paise("income") != "15000000" || paise("spent") != "5000000" || paise("invested") != "1000000" {
-		t.Errorf("KPIs = income %s spent %s invested %s", paise("income"), paise("spent"), paise("invested"))
+	if paise("income") != "15000000" || paise("spent") != "5000000" || d.Find(`[data-testid=kpi-invested]`).Length() != 0 {
+		t.Errorf("KPIs = income %s spent %s", paise("income"), paise("spent"))
 	}
 	if got := text(d, `[data-testid=kpi-rate]`); got != "67%" { // (10,000 + 5,000 + 85,000) / 1,50,000
 		t.Errorf("savings rate = %q", got)
@@ -45,8 +46,8 @@ func TestDashboard_T13_03(t *testing.T) {
 		t.Errorf("funnel note = %q", note)
 	}
 	// net worth: assets 4,51,000 - liabilities 30,20,000
-	if got := text(d, `[data-testid=nw-value]`); got != "−₹25,69,000" {
-		t.Errorf("net worth = %q", got)
+	if v, _ := d.Find(`[data-testid=nw-value]`).Attr("data-paise"); v != "-256900000" {
+		t.Errorf("net worth = %q", v)
 	}
 	// an empty month shows the empty state with a link to start the check-in (UT-3.3)
 	d, _ = e.page("/?month=2026-06")
@@ -541,5 +542,48 @@ func TestDashboard_T36_Grid(t *testing.T) {
 	}
 	if d.Find(`.dashmain #sankey`).Index() < 0 || d.Find(`.dashmain .card`).First().Find(`#sankey`).Length() != 1 {
 		t.Error("funnel is not the first card in the left column")
+	}
+}
+
+// T-37.1, T-37.5: six KPI cards in order; the trend card is only a titled chart with three equal series.
+func TestDashboard_T37_KPIsAndTrend(t *testing.T) {
+	e := newSeeded(t)
+	d, _ := e.page("/")
+	var labels []string
+	d.Find(`.kpis .kpi .label`).Each(func(_ int, s *goquery.Selection) { labels = append(labels, strings.TrimSpace(s.Text())) })
+	if got := strings.Join(labels, ","); got != "Net worth,Assets,Liabilities,Income,Spent,Savings rate" {
+		t.Errorf("KPI cards = %s", got)
+	}
+	for id, want := range map[string]string{"nw-assets": "45100000", "nw-liabilities": "302000000"} {
+		if v, _ := d.Find(`[data-testid=` + id + `]`).Attr("data-paise"); v != want {
+			t.Errorf("%s data-paise = %q, want %s", id, v, want)
+		}
+	}
+	card := d.Find(`.card:has(#nwchart)`)
+	if got := strings.TrimSpace(card.Find("h3").Text()); got != "Net worth trend (12 months)" {
+		t.Errorf("trend title = %q", got)
+	}
+	if card.Find(`[data-testid^=nw-], .big, .split`).Length() != 0 {
+		t.Error("the trend card still repeats the value, delta or split")
+	}
+	var s struct {
+		Labels                      []string
+		Assets, Liabilities, Values []int64
+	}
+	if err := json.Unmarshal([]byte(d.Find(`#nw-data`).Text()), &s); err != nil {
+		t.Fatal(err)
+	}
+	if len(s.Labels) != 12 || len(s.Assets) != 12 || len(s.Liabilities) != 12 || len(s.Values) != 12 {
+		t.Fatalf("series lengths %d %d %d %d", len(s.Labels), len(s.Assets), len(s.Liabilities), len(s.Values))
+	}
+	for i := range s.Values {
+		if s.Values[i] != s.Assets[i]-s.Liabilities[i] {
+			t.Errorf("month %s: net worth %d != %d - %d", s.Labels[i], s.Values[i], s.Assets[i], s.Liabilities[i])
+		}
+	}
+	// a month with no check-in still shows the balance cards, but not the flow cards
+	d, _ = e.page("/?month=2026-06")
+	if d.Find(`[data-testid=nw-value]`).Length() != 1 || d.Find(`[data-testid=nw-assets]`).Length() != 1 || d.Find(`[data-testid=kpi-income]`).Length() != 0 {
+		t.Error("empty month: want balance cards only")
 	}
 }

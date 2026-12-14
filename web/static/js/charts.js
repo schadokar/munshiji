@@ -40,17 +40,20 @@
     };
     const full = (p) => (p < 0 ? "−" : "") + "₹" + Math.round(Math.abs(p) / 100).toLocaleString("en-IN");
     const muted = { ...font, color: "#71717a", fontSize: 11 };
+    const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
     const c = echarts.init(document.getElementById("nwchart"));
     c.setOption({
       animation: false,
-      grid: { left: 8, right: 16, top: 8, bottom: 4, containLabel: true },
+      grid: { left: 8, right: 16, top: 8, bottom: 32, containLabel: true },
+      legend: { bottom: 0, icon: "roundRect", itemWidth: 14, itemHeight: 3, textStyle: muted },
       xAxis: { type: "category", data: nw.labels, boundaryGap: false, axisTick: { show: false },
                axisLabel: { ...muted, interval: (i) => i === 0 || i === nw.labels.length - 1, alignMinLabel: "left", alignMaxLabel: "right" } },
       yAxis: { type: "value", scale: true, splitNumber: 3, axisLabel: { ...muted, formatter: short },
                splitLine: { lineStyle: { color: "#e4e4e7" } } },
       tooltip: { trigger: "axis", textStyle: font, valueFormatter: full },
-      series: [{ type: "line", data: nw.values, symbol: "none", lineStyle: { width: 2.5, color: "#4f46e5" },
-                 areaStyle: { color: "#4f46e5", opacity: 0.2 } }],
+      series: [
+        ["Assets", nw.assets, css("--income")], ["Liabilities", nw.liabilities, css("--spending")], ["Net worth", nw.values, css("--accent")],
+      ].map(([name, data, color]) => ({ name, type: "line", data, symbol: "none", lineStyle: { width: 2.5, color }, itemStyle: { color } })),
     });
     charts.push(c);
   }
