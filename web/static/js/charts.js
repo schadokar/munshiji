@@ -1,7 +1,7 @@
 // Draws the dashboard charts from the JSON the server embedded in the page.
 (function () {
   const read = (id) => { const s = document.getElementById(id); return s && JSON.parse(s.textContent); };
-  const font = { fontFamily: '"JetBrains Mono", monospace', fontSize: 12, color: '#1d1b18' };
+  const font = { fontFamily: 'Inter, system-ui, sans-serif', fontSize: 12, color: '#18181b' };
   const charts = [];
 
   const sk = read("sankey-data");
@@ -16,7 +16,7 @@
         lineStyle: { opacity: 0.45, curveness: 0.5 },
         label: font,
         data: sk.nodes.map((n) => ({
-          name: n.name, itemStyle: { color: n.colour, borderColor: "#1d1b18" },
+          name: n.name, itemStyle: { color: n.colour },
           label: { formatter: n.label, position: n.side === "left" ? "left" : n.side === "middle" ? "top" : "right", ...font },
         })),
         links: sk.links.map((l) => ({ ...l, lineStyle: { color: colour[l.source === "Income" ? l.target : l.source] } })),
@@ -34,8 +34,8 @@
       xAxis: { type: "category", data: nw.labels, show: false, boundaryGap: false },
       yAxis: { type: "value", show: false, scale: true },
       tooltip: { trigger: "axis", textStyle: font },
-      series: [{ type: "line", data: nw.values, symbol: "none", lineStyle: { width: 2.5, color: "#b2d491" },
-                 areaStyle: { color: "#b2d491", opacity: 0.2 } }],
+      series: [{ type: "line", data: nw.values, symbol: "none", lineStyle: { width: 2.5, color: "#4f46e5" },
+                 areaStyle: { color: "#4f46e5", opacity: 0.2 } }],
     });
     charts.push(c);
   }

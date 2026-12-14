@@ -69,11 +69,13 @@ func session(res *http.Response) *http.Cookie {
 func TestStaticServed(t *testing.T) { // UT-0.2
 	e := newEnv(t, true)
 	cases := map[string]string{
-		"/static/css/app.css": "text/css",
-		"/static/fonts/jetbrains-mono-latin-400-normal.woff2": "font/woff2",
-		"/static/fonts/jetbrains-mono-latin-700-normal.woff2": "font/woff2",
-		"/static/vendor/htmx.min.js":                          "javascript",
-		"/static/vendor/echarts.min.js":                       "javascript",
+		"/static/css/app.css":                        "text/css",
+		"/static/fonts/inter-latin-400-normal.woff2": "font/woff2",
+		"/static/fonts/inter-latin-700-normal.woff2": "font/woff2",
+		"/static/fonts/inter-latin-500-normal.woff2": "font/woff2",
+		"/static/fonts/inter-latin-600-normal.woff2": "font/woff2",
+		"/static/vendor/htmx.min.js":                 "javascript",
+		"/static/vendor/echarts.min.js":              "javascript",
 	}
 	for path, ct := range cases {
 		res := e.do("GET", path, nil)
