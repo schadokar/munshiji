@@ -11,16 +11,36 @@
     const ctx = document.createElement("canvas").getContext("2d");
     ctx.font = `${font.fontSize}px ${font.fontFamily}`;
     const widest = (side) => Math.max(0, ...sk.nodes.filter((n) => n.side === side).map((n) => ctx.measureText(n.label).width));
-    const c = echarts.init(document.getElementById("sankey"));
+    // hourglass (D-074): the middle node takes WAIST of the height; each side spreads over the full height
+    const el = document.getElementById("sankey"), padTop = 30, padBottom = 10, WAIST = 0.4;
+    const H = el.clientHeight - padTop - padBottom;
+    // a node's value is the larger of what flows in and out, as ECharts sizes it
+    const inn = {}, out = {};
+    sk.links.forEach((l) => { out[l.source] = (out[l.source] || 0) + l.value; inn[l.target] = (inn[l.target] || 0) + l.value; });
+    const value = Object.fromEntries(sk.nodes.map((n) => [n.name, Math.max(inn[n.name] || 0, out[n.name] || 0)]));
+    const nodesOf = (s) => sk.nodes.filter((n) => n.side === s);
+    const busiest = Math.max(nodesOf("left").length, nodesOf("right").length);
+    const gap = busiest > 1 ? ((1 - WAIST) * H) / (busiest - 1) : 0;
+    const total = Math.max(0, ...nodesOf("middle").map((n) => value[n.name] || 0)) || 1;
+    const ky = (WAIST * H) / total;
+    const localY = {};
+    for (const s of ["left", "right"]) {
+      const ns = nodesOf(s), used = ns.reduce((a, n) => a + (value[n.name] || 0) * ky, 0);
+      const g = ns.length > 1 ? (H - used) / (ns.length - 1) : 0;
+      let y = ns.length > 1 ? 0 : (H - used) / 2;
+      for (const n of ns) { localY[n.name] = y / H; y += (value[n.name] || 0) * ky + g; }
+    }
+    nodesOf("middle").forEach((n) => (localY[n.name] = (1 - WAIST) / 2));
+    const c = echarts.init(el);
     c.setOption({
       animation: false,
       series: [{
-        type: "sankey", left: Math.ceil(widest("left")) + 16, right: Math.ceil(widest("right")) + 16, top: 30, bottom: 10, nodeWidth: 10, nodeGap: 20,
+        type: "sankey", left: Math.ceil(widest("left")) + 16, right: Math.ceil(widest("right")) + 16, top: padTop, bottom: padBottom, nodeWidth: 10, nodeGap: gap,
         nodeAlign: "justify", layoutIterations: 0, draggable: false, emphasis: { focus: "adjacency" },
         lineStyle: { opacity: 0.45, curveness: 0.5 },
         label: font,
         data: sk.nodes.map((n) => ({
-          name: n.name, itemStyle: { color: n.colour },
+          name: n.name, localY: localY[n.name], itemStyle: { color: n.colour },
           label: { formatter: n.label, position: n.side === "left" ? "left" : n.side === "middle" ? "top" : "right", ...font },
         })),
         links: sk.links.map((l) => ({ ...l, lineStyle: { color: colour[l.source === "Income" ? l.target : l.source] } })),
