@@ -23,14 +23,18 @@
 <div class="kpis">
   {{range .KPIs}}
   <div class="card kpi"><div class="label"><i class="sq" style="background:var(--{{.Colour}})"></i>{{.Label}}</div>
-    <div class="value" data-testid="kpi-{{.Label | lower}}" data-paise="{{.Paise}}" title="{{inr .Paise}}">{{inrShort .Paise}}</div>
+    <div class="value" data-testid="kpi-{{.Label | lower}}" data-paise="{{.Paise}}" title="{{inr .Paise}}">{{inr .Paise}} <small class="short" data-testid="kpi-{{.Label | lower}}-short">{{inrShort .Paise}}</small></div>
     <div class="delta {{.DeltaClass}}" data-testid="kpi-{{.Label | lower}}-delta">{{.Delta}}</div></div>
   {{end}}
   <div class="card kpi"><div class="label"><i class="sq" style="background:var(--cash)"></i>Savings rate</div>
     <div class="value" data-testid="kpi-rate">{{.SavingsRate}}%</div>
     <div class="delta muted">(invested + loan principal + added to cash) ÷ income</div></div>
 </div>
+{{end}}
 
+<div class="dashgrid">
+<div class="dashmain">
+{{if .HasData}}
 <div class="card">
   <div class="funnel-head"><h3>Where the money went</h3><span class="muted" data-testid="funnel-note">{{.FunnelNote}}</span></div>
   {{if .Sankey}}
@@ -48,8 +52,6 @@
   <p><a class="btn" href="{{.CheckinHref}}">Start check-in</a></p>
 </div>
 {{end}}
-
-<div class="row2">
   <div class="card">
     <div class="muted">Net worth</div>
     <div><span class="big" data-testid="nw-value">{{inr .NetWorth}}</span>
@@ -60,6 +62,8 @@
     <div id="nwchart" role="img" aria-label="Net worth, 12 months"></div>
     <script type="application/json" id="nw-data">{{.NWSeries}}</script>
   </div>
+</div>
+<aside>
   <div class="card">
     <div class="goalhead"><h3>Goals</h3><a class="muted" href="/goals">All goals →</a></div>
     {{range .Goals}}
@@ -70,6 +74,7 @@
     </div>
     {{else}}<p class="empty">No goals for this Scope.</p>{{end}}
   </div>
+</aside>
 </div>
 <script src="/static/js/charts.js" defer></script>
 {{end}}

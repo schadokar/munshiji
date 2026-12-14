@@ -67,8 +67,11 @@ func TestDashHouseholdNumbers(t *testing.T) { // D-01, UT-3.1, UT-3.1b, UT-3.2
 	if income != 33120000 || spent != 16715900 || invested != 8750000 {
 		t.Errorf("KPIs %d %d %d", income, spent, invested)
 	}
-	if got := strings.TrimSpace(d.Find(`[data-testid="kpi-income"]`).Text()); got != "₹3.3 L" {
+	if got := strings.TrimSpace(d.Find(`[data-testid="kpi-income"]`).Text()); got != "₹3,31,200 ₹3.3 L" { // full amount, short form beside it (D-072)
 		t.Errorf("income card %q", got)
+	}
+	if got := strings.TrimSpace(d.Find(`[data-testid="kpi-income-short"]`).Text()); got != "₹3.3 L" {
+		t.Errorf("income short %q", got)
 	}
 	if got := strings.TrimSpace(d.Find(`[data-testid="kpi-rate"]`).Text()); got != "50%" {
 		t.Errorf("savings rate %q", got)
@@ -179,7 +182,7 @@ func TestDashNegativeSpending(t *testing.T) { // D-07, UT-3.4
 	if got := paise(t, d, "kpi-spent"); got != -5000000 {
 		t.Errorf("spent %d", got)
 	}
-	if got := strings.TrimSpace(d.Find(`[data-testid="kpi-spent"]`).Text()); got != "−₹50,000" {
+	if got := strings.TrimSpace(d.Find(`[data-testid="kpi-spent"]`).Text()); got != "−₹50,000 −₹50,000" {
 		t.Errorf("spent card %q", got)
 	}
 }

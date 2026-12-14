@@ -122,18 +122,20 @@ button.wide{width:100%}
 .funnel-head h3,.goalhead h3{margin:0;font-size:15px;font-weight:600}
 .funnel-head span{font-size:12px}
 #sankey{height:380px}
-#nwchart{height:120px}
+#nwchart{height:180px}
+.kpi .short{font-size:12px;font-weight:400;color:var(--muted)}
 .funnel-note{font-size:12px;margin:8px 0 0}
 .warning{background:var(--spending-soft);border:1px solid var(--spending);border-radius:8px;padding:10px 12px}
-.row2{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;margin-top:16px}
-.row2 .big{font-size:26px;font-weight:600}
+.dashgrid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;align-items:start}
+.dashmain{display:grid;gap:16px;min-width:0}
+.dashgrid .big{font-size:26px;font-weight:600}
 .split{display:flex;gap:18px;font-size:12px;color:var(--muted);margin:6px 0}
 .goalhead{display:flex;justify-content:space-between;align-items:baseline}
 .gitem{margin-top:14px;font-size:12px}
 .gtop{display:flex;justify-content:space-between;font-size:14px}
 .bar{height:10px;border:var(--outline);border-radius:99px;overflow:hidden;background:var(--surface-2);margin:4px 0}
 .bar i{display:block;height:100%;background:var(--accent)}
-@media (max-width:1023px){.kpis{grid-template-columns:1fr 1fr}.row2{grid-template-columns:1fr}}
+@media (max-width:1023px){.kpis{grid-template-columns:1fr 1fr}.dashgrid{grid-template-columns:minmax(0,1fr)}}
 
 /* check-in */
 .cipage{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;align-items:start}

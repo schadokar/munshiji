@@ -27,13 +27,24 @@
 
   const nw = read("nw-data");
   if (nw) {
+    // paise -> Indian short form (₹1.2 L, ₹3.0 Cr); full ₹ with lakh grouping for the tooltip
+    const short = (p) => {
+      const r = Math.abs(p) / 100, s = p < 0 ? "−" : "";
+      if (r >= 1e7) return s + "₹" + (r / 1e7).toFixed(1) + " Cr";
+      if (r >= 1e5) return s + "₹" + (r / 1e5).toFixed(1) + " L";
+      return s + "₹" + Math.round(r).toLocaleString("en-IN");
+    };
+    const full = (p) => (p < 0 ? "−" : "") + "₹" + Math.round(Math.abs(p) / 100).toLocaleString("en-IN");
+    const muted = { ...font, color: "#6f6961", fontSize: 11 };
     const c = echarts.init(document.getElementById("nwchart"));
     c.setOption({
       animation: false,
-      grid: { left: 0, right: 0, top: 8, bottom: 0 },
-      xAxis: { type: "category", data: nw.labels, show: false, boundaryGap: false },
-      yAxis: { type: "value", show: false, scale: true },
-      tooltip: { trigger: "axis", textStyle: font },
+      grid: { left: 8, right: 16, top: 8, bottom: 4, containLabel: true },
+      xAxis: { type: "category", data: nw.labels, boundaryGap: false, axisTick: { show: false },
+               axisLabel: { ...muted, interval: (i) => i === 0 || i === nw.labels.length - 1 } },
+      yAxis: { type: "value", scale: true, splitNumber: 3, axisLabel: { ...muted, formatter: short },
+               splitLine: { lineStyle: { color: "#e4e4e7" } } },
+      tooltip: { trigger: "axis", textStyle: font, valueFormatter: full },
       series: [{ type: "line", data: nw.values, symbol: "none", lineStyle: { width: 2.5, color: "#4f46e5" },
                  areaStyle: { color: "#4f46e5", opacity: 0.2 } }],
     });
