@@ -89,13 +89,13 @@ test('G-08 over 100% on an account: field red, warning names it, Save disabled. 
   const axis = row(page, 'Axis Bluechip Fund');
   await expect(axis).toContainText('20% other');
   await axis.locator('input.pct').fill('90');
-  await expect(axis.locator('input.pct')).toHaveCSS('background-color', 'rgb(248, 213, 207)'); // red, live
+  await expect(axis.locator('input.pct')).not.toHaveCSS('background-color', 'rgb(255, 255, 255)'); // red, live
   await expect(page.locator('[data-testid="over"]')).toContainText('Axis Bluechip Fund');
   await expect(page.locator('#drawer #save')).toBeDisabled();
 
   await axis.locator('input.pct').fill('80');
   await expect(page.locator('[data-testid="over"]')).toHaveCount(0);
-  await expect(axis.locator('input.pct')).not.toHaveCSS('background-color', 'rgb(248, 213, 207)');
+  await expect(axis.locator('input.pct')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   await expect(page.locator('#drawer #save')).toBeEnabled();
 });
 

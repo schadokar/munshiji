@@ -21,8 +21,8 @@ type FlowLine struct {
 
 // Flow colours (D-039); the same values live in app.css as variables.
 var kindColour = map[string]string{
-	"income": "#3f8f4e", "spending": "#d0683a", "untracked": "#a69d91",
-	"loans": "#e3ae3c", "invested": "#2f86ce", "cash": "#2a9d8f", "total": "#1d1b18",
+	"income": "#16a34a", "spending": "#e11d48", "untracked": "#a1a1aa",
+	"loans": "#d97706", "invested": "#2563eb", "cash": "#0d9488", "total": "#18181b",
 }
 
 type SankeyNode struct {
