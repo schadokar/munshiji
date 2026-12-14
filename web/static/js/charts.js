@@ -41,7 +41,7 @@
       animation: false,
       grid: { left: 8, right: 16, top: 8, bottom: 4, containLabel: true },
       xAxis: { type: "category", data: nw.labels, boundaryGap: false, axisTick: { show: false },
-               axisLabel: { ...muted, interval: (i) => i === 0 || i === nw.labels.length - 1 } },
+               axisLabel: { ...muted, interval: (i) => i === 0 || i === nw.labels.length - 1, alignMinLabel: "left", alignMaxLabel: "right" } },
       yAxis: { type: "value", scale: true, splitNumber: 3, axisLabel: { ...muted, formatter: short },
                splitLine: { lineStyle: { color: "#e4e4e7" } } },
       tooltip: { trigger: "axis", textStyle: font, valueFormatter: full },
