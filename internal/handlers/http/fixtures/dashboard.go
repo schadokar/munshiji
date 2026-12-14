@@ -131,7 +131,8 @@ func fillMonth(pg *view.DashboardPage, scope string, month time.Time, t totals) 
 	prev, hasPrev := rollup(scope, month.AddDate(0, -1, 0))
 	vs := month.AddDate(0, -1, 0).Format("Jan")
 	kpi := func(label, colour string, cur, before int64, higherGood bool) view.KPI {
-		k := view.KPI{Label: label, Colour: colour, Paise: paise(cur)}
+		k := view.KPI{Label: label, Colour: colour, Paise: paise(cur), ID: "kpi-" + strings.ToLower(label)}
+		k.DeltaID = k.ID + "-delta"
 		if hasPrev {
 			k.Delta, k.DeltaClass = view.Delta(paise(cur), paise(before), higherGood, vs)
 		}
@@ -140,7 +141,6 @@ func fillMonth(pg *view.DashboardPage, scope string, month time.Time, t totals) 
 	pg.KPIs = []view.KPI{
 		kpi("Income", "income", t.income, prev.income, true),
 		kpi("Spent", "spending", t.spent, prev.spent, false),
-		kpi("Invested", "invested", t.invested, prev.invested, true),
 	}
 	if t.income > 0 {
 		pg.SavingsRate = int(math.Round(float64(t.invested+t.principal+t.toCash-t.withdrawals) * 100 / float64(t.income)))
@@ -180,15 +180,17 @@ func fillMonth(pg *view.DashboardPage, scope string, month time.Time, t totals) 
 
 func fillNetWorth(pg *view.DashboardPage, scope string) {
 	nw := netWorths[scope]
-	pg.Assets, pg.Liabilities, pg.NWNote = paise(nw.assets), paise(nw.liabilities), nw.note
-	pg.NetWorth = pg.Assets - pg.Liabilities
+	s := &pg.NWSeries
 	for i, v := range nw.lakh {
-		pg.NWSeries.Values = append(pg.NWSeries.Values, int64(math.Round(v*10_000_000)))
-		pg.NWSeries.Labels = append(pg.NWSeries.Labels, LatestMonth.AddDate(0, i-11, 0).Format("Jan 2006"))
+		net := int64(math.Round(v * 10_000_000))
+		liab := paise(nw.liabilities) + int64(11-i)*paise(nw.liabilities)/100 // liabilities shrink a little each month
+		s.Labels = append(s.Labels, LatestMonth.AddDate(0, i-11, 0).Format("Jan 2006"))
+		s.Liabilities, s.Assets, s.Values = append(s.Liabilities, liab), append(s.Assets, net+liab), append(s.Values, net)
 	}
-	pg.NWSeries.Values = append(pg.NWSeries.Values, pg.NetWorth)
-	pg.NWSeries.Labels = append(pg.NWSeries.Labels, LatestMonth.Format("Jan 2006"))
-	pg.NWDelta = pg.NetWorth - pg.NWSeries.Values[10]
+	s.Labels = append(s.Labels, LatestMonth.Format("Jan 2006"))
+	s.Assets, s.Liabilities = append(s.Assets, paise(nw.assets)), append(s.Liabilities, paise(nw.liabilities))
+	s.Values = append(s.Values, paise(nw.assets-nw.liabilities))
+	pg.BalanceKPIs = view.BalanceKPIs(*s, LatestMonth.AddDate(0, -1, 0).Format("Jan"), nw.note)
 }
 
 func fillGoals(pg *view.DashboardPage, scope string) {

@@ -58,3 +58,32 @@ func TestSankeyCentreLabelWithWithdrawals(t *testing.T) { // the centre is what 
 		t.Errorf("centre label %q", got)
 	}
 }
+
+// T-37.2, T-37.3: balance KPIs come from the last two points of the series; falling liabilities are good.
+func TestBalanceKPIs(t *testing.T) {
+	r := func(x int64) int64 { return x * 100 }
+	s := NetWorthSeries{
+		Assets:      []int64{r(3800000), r(4000000)},
+		Liabilities: []int64{r(3020000), r(3000000)}, // down ₹20,000
+		Values:      []int64{r(780000), r(1000000)},
+	}
+	k := BalanceKPIs(s, "Oct", "incl. new Car loan")
+	if k[0].Label != "Net worth" || k[1].Label != "Assets" || k[2].Label != "Liabilities" {
+		t.Fatalf("order %v", k)
+	}
+	if k[0].Paise != r(1000000) || k[1].Paise != r(4000000) || k[2].Paise != r(3000000) {
+		t.Errorf("values %d %d %d", k[0].Paise, k[1].Paise, k[2].Paise)
+	}
+	for i, c := range []string{"good", "good", "good"} { // net worth up, assets up, liabilities down
+		if k[i].DeltaClass != c {
+			t.Errorf("%s delta class %q", k[i].Label, k[i].DeltaClass)
+		}
+	}
+	if k[2].Delta != "▼ 0.7% vs Oct" || k[0].Note != "incl. new Car loan" || k[1].Note != "" {
+		t.Errorf("delta %q note %q", k[2].Delta, k[0].Note)
+	}
+	s.Values[1] = r(700000) // net worth falls
+	if BalanceKPIs(s, "Oct", "")[0].DeltaClass != "bad" {
+		t.Error("a fall in net worth should be bad")
+	}
+}

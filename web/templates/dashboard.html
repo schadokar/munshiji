@@ -1,4 +1,10 @@
 {{define "title"}}Dashboard{{end}}
+{{define "kpi"}}
+  <div class="card kpi"><div class="label"><i class="sq" style="background:var(--{{.Colour}})"></i>{{.Label}}</div>
+    <div class="value" data-testid="{{.ID}}" data-paise="{{.Paise}}" title="{{inr .Paise}}">{{inr .Paise}}{{if ne (inr .Paise) (inrShort .Paise)}} <small class="short" data-testid="{{.ID}}-short">{{inrShort .Paise}}</small>{{end}}</div>
+    <div class="delta {{.DeltaClass}}" data-testid="{{.DeltaID}}">{{.Delta}}</div>
+    {{if .Note}}<div class="delta muted" data-testid="nw-note">{{.Note}}</div>{{end}}</div>
+{{end}}
 {{define "content"}}
 {{if .Welcome}}
 <section class="card welcome" data-testid="dash-welcome"><h2>Welcome to Munshiji</h2>
@@ -19,18 +25,15 @@
   {{range .Due}}<a class="duechip" data-testid="due-chip" href="{{.Href}}">Check-in due{{if .Name}} · {{.Name}}{{end}}</a>{{end}}
 </div>
 
-{{if .HasData}}
 <div class="kpis">
-  {{range .KPIs}}
-  <div class="card kpi"><div class="label"><i class="sq" style="background:var(--{{.Colour}})"></i>{{.Label}}</div>
-    <div class="value" data-testid="kpi-{{.Label | lower}}" data-paise="{{.Paise}}" title="{{inr .Paise}}">{{inr .Paise}}{{if ne (inr .Paise) (inrShort .Paise)}} <small class="short" data-testid="kpi-{{.Label | lower}}-short">{{inrShort .Paise}}</small>{{end}}</div>
-    <div class="delta {{.DeltaClass}}" data-testid="kpi-{{.Label | lower}}-delta">{{.Delta}}</div></div>
-  {{end}}
+  {{range .BalanceKPIs}}{{template "kpi" .}}{{end}}
+  {{if .HasData}}
+  {{range .KPIs}}{{template "kpi" .}}{{end}}
   <div class="card kpi"><div class="label"><i class="sq" style="background:var(--cash)"></i>Savings rate</div>
     <div class="value" data-testid="kpi-rate">{{.SavingsRate}}%</div>
     <div class="delta muted">(invested + loan principal + added to cash) ÷ income</div></div>
+  {{end}}
 </div>
-{{end}}
 
 <div class="dashgrid">
 <div class="dashmain">
@@ -53,13 +56,8 @@
 </div>
 {{end}}
   <div class="card">
-    <div class="muted">Net worth</div>
-    <div><span class="big" data-testid="nw-value">{{inr .NetWorth}}</span>
-      <span data-testid="nw-delta" class="{{if lt .NWDelta 0}}bad{{else}}good{{end}}">{{if lt .NWDelta 0}}▼{{else}}▲{{end}} {{inrShort (abs .NWDelta)}} this month</span>
-      {{if .NWNote}}<span class="muted">{{.NWNote}}</span>{{end}}</div>
-    <div class="split"><span>Assets <b data-testid="nw-assets">{{inrShort .Assets}}</b></span>
-      <span>Liabilities <b data-testid="nw-liabilities">{{inrShort .Liabilities}}</b></span><span class="muted">12 months</span></div>
-    <div id="nwchart" role="img" aria-label="Net worth, 12 months"></div>
+    <h3 class="cardtitle">Net worth trend (12 months)</h3>
+    <div id="nwchart" role="img" aria-label="Net worth, assets and liabilities, 12 months"></div>
     <script type="application/json" id="nw-data">{{.NWSeries}}</script>
   </div>
 </div>
