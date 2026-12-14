@@ -7,11 +7,15 @@
   const sk = read("sankey-data");
   if (sk) {
     const colour = Object.fromEntries(sk.nodes.map((n) => [n.name, n.colour]));
+    // margins sized to the longest label on each side, so the bands get the rest of the width
+    const ctx = document.createElement("canvas").getContext("2d");
+    ctx.font = `${font.fontSize}px ${font.fontFamily}`;
+    const widest = (side) => Math.max(0, ...sk.nodes.filter((n) => n.side === side).map((n) => ctx.measureText(n.label).width));
     const c = echarts.init(document.getElementById("sankey"));
     c.setOption({
       animation: false,
       series: [{
-        type: "sankey", left: 270, right: 270, top: 30, bottom: 10, nodeWidth: 10, nodeGap: 20,
+        type: "sankey", left: Math.ceil(widest("left")) + 16, right: Math.ceil(widest("right")) + 16, top: 30, bottom: 10, nodeWidth: 10, nodeGap: 20,
         nodeAlign: "justify", layoutIterations: 0, draggable: false, emphasis: { focus: "adjacency" },
         lineStyle: { opacity: 0.45, curveness: 0.5 },
         label: font,
