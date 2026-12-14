@@ -41,7 +41,9 @@
         label: font,
         data: sk.nodes.map((n) => ({
           name: n.name, localY: localY[n.name], itemStyle: { color: n.colour },
-          label: { formatter: n.label, position: n.side === "left" ? "left" : n.side === "middle" ? "top" : "right", ...font },
+          label: { formatter: n.label, position: n.side === "left" ? "left" : n.side === "middle" ? "top" : "right", ...font,
+                   // the middle label sits where the bands fan out, so it gets a backing to stay readable
+                   ...(n.side === "middle" ? { backgroundColor: "rgba(255,255,255,0.9)", padding: [2, 6], borderRadius: 4 } : {}) },
         })),
         links: sk.links.map((l) => ({ ...l, lineStyle: { color: colour[l.source === "Income" ? l.target : l.source] } })),
       }],
