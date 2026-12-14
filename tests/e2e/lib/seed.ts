@@ -7,7 +7,7 @@ import { MEMBER, OWNER } from './state';
 
 async function post(ctx: APIRequestContext, url: string, form: Record<string, string>) {
   const res = await ctx.post(url, { form });
-  if (!res.ok()) throw new Error(`POST ${url} -> ${res.status()}\n${(await res.text()).slice(0, 600)}`);
+  if (!res.ok()) throw new Error(`POST ${url} -> ${res.status()}\n${((await res.text()).match(/data-testid="error"[^>]*>([^<]*)/)?.[1] ?? '').slice(0, 600)}`);
   return res;
 }
 
@@ -51,6 +51,18 @@ interface Checkin {
 }
 
 const checkins: Checkin[] = [
+  // Aug (baseline) and Sep give Shubham a funnel with 8 expense categories, several small (D-072 label check)
+  { profile: 'Shubham', date: '2026-08-31',
+    balances: { 'HDFC Savings': '80000', 'Zerodha Coin': '500', 'Axis Bluechip Fund': '480000', PPF: '282500', 'SBI FD': '200000', 'Lent to Ramesh': '50000', 'ICICI Card': '20000', 'Home loan': '2555000' },
+    income: [['Salary', '210000']],
+    contributions: { 'Axis Bluechip Fund': '40000', PPF: '12500', 'Home loan': '42100' } },
+  { profile: 'Shubham', date: '2026-09-30',
+    balances: { 'HDFC Savings': '120000', 'Zerodha Coin': '500', 'Axis Bluechip Fund': '520000', PPF: '295000', 'SBI FD': '200000', 'Lent to Ramesh': '50000', 'ICICI Card': '20000', 'Home loan': '2531000' },
+    income: [['Salary', '210000'], ['Interest', '2900']],
+    contributions: { 'Axis Bluechip Fund': '40000', PPF: '12500', 'Home loan': '42100' },
+    expenses: [['HDFC Savings', 'Rent', '', '35000'], ['HDFC Savings', 'Groceries', '', '12000'], ['HDFC Savings', 'Utilities', '', '3000'],
+      ['HDFC Savings', 'Dining out', '', '6800'], ['HDFC Savings', 'Transport', '', '2500'], ['HDFC Savings', 'Entertainment', '', '1200'],
+      ['HDFC Savings', 'Insurance', '', '1500'], ['HDFC Savings', 'Health', '', '2000']] },
   { profile: 'Shubham', date: '2026-10-31',
     balances: { 'HDFC Savings': '150000', 'Zerodha Coin': '500', 'Axis Bluechip Fund': '562000', PPF: '307500', 'SBI FD': '200000', 'Lent to Ramesh': '50000', 'ICICI Card': '28000', 'Home loan': '2507139' },
     income: [['Salary', '210000'], ['Interest', '2900']],

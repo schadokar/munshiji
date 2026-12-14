@@ -519,3 +519,27 @@ func TestGoals_T33_Milestone(t *testing.T) {
 		t.Errorf("clearing the milestone = %d", code)
 	}
 }
+
+// T-36.3, T-36.1: KPIs show the full amount and the short form; goals sit in a column beside the funnel and net worth.
+func TestDashboard_T36_Grid(t *testing.T) {
+	e := newSeeded(t)
+	d, _ := e.page("/")
+	if got := text(d, `[data-testid=kpi-income]`); !strings.Contains(got, "₹1,50,000") {
+		t.Errorf("KPI lacks the full amount: %q", got)
+	}
+	if got := text(d, `[data-testid=kpi-income-short]`); got != "₹1.5 L" {
+		t.Errorf("KPI short form = %q", got)
+	}
+	if v, _ := d.Find(`[data-testid=kpi-income]`).Attr("data-paise"); v != "15000000" {
+		t.Errorf("data-paise = %q", v)
+	}
+	if d.Find(`.dashgrid > .dashmain #sankey`).Length() != 1 || d.Find(`.dashgrid > .dashmain #nwchart`).Length() != 1 {
+		t.Error("funnel and net worth are not both in the left column")
+	}
+	if d.Find(`.dashgrid > aside [data-testid=goal]`).Length() == 0 && d.Find(`.dashgrid > aside .empty`).Length() == 0 {
+		t.Error("goals are not in the right column")
+	}
+	if d.Find(`.dashmain #sankey`).Index() < 0 || d.Find(`.dashmain .card`).First().Find(`#sankey`).Length() != 1 {
+		t.Error("funnel is not the first card in the left column")
+	}
+}
