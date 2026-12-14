@@ -48,8 +48,10 @@ make up      # builds the image and starts it on http://127.0.0.1:7070
 make down
 ```
 
-The container keeps its data in a named volume mounted at `/data`. The port is published on
-127.0.0.1 only, and the container does not try to open a browser.
+The container keeps its data in `~/munshiji-data` on the host (set `MUNSHIJI_HOST_DATA` to
+change it), mounted at `/data`. To run from source on the same data, stop the container and use
+`MUNSHIJI_DATA_DIR=~/munshiji-data go run ./cmd/munshiji serve`; only one can run at a time. The
+port is published on 127.0.0.1 only, and the container does not try to open a browser.
 
 ### From source
 
