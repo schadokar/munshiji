@@ -59,8 +59,8 @@ func buildCheckins() []checkin {
 	return out
 }
 
-var colours = map[string]string{"Rent": "#d0683a", "Groceries": "#e8834d", "Utilities": "#e3ae3c", "Dining out": "#d9577a",
-	"Transport": "#7c63d0", "Health": "#2a9d8f", "Shopping": "#2f86ce", "Family transfer": "#a4824e", "Other": "#a69d91"}
+var colours = map[string]string{"Rent": "#e11d48", "Groceries": "#e8834d", "Utilities": "#d97706", "Dining out": "#d9577a",
+	"Transport": "#7c63d0", "Health": "#0d9488", "Shopping": "#2563eb", "Family transfer": "#a4824e", "Other": "#a1a1aa"}
 
 func month(t time.Time) time.Time { return time.Date(t.Year(), t.Month(), 1, 0, 0, 0, 0, time.UTC) }
 

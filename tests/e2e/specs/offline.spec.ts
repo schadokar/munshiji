@@ -29,8 +29,8 @@ for (const p of pages) {
     expect(errors, 'script errors').toEqual([]);
     expect(await page.evaluate(() => typeof (window as any).htmx)).toBe('object');
     expect(await page.evaluate(() => typeof (window as any).echarts)).toBe('object');
-    expect(await page.evaluate(() => document.fonts.ready.then(() => document.fonts.check('13px "JetBrains Mono"')))).toBe(true);
-    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(244, 235, 224)');
+    expect(await page.evaluate(() => document.fonts.ready.then(() => document.fonts.check('14px Inter')))).toBe(true);
+    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(247, 247, 248)');
   });
 }
 
