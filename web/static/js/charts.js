@@ -11,7 +11,7 @@
     c.setOption({
       animation: false,
       series: [{
-        type: "sankey", left: 270, right: 270, top: 30, bottom: 10, nodeWidth: 10, nodeGap: 8,
+        type: "sankey", left: 270, right: 270, top: 30, bottom: 10, nodeWidth: 10, nodeGap: 20,
         nodeAlign: "justify", layoutIterations: 0, draggable: false, emphasis: { focus: "adjacency" },
         lineStyle: { opacity: 0.45, curveness: 0.5 },
         label: font,
@@ -35,7 +35,7 @@
       return s + "₹" + Math.round(r).toLocaleString("en-IN");
     };
     const full = (p) => (p < 0 ? "−" : "") + "₹" + Math.round(Math.abs(p) / 100).toLocaleString("en-IN");
-    const muted = { ...font, color: "#6f6961", fontSize: 11 };
+    const muted = { ...font, color: "#71717a", fontSize: 11 };
     const c = echarts.init(document.getElementById("nwchart"));
     c.setOption({
       animation: false,

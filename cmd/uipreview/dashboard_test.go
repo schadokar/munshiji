@@ -182,8 +182,11 @@ func TestDashNegativeSpending(t *testing.T) { // D-07, UT-3.4
 	if got := paise(t, d, "kpi-spent"); got != -5000000 {
 		t.Errorf("spent %d", got)
 	}
-	if got := strings.TrimSpace(d.Find(`[data-testid="kpi-spent"]`).Text()); got != "−₹50,000 −₹50,000" {
+	if got := strings.TrimSpace(d.Find(`[data-testid="kpi-spent"]`).Text()); got != "−₹50,000" { // the short form is the same, so it is not repeated
 		t.Errorf("spent card %q", got)
+	}
+	if d.Find(`[data-testid="kpi-spent-short"]`).Length() != 0 {
+		t.Error("short span shown although it equals the full amount")
 	}
 }
 

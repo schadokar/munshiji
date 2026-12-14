@@ -126,14 +126,17 @@ test('T-36 dashboard grid: goals beside the funnel at 1440px, one column under 1
   expect(opt.shown).toEqual([true, false, true]);
   expect(opt.yFmt).toBe('₹1.2 Cr');
   expect(opt.tip).toBe('₹1,23,45,000');
-  // every funnel label is drawn and none overlaps another
+  // 8 expense categories (seeded Sep 2026): every funnel label is drawn and none overlaps another
+  await page.goto('/?month=2026-09');
+  await page.waitForFunction(() => (window as any).echarts?.getInstanceByDom(document.getElementById('sankey')));
   const texts = await page.evaluate(() => {
     const zr = (window as any).echarts.getInstanceByDom(document.getElementById('sankey')).getZr();
     return zr.storage.getDisplayList().filter((e: any) => e.type === 'tspan' || e.type === 'text' || e.style?.text)
       .filter((e: any) => e.style?.text && !e.ignore)
       .map((e: any) => { const r = e.getBoundingRect().clone(); r.applyTransform(e.getComputedTransform() || undefined); return { t: e.style.text, x: r.x, y: r.y, w: r.width, h: r.height }; });
   });
-  expect(texts.length).toBeGreaterThanOrEqual(8);
+  for (const c of ['Rent', 'Groceries', 'Utilities', 'Dining out', 'Transport', 'Entertainment', 'Insurance', 'Health'])
+    expect(texts.some((x: any) => x.t.startsWith(c)), c).toBe(true);
   for (let i = 0; i < texts.length; i++) for (let j = i + 1; j < texts.length; j++) {
     const a = texts[i], b = texts[j];
     const overlap = a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;

@@ -23,7 +23,7 @@
 <div class="kpis">
   {{range .KPIs}}
   <div class="card kpi"><div class="label"><i class="sq" style="background:var(--{{.Colour}})"></i>{{.Label}}</div>
-    <div class="value" data-testid="kpi-{{.Label | lower}}" data-paise="{{.Paise}}" title="{{inr .Paise}}">{{inr .Paise}} <small class="short" data-testid="kpi-{{.Label | lower}}-short">{{inrShort .Paise}}</small></div>
+    <div class="value" data-testid="kpi-{{.Label | lower}}" data-paise="{{.Paise}}" title="{{inr .Paise}}">{{inr .Paise}}{{if ne (inr .Paise) (inrShort .Paise)}} <small class="short" data-testid="kpi-{{.Label | lower}}-short">{{inrShort .Paise}}</small>{{end}}</div>
     <div class="delta {{.DeltaClass}}" data-testid="kpi-{{.Label | lower}}-delta">{{.Delta}}</div></div>
   {{end}}
   <div class="card kpi"><div class="label"><i class="sq" style="background:var(--cash)"></i>Savings rate</div>

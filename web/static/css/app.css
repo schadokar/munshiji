@@ -121,7 +121,7 @@ button.wide{width:100%}
 .funnel-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
 .funnel-head h3,.goalhead h3{margin:0;font-size:15px;font-weight:600}
 .funnel-head span{font-size:12px}
-#sankey{height:380px}
+#sankey{height:460px}
 #nwchart{height:180px}
 .kpi .short{font-size:12px;font-weight:400;color:var(--muted)}
 .funnel-note{font-size:12px;margin:8px 0 0}
