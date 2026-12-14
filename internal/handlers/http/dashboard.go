@@ -118,7 +118,7 @@ func (s *Server) dashboard(w http.ResponseWriter, r *http.Request, c *reqCtx) er
 		pg.NWSeries.Liabilities = append(pg.NWSeries.Liabilities, p.Liabilities)
 		pg.NWSeries.Values = append(pg.NWSeries.Values, p.Assets-p.Liabilities)
 	}
-	pg.BalanceKPIs = view.BalanceKPIs(pg.NWSeries, month.AddDate(0, -1, 0).Month().String()[:3], "")
+	pg.BalanceKPIs = view.BalanceKPIs(pg.NWSeries, "")
 
 	goals, err := s.Goals.ListGoals(ctx, c.Scope, false)
 	if err != nil {

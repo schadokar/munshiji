@@ -67,7 +67,7 @@ func TestBalanceKPIs(t *testing.T) {
 		Liabilities: []int64{r(3020000), r(3000000)}, // down ₹20,000
 		Values:      []int64{r(780000), r(1000000)},
 	}
-	k := BalanceKPIs(s, "Oct", "incl. new Car loan")
+	k := BalanceKPIs(s, "incl. new Car loan")
 	if k[0].Label != "Net worth" || k[1].Label != "Assets" || k[2].Label != "Liabilities" {
 		t.Fatalf("order %v", k)
 	}
@@ -79,11 +79,28 @@ func TestBalanceKPIs(t *testing.T) {
 			t.Errorf("%s delta class %q", k[i].Label, k[i].DeltaClass)
 		}
 	}
-	if k[2].Delta != "▼ 0.7% vs Oct" || k[0].Note != "incl. new Car loan" || k[1].Note != "" {
+	if k[2].Delta != "▼ ₹20,000 this month" || k[0].Note != "incl. new Car loan" || k[1].Note != "" {
 		t.Errorf("delta %q note %q", k[2].Delta, k[0].Note)
 	}
 	s.Values[1] = r(700000) // net worth falls
-	if BalanceKPIs(s, "Oct", "")[0].DeltaClass != "bad" {
+	if BalanceKPIs(s, "")[0].DeltaClass != "bad" {
 		t.Error("a fall in net worth should be bad")
+	}
+}
+
+func TestBalanceDelta(t *testing.T) {
+	for _, c := range []struct {
+		cur, prev int64
+		up        bool
+		text, cls string
+	}{
+		{-1500000, -12500000, true, "▲ ₹1.1 L this month", "good"}, // −₹15,000 vs −₹1,25,000: less negative, still a delta
+		{3000000, 3020000, false, "▼ ₹200 this month", "good"},
+		{3020000, 3000000, false, "▲ ₹200 this month", "bad"},
+		{1000000, 1000000, true, "No change this month", "muted"},
+	} {
+		if got, cls := BalanceDelta(c.cur, c.prev, c.up); got != c.text || cls != c.cls {
+			t.Errorf("BalanceDelta(%d,%d) = %q %q, want %q %q", c.cur, c.prev, got, cls, c.text, c.cls)
+		}
 	}
 }

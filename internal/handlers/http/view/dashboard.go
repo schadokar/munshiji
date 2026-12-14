@@ -127,14 +127,31 @@ type NetWorthSeries struct {
 	Values      []int64  `json:"values"`
 }
 
+// BalanceDelta is the absolute change vs last month, e.g. "▲ ₹1.1 L this month", with class good or bad.
+// Percentages mean nothing on a negative base, so balances use amounts.
+func BalanceDelta(cur, prev int64, higherIsGood bool) (text, class string) {
+	if cur == prev {
+		return "No change this month", "muted"
+	}
+	arrow, d := "▲", cur-prev
+	if d < 0 {
+		arrow, d = "▼", -d
+	}
+	class = "bad"
+	if (cur > prev) == higherIsGood {
+		class = "good"
+	}
+	return arrow + " " + inrShort(d) + " this month", class
+}
+
 // BalanceKPIs are the Net worth, Assets and Liabilities cards: the latest month of the series
-// against the one before it. A fall in liabilities is good. vs names the earlier month, e.g. "Oct".
-func BalanceKPIs(s NetWorthSeries, vs, note string) []KPI {
+// against the one before it. A fall in liabilities is good.
+func BalanceKPIs(s NetWorthSeries, note string) []KPI {
 	n := len(s.Values)
 	card := func(label, colour, id, deltaID string, series []int64, higherGood bool) KPI {
 		k := KPI{Label: label, Colour: colour, Paise: series[n-1], ID: id, DeltaID: deltaID}
 		if n > 1 {
-			k.Delta, k.DeltaClass = Delta(series[n-1], series[n-2], higherGood, vs)
+			k.Delta, k.DeltaClass = BalanceDelta(series[n-1], series[n-2], higherGood)
 		}
 		return k
 	}

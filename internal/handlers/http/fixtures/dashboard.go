@@ -190,7 +190,7 @@ func fillNetWorth(pg *view.DashboardPage, scope string) {
 	s.Labels = append(s.Labels, LatestMonth.Format("Jan 2006"))
 	s.Assets, s.Liabilities = append(s.Assets, paise(nw.assets)), append(s.Liabilities, paise(nw.liabilities))
 	s.Values = append(s.Values, paise(nw.assets-nw.liabilities))
-	pg.BalanceKPIs = view.BalanceKPIs(*s, LatestMonth.AddDate(0, -1, 0).Format("Jan"), nw.note)
+	pg.BalanceKPIs = view.BalanceKPIs(*s, nw.note)
 }
 
 func fillGoals(pg *view.DashboardPage, scope string) {

@@ -216,8 +216,8 @@ func TestDashNetWorthAndGoals(t *testing.T) { // D-08, D-09
 	if got := strings.TrimSpace(d.Find(`[data-testid="nw-value"]`).Text()); got != "₹5,40,376 ₹5.4 L" {
 		t.Errorf("net worth %q", got)
 	}
-	for id, want := range map[string]string{"nw-assets": "₹37,08,700 ₹37.1 L", "nw-liabilities": "₹31,68,324 ₹31.7 L", "nw-delta": "▼ 45.4% vs Oct",
-		"kpi-assets-delta": "▼ 11.5% vs Oct", "kpi-liabilities-delta": "▼ 1.0% vs Oct", "nw-note": "incl. new Car loan ₹6.4L"} { // T-37.2, T-37.4
+	for id, want := range map[string]string{"nw-assets": "₹37,08,700 ₹37.1 L", "nw-liabilities": "₹31,68,324 ₹31.7 L", "nw-delta": "▼ ₹4.5 L this month",
+		"kpi-assets-delta": "▼ ₹4.8 L this month", "kpi-liabilities-delta": "▼ ₹31,683 this month", "nw-note": "incl. new Car loan ₹6.4L"} { // T-37.2, T-37.4
 		if got := strings.Join(strings.Fields(d.Find(`[data-testid="`+id+`"]`).Text()), " "); !strings.Contains(got, want) {
 			t.Errorf("%s = %q, want %q", id, got, want)
 		}
