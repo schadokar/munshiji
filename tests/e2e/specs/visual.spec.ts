@@ -41,7 +41,8 @@ test('X-10 flow colours: the KPI strip and the funnel share one palette', async 
   await ready(page, '/?month=2026-11');
   await shot(page, 'x10-flow-colours', page.locator('.kpis'));
   const dots = await page.locator('.kpi .sq').evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor));
-  expect(dots).toEqual(['rgb(22, 163, 74)', 'rgb(225, 29, 72)', 'rgb(37, 99, 235)', 'rgb(13, 148, 136)']); // income, spending, invested, cash
+  // net worth (accent), assets (income), liabilities (spending), income, spent, savings rate (cash)
+  expect(dots).toEqual(['rgb(79, 70, 229)', 'rgb(22, 163, 74)', 'rgb(225, 29, 72)', 'rgb(22, 163, 74)', 'rgb(225, 29, 72)', 'rgb(13, 148, 136)']);
 });
 
 test('X-04 amount columns are right-aligned in every table', async ({ page }) => {
