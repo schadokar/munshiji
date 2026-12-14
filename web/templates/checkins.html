@@ -1,7 +1,7 @@
 {{define "title"}}Check-ins{{end}}
+{{define "subtitle"}}<p>one check-in per profile and month · newest first</p>{{end}}
+{{define "actions"}}<a class="btn" href="/checkins/new">+ New check-in</a>{{end}}
 {{define "content"}}
-<div class="pagehead"><span class="muted">one check-in per profile and month · newest first</span><span class="spacer"></span>
-  <a class="btn" href="/checkins/new">+ New check-in</a></div>
 
 {{range .Due}}<div class="card due" data-testid="ci-due"><span><i class="dot"></i> Check-in due{{if .Name}} · {{.Name}}{{end}}</span><a class="btn" href="{{.Href}}">Start check-in</a></div>{{end}}
 
@@ -13,7 +13,7 @@
       <td>{{.Month}}</td>{{if not $.Solo}}<td>{{.Profile}}</td>{{end}}<td>{{.Date}}</td><td>{{inr .Spent}}</td><td>{{.UntrackedPct}}%</td>
       <td>{{if .Warning}}<span class="missing" data-testid="warn" title="spending came out negative: an unrecorded withdrawal or income?">⚠ check</span>{{end}}</td>
       <td><a data-testid="edit" href="{{.EditHref}}">Edit</a></td></tr>
-    {{else}}<tr><td colspan="{{if .Solo}}6{{else}}7{{end}}" class="muted">No check-ins in this Scope yet.</td></tr>{{end}}
+    {{else}}<tr><td colspan="{{if .Solo}}6{{else}}7{{end}}" class="empty">No check-ins in this Scope yet.</td></tr>{{end}}
     </tbody>
   </table>
 </section>

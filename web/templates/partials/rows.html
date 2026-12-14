@@ -7,7 +7,7 @@
   {{if .Asset}}<input class="amt" name="inv.{{.ID}}" value="{{.Invested}}" aria-label="Invested in {{.Name}}" placeholder="invested" inputmode="decimal" pattern="[0-9][0-9, ]*(\.[0-9]{1,2})?" title="Optional: what you put in (cost), for the gain on Accounts">{{end}}
 </div>{{end}}
 
-{{define "incrow"}}<div class="row x">
+{{define "incrow"}}<div class="row rm">
   <div class="name">{{if .Name}}<b>{{.Name}}</b><input type="hidden" name="inc.{{.Key}}.name" value="{{.Name}}">{{else}}<input type="text" name="inc.{{.Key}}.name" placeholder="income line" aria-label="Income line name">{{end}}</div>
   <div class="prev">{{if .Prev}}{{inr .Prev}}<small>last</small>{{end}}</div>
   {{template "amount" dict "Name" (print "inc." .Key ".val") "Value" .Value "Label" (print "Income " .Name)}}

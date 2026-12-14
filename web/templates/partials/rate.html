@@ -4,6 +4,6 @@
   <label class="field"><span>New rate % (annual)</span><input name="rate" value="{{.Rate}}" inputmode="decimal" placeholder="e.g. 8.25">{{template "err" dict "E" .Errors "K" "rate"}}</label>
   <label class="field"><span>Effective from</span><input type="text" data-pick="date" pattern="\d{4}-\d{2}-\d{2}" placeholder="YYYY-MM-DD" inputmode="numeric" autocomplete="off" name="date" value="{{.Date}}">{{template "err" dict "E" .Errors "K" "date"}}</label>
   <p class="hint">Adds a row to the rate history. Old rows never change, and projections use the newest rate.</p>
-  <footer class="dfoot"><span class="spacer"></span><button type="button" data-close>Cancel</button><button type="submit">Add rate</button></footer>
+  <footer class="dfoot"><span class="spacer"></span><button type="button" class="secondary" data-close>Cancel</button><button type="submit">Add rate</button></footer>
 </form>
 {{end}}

@@ -1,7 +1,7 @@
 {{define "title"}}Settings{{end}}
 {{define "content"}}
 <div class="setwrap">
-  <div class="card sub" role="navigation" aria-label="Settings sections" data-testid="set-menu">
+  <div class="card setnav" role="navigation" aria-label="Settings sections" data-testid="set-menu">
     {{range .Menu}}{{if .Divider}}<hr>{{end}}<a data-key="{{.Key}}" href="/settings/{{.Key}}"{{if eq .Key $.Section}} class="on"{{end}}>{{.Label}}{{if .OwnerOnly}}<span class="own">owner</span>{{end}}</a>{{end}}
   </div>
   <div class="setpanel">
@@ -16,7 +16,7 @@
       <label class="check"><input type="checkbox" name="signout_others" value="1"> Also sign out my other sessions</label>
       <button type="submit">Change password</button></form>
     <div class="sblock"><h3>Sessions</h3><p class="muted" data-testid="sessions">Signed in on {{if eq .My.Sessions 1}}1 browser{{else}}{{.My.Sessions}} browsers{{end}}. Sessions end after 7 days idle.</p>
-      <form method="post" action="/settings/mylogin/signout-others"><button type="submit">Sign out other sessions</button></form></div>
+      <form method="post" action="/settings/mylogin/signout-others"><button type="submit" class="secondary">Sign out other sessions</button></form></div>
   </section>
 
   {{else if eq .Section "logins"}}
@@ -32,7 +32,7 @@
   {{else if eq .Section "backup"}}
   <section class="card"><div class="card-h"><h2>Backup &amp; data</h2></div>
     <div class="sblock"><h3>Backup now</h3><p class="muted">Downloads one .zip: database snapshot, your custom instruments, and a manifest.</p>
-      <a class="btn" href="/settings/backup/download" data-testid="download">Download backup</a></div>
+      <a class="btn btn-secondary" href="/settings/backup/download" data-testid="download">Download backup</a></div>
     <form method="post" action="/settings/backup/auto" class="sblock"><h3>Automatic daily backup</h3>
       {{if .Backup.Error}}<p class="error" data-testid="error" role="alert">{{.Backup.Error}}</p>{{end}}
       <div class="inline"><label class="field"><span>Folder</span><input name="folder" value="{{.Backup.Folder}}" class="wideinput"></label>

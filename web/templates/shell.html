@@ -24,7 +24,7 @@
       </details>
     </header>
     <main class="content">
-      <h1>{{template "title" .}}</h1>
+      <div class="phead"><div><h1>{{template "title" .}}</h1>{{block "subtitle" .}}{{end}}</div>{{block "actions" .}}{{end}}</div>
       {{template "content" .}}
     </main>
   </div>

@@ -60,7 +60,7 @@ func flows(s sankey) (in, out map[string]int64) {
 
 func TestDashHouseholdNumbers(t *testing.T) { // D-01, UT-3.1, UT-3.1b, UT-3.2
 	d := dash(t, "")
-	if got := strings.TrimSpace(d.Find(".month b").Text()); got != "Nov 2026" {
+	if got := strings.TrimSpace(d.Find(".monthnav b").Text()); got != "Nov 2026" {
 		t.Errorf("month %q", got)
 	}
 	income, spent, invested := paise(t, d, "kpi-income"), paise(t, d, "kpi-spent"), paise(t, d, "kpi-invested")
@@ -133,7 +133,7 @@ func TestDashMonthPicker(t *testing.T) { // D-04, D-05
 	}
 
 	d = dash(t, "?month=2026-10")
-	if got := strings.TrimSpace(d.Find(".month b").Text()); got != "Oct 2026" {
+	if got := strings.TrimSpace(d.Find(".monthnav b").Text()); got != "Oct 2026" {
 		t.Errorf("month %q", got)
 	}
 	if got := d.Find(`a[data-testid="month-next"]`).AttrOr("href", ""); got != "/?month=2026-11" {
