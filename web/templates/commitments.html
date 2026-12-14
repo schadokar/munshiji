@@ -1,15 +1,15 @@
 {{define "title"}}Monthly commitments{{end}}
+{{define "actions"}}<button type="button" id="new" hx-get="/commitments/drawer" hx-target="#drawer-body">+ New commitment</button>{{end}}
 {{define "content"}}
-<div class="pagehead"><nav class="subtabs" aria-label="Type">
+<nav class="subtabs" aria-label="Type">
   <a href="/commitments"{{if not .Filter}} class="on"{{end}} data-testid="filter-all">All</a>
   {{range .Types}}<a href="/commitments?type={{.ID}}"{{if eq .ID $.Filter}} class="on"{{end}} data-testid="filter-{{.ID}}">{{.Name}}</a>{{end}}
-  </nav><span class="spacer"></span>
-  <button type="button" id="new" hx-get="/commitments/drawer" hx-target="#drawer-body">+ New commitment</button></div>
+</nav>
 <section class="card sheet">
   {{range .Rows}}<div class="arow2" data-testid="commitment-row" data-id="{{.ID}}" hx-get="/commitments/drawer?id={{.ID}}" hx-target="#drawer-body" tabindex="0" role="button">
     <span><b>{{.Name}}</b>{{if not .Active}} <span class="muted">(inactive)</span>{{end}} <span class="muted">· {{.Type}}{{if .Owner}} · {{.Owner}}{{end}}{{if .Account}} · {{.Account}}{{end}}</span></span>
     <span>{{inr .Amount}} <span class="muted">· {{.Due}}{{if .Autopay}} · autopay{{end}}</span></span></div>
-  {{else}}<p class="muted" data-testid="commitments-empty">No commitments yet.</p>{{end}}
+  {{else}}<div class="empty" data-testid="commitments-empty">No commitments yet.</div>{{end}}
 </section>
 <p class="hint">Active SIPs and EMIs fill the Contributions of a new check-in in the month they are due. Subscriptions and bills do not.</p>
 <div class="scrim" id="scrim"></div>

@@ -12,9 +12,9 @@
 <div class="kv"><span class="k"><i class="sq" style="background:var(--cash)"></i>Added to cash</span><span data-testid="live-tocash">{{inr .ToCash}} · {{.ToCashPct}}</span></div>
 <div class="sep"></div>
 <div class="kv big"><span><i class="sq" style="background:var(--spending)"></i>Spent</span><span data-testid="live-spent">{{inr .Spent}}</span></div>
-<div class="kv sub"><span class="k">tracked</span><span data-testid="live-tracked">{{inr .Tracked}}</span></div>
-<div class="kv sub"><span class="k">loan interest</span><span data-testid="live-interest">{{inr .LoanInterest}}</span></div>
-<div class="kv sub"><span class="k">untracked</span><span data-testid="live-untracked">{{inr .Untracked}} · {{.UntrackedPct}}</span></div>
+<div class="kv in"><span class="k">tracked</span><span data-testid="live-tracked">{{inr .Tracked}}</span></div>
+<div class="kv in"><span class="k">loan interest</span><span data-testid="live-interest">{{inr .LoanInterest}}</span></div>
+<div class="kv in"><span class="k">untracked</span><span data-testid="live-untracked">{{inr .Untracked}} · {{.UntrackedPct}}</span></div>
 <p class="identity" data-testid="live-identity">income + withdrawals = spent + invested + principal repaid + added to cash<br>
   <span class="{{if .Identity}}good{{else}}bad{{end}}">{{inr (add .Income .Withdrawals)}} = {{inr .Spent}} + {{inr .Invested}} + {{inr .Principal}} + {{inr .ToCash}} {{if .Identity}}✓{{else}}✗{{end}}</span></p>
 <div class="warn {{if .Warning}}bad{{else}}ok{{end}}" data-testid="live-warning">{{if lt .Spent 0}}⚠ Spending came out negative. Is there an unrecorded withdrawal or income? <a href="#s5">Add a withdrawal</a>

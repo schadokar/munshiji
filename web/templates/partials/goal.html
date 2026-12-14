@@ -15,7 +15,7 @@
 {{define "goalpreview"}}{{template "gsum" .Summary}}{{range .Rows}}{{template "rowst" dict "R" . "OOB" true}}{{end}}{{template "savebtn" dict "Disabled" (ne .Summary.OverText "") "OOB" true}}{{end}}
 
 {{define "goaldrawer"}}
-<header class="dhead pinned"><h2>{{.Title}}</h2><span class="spacer"></span><button type="button" data-close>Cancel</button>{{template "savebtn" dict "Disabled" (ne .Summary.OverText "") "OOB" false}}</header>
+<header class="dhead pinned"><h2>{{.Title}}</h2><span class="spacer"></span><button type="button" class="secondary" data-close>Cancel</button>{{template "savebtn" dict "Disabled" (ne .Summary.OverText "") "OOB" false}}</header>
 <form id="goalform" class="dbody" method="post" action="/goals" hx-post="/goals" hx-target="#drawer-body">
   <input type="hidden" name="id" value="{{.ID}}">
   <input type="hidden" name="prev" value="{{.Prev}}">

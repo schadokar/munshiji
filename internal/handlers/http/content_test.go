@@ -17,7 +17,7 @@ import (
 func TestDashboard_T13_03(t *testing.T) {
 	e := newSeeded(t)
 	d, _ := e.page("/")
-	if got := text(d, `.pagehead .month b`); got != "Feb 2027" {
+	if got := text(d, `.pagehead .monthnav b`); got != "Feb 2027" {
 		t.Fatalf("month = %q (default is the latest month with check-ins)", got)
 	}
 	paise := func(label string) string {

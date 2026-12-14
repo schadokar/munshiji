@@ -64,7 +64,7 @@
   <footer class="dfoot">
     {{if and .Edit .HistoryHref}}<a class="hist" data-testid="history" href="{{.HistoryHref}}">View history in Reports →</a>{{end}}
     <span class="spacer"></span>
-    <button type="button" data-close>Cancel</button><button type="submit">Save account</button>
+    <button type="button" class="secondary" data-close>Cancel</button><button type="submit">Save account</button>
   </footer>
 </form>
 {{if .Edit}}

@@ -10,10 +10,10 @@
   <div class="alloc">{{range .Allocs}}<div><span>{{.Name}} <span class="muted">· {{.Owner}}</span></span> <span><span class="pill">{{.Pct}}%</span> {{inrShort .Amount}}</span></div>{{end}}</div>
 </div>{{end}}
 
+{{define "subtitle"}}<p>progress from each owner's latest check-in</p>{{end}}
+{{define "actions"}}<button type="button" id="new" hx-get="/goals/drawer" hx-target="#drawer-body">+ New goal</button>{{end}}
 {{define "content"}}
-<div class="pagehead"><span class="muted">progress from each owner's latest check-in</span><span class="spacer"></span>
-  <button type="button" id="new" hx-get="/goals/drawer" hx-target="#drawer-body">+ New goal</button></div>
-<div class="ggrid">{{range .Cards}}{{template "goalcard" .}}{{else}}<p class="muted">No goals for this Scope.</p>{{end}}</div>
+<div class="ggrid">{{range .Cards}}{{template "goalcard" .}}{{else}}<div class="card empty">No goals for this Scope.</div>{{end}}</div>
 <div class="acctfoot">
   {{if .ShowArchived}}<a data-testid="show-archived" href="/goals">Hide archived ({{.ArchivedCount}})</a>
   {{else}}<a data-testid="show-archived" href="/goals?archived=1">Show archived ({{.ArchivedCount}})</a>{{end}}
@@ -21,7 +21,7 @@
 {{if .ShowArchived}}
 <section class="card sheet" data-testid="archived"><h2><span>Archived goals</span></h2>
   {{range .Archived}}<div class="arow2" data-testid="archived-goal" data-id="{{.ID}}"><span><b>{{.Name}}</b> <span class="muted">{{inrShort .Value}} of {{inrShort .Target}}</span></span>
-    <form method="post" action="/goals/{{.ID}}/unarchive"><button type="submit">Unarchive</button></form></div>{{end}}
+    <form method="post" action="/goals/{{.ID}}/unarchive"><button type="submit" class="secondary">Unarchive</button></form></div>{{end}}
 </section>
 {{end}}
 <div class="scrim" id="scrim"></div>
