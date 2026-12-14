@@ -3,7 +3,7 @@ export VERSION
 PKG := github.com/schadokar/munshiji
 LDFLAGS := -X $(PKG)/internal/version.Version=$(VERSION)
 
-.PHONY: up down test gen build cross release-local e2e catalogue
+.PHONY: up down test gen build cross release-local e2e e2e-fast catalogue
 
 up:
 	docker compose up -d --build
@@ -52,6 +52,11 @@ release-local: cross
 # Node is a dev-only tool; nothing under tests/e2e is embedded. "make e2e UPDATE=1" rewrites the screenshot baselines.
 e2e:
 	cd tests/e2e && npm ci && npx playwright install --with-deps chromium firefox webkit && npx playwright test $(if $(UPDATE),--update-snapshots)
+
+# Iteration loop: Chromium only, failures only, stop at the first one. "make e2e-fast SPEC=specs/<page>.spec.ts".
+# No UPDATE here: baselines are rewritten once, for all three browsers, with "make e2e UPDATE=1".
+e2e-fast:
+	cd tests/e2e && { [ -d node_modules ] || npm ci; } && npx playwright install chromium >/dev/null && npx playwright test $(SPEC) --project=chromium --reporter=line -x
 
 # Dev-time: rebuild catalogue/in/*.csv from live AMFI + catalogue/in/src. Commit the result.
 catalogue:
