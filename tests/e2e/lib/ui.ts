@@ -9,6 +9,10 @@ export function rupees(text: string): number {
   return neg ? -n : n;
 }
 
+// The day after today (UTC): accounts the specs create and archive today are already archived by then,
+// so the check-in form does not ask for their balances (a fixed date went stale when the clock reached it).
+export const checkinDate = () => new Date(Date.now() + 864e5).toISOString().slice(0, 10);
+
 export const profileId = (name: string) => readState().profiles[name];
 
 export const live = (page: Page, id: string) => page.locator(`[data-testid="live-${id}"]`);
