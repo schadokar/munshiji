@@ -1,7 +1,8 @@
 {{define "title"}}Transactions{{end}}
-{{define "subtitle"}}<p>read-only · entered inside check-ins</p>{{end}}
+{{define "subtitle"}}<p>add one any day · a check-in counts the ones up to its date</p>{{end}}
+{{define "actions"}}<button type="button" id="new" hx-get="/transactions/drawer" hx-target="#drawer-body">+ Add transaction</button>{{end}}
 {{define "content"}}
-{{if .Saved}}<p class="notice" data-testid="flash">Check-in saved.</p>{{end}}
+{{if .Notice}}<p class="notice" data-testid="flash">{{.Notice}}</p>{{end}}
 <form method="get" action="/transactions" class="filters">
   <label>From <input type="text" data-pick="month" pattern="\d{4}-\d{2}" placeholder="YYYY-MM" inputmode="numeric" autocomplete="off" name="from" value="{{.From}}"></label>
   <label>To <input type="text" data-pick="month" pattern="\d{4}-\d{2}" placeholder="YYYY-MM" inputmode="numeric" autocomplete="off" name="to" value="{{.To}}"></label>
@@ -19,18 +20,22 @@
 
 {{range .Blocks}}
 <section class="card block" data-testid="tx-block">
-  <header><b class="month">{{.Date.Format "Jan 2006"}}</b>{{if not $.Solo}}<span class="who">{{.Profile}}</span>{{end}}
-    <span class="muted">check-in {{.Date.Format "2 Jan"}}</span><a class="edit" href="/checkins/{{.ID}}">Edit in check-in →</a></header>
-  {{range .Rows}}<div class="tx" data-testid="tx-row">
-    <span class="cat">{{if .Colour}}<i class="sq" style="background:{{.Colour}}"></i>{{end}}{{if .Icon}}<svg class="ic" aria-hidden="true"><use href="/static/icons.svg#i-{{.Icon}}"/></svg>{{end}}{{.Category}}</span>
-    <span class="muted">{{.Account}}</span><span>{{if .Note}}{{.Note}}{{else}}<span class="muted">—</span>{{end}}</span>
+  <header>{{if .Pending}}<b class="month">Pending</b>{{if not $.Solo}}<span class="who">{{.Profile}}</span>{{end}}<span class="muted">after the latest check-in; the next one counts them</span>
+    {{else}}<b class="month">{{.Date.Format "Jan 2006"}}</b>{{if not $.Solo}}<span class="who">{{.Profile}}</span>{{end}}
+    <span class="muted">check-in {{.Date.Format "2 Jan"}}</span><a class="edit" href="/checkins/{{.ID}}">Edit in check-in →</a>{{end}}</header>
+  {{range .Rows}}<div class="tx" data-testid="tx-row"{{if .ID}} data-id="{{.ID}}" hx-get="/transactions/drawer?id={{.ID}}" hx-target="#drawer-body" tabindex="0" role="button"{{end}}>
+    <span class="cat">{{if .Colour}}<i class="sq" style="background:{{.Colour}}"></i>{{end}}{{if .Icon}}<svg class="ic" aria-hidden="true"><use href="/static/icons.svg#i-{{.Icon}}"/></svg>{{end}}{{.Category}}{{if .Pending}} <em class="pending" data-testid="pending">Pending</em>{{end}}</span>
+    <span class="muted">{{.Account}}{{if .On}} · {{.On}}{{end}}</span><span>{{if .Note}}{{.Note}}{{else}}<span class="muted">—</span>{{end}}</span>
     <span class="r">{{inr .Paise}}</span></div>
   {{else}}<div class="empty">{{if $.Withdrawals}}No withdrawals.{{else}}No expenses listed. Everything except loan interest is untracked.{{end}}</div>{{end}}
-  <div class="txfoot"><span>Spent <b>{{inr .Spent}}</b></span>
+  {{if not .Pending}}<div class="txfoot"><span>Spent <b>{{inr .Spent}}</b></span>
     <span class="meter" title="tracked, loan interest, untracked"><i style="width:{{.TrackedBar}}%;background:var(--spending)"></i><i style="width:{{.InterestBar}}%;background:var(--loans)"></i><i style="width:{{.UntrackedBar}}%;background:var(--untracked)"></i></span>
-    <span>tracked {{inr .Tracked}}</span><span>loan interest {{if .Interest}}{{inr .Interest}}{{else}}—{{end}}</span><span class="muted">untracked {{inr .Untracked}} · {{.UntrackedPct}}%</span></div>
+    <span>tracked {{inr .Tracked}}</span><span>loan interest {{if .Interest}}{{inr .Interest}}{{else}}—{{end}}</span><span class="muted">untracked {{inr .Untracked}} · {{.UntrackedPct}}%</span></div>{{end}}
 </section>
 {{else}}
 <p class="card empty" data-testid="tx-empty">No transactions match these filters.</p>
 {{end}}
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Transaction"><div id="drawer-body"></div></aside>
+<script src="/static/js/accounts.js" defer></script>
 {{end}}

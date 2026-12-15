@@ -186,7 +186,8 @@ type Tag struct {
 
 type Transaction struct {
 	ID            string
-	CheckinID     string
+	ProfileID     string
+	OccurredOn    string
 	FromAccountID sql.NullString
 	ToAccountID   sql.NullString
 	FromAmount    sql.NullInt64

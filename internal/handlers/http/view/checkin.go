@@ -21,10 +21,11 @@ type LineRow struct {
 	Prev                  int64
 }
 
-type ExpenseRow struct{ Key, Acc, Cat, Note, Value string }
+// ID and On are the stored transaction's ID and date; both empty for a row typed in the form (dated the check-in date).
+type ExpenseRow struct{ Key, Acc, Cat, Note, Value, ID, On string }
 
 // WithdrawalRow: ToVal is the amount received, used only when From and To are in different currencies.
-type WithdrawalRow struct{ Key, From, To, Note, Value, ToVal string }
+type WithdrawalRow struct{ Key, From, To, Note, Value, ToVal, ID, On string }
 
 type FXRow struct{ Currency, Value string }
 
@@ -51,6 +52,7 @@ type CheckinForm struct {
 	Income, Contributions                           []LineRow
 	Expenses                                        []ExpenseRow
 	Withdrawals                                     []WithdrawalRow
+	Shown                                           string // comma-joined IDs of the stored transactions the form lists
 	PaidFrom, WithdrawFrom, WithdrawTo              []Opt
 	Categories                                      []string
 	FX                                              []FXRow

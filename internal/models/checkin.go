@@ -11,7 +11,10 @@ type Checkin struct {
 	Income        []IncomeLine
 	Contributions []Contribution
 	FXRates       []FXRate
-	Transactions  []Transaction
+	// Transactions: stored, the profile's rows dated in this check-in's period (D-083). On save, the rows to
+	// write (new, or existing by ID); nothing else is touched except RemovedTransactions.
+	Transactions        []Transaction
+	RemovedTransactions []ID // save only: rows the form listed and the user removed
 }
 
 type CheckinBalance struct {
@@ -39,8 +42,11 @@ type FXRate struct {
 
 // Transaction is an expense (To empty, with a category) or a withdrawal (investment/loan -> own cash account).
 // Each amount is in its own account's currency; an empty account means the outside world.
+// A transaction has its own profile and date (D-083); the check-in whose period holds the date counts it.
 type Transaction struct {
 	ID            ID
+	ProfileID     ID
+	OccurredOn    string // YYYY-MM-DD
 	FromAccountID ID
 	ToAccountID   ID
 	FromAmount    int64

@@ -139,40 +139,6 @@ func (q *Queries) InsertIncome(ctx context.Context, arg InsertIncomeParams) erro
 	return err
 }
 
-const insertTransaction = `-- name: InsertTransaction :exec
-INSERT INTO transactions (id, checkin_id, from_account_id, to_account_id, from_amount, to_amount, category_id, note, created_at, updated_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-`
-
-type InsertTransactionParams struct {
-	ID            string
-	CheckinID     string
-	FromAccountID sql.NullString
-	ToAccountID   sql.NullString
-	FromAmount    sql.NullInt64
-	ToAmount      sql.NullInt64
-	CategoryID    sql.NullString
-	Note          sql.NullString
-	CreatedAt     string
-	UpdatedAt     string
-}
-
-func (q *Queries) InsertTransaction(ctx context.Context, arg InsertTransactionParams) error {
-	_, err := q.exec(ctx, q.insertTransactionStmt, insertTransaction,
-		arg.ID,
-		arg.CheckinID,
-		arg.FromAccountID,
-		arg.ToAccountID,
-		arg.FromAmount,
-		arg.ToAmount,
-		arg.CategoryID,
-		arg.Note,
-		arg.CreatedAt,
-		arg.UpdatedAt,
-	)
-	return err
-}
-
 const listBalances = `-- name: ListBalances :many
 SELECT account_id, balance, invested FROM checkin_balances WHERE checkin_id = ? ORDER BY account_id
 `
@@ -350,51 +316,6 @@ func (q *Queries) ListIncome(ctx context.Context, checkinID string) ([]ListIncom
 	for rows.Next() {
 		var i ListIncomeRow
 		if err := rows.Scan(&i.CategoryID, &i.Amount); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listTransactions = `-- name: ListTransactions :many
-SELECT id, from_account_id, to_account_id, from_amount, to_amount, category_id, note FROM transactions WHERE checkin_id = ? ORDER BY created_at, id
-`
-
-type ListTransactionsRow struct {
-	ID            string
-	FromAccountID sql.NullString
-	ToAccountID   sql.NullString
-	FromAmount    sql.NullInt64
-	ToAmount      sql.NullInt64
-	CategoryID    sql.NullString
-	Note          sql.NullString
-}
-
-func (q *Queries) ListTransactions(ctx context.Context, checkinID string) ([]ListTransactionsRow, error) {
-	rows, err := q.query(ctx, q.listTransactionsStmt, listTransactions, checkinID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []ListTransactionsRow
-	for rows.Next() {
-		var i ListTransactionsRow
-		if err := rows.Scan(
-			&i.ID,
-			&i.FromAccountID,
-			&i.ToAccountID,
-			&i.FromAmount,
-			&i.ToAmount,
-			&i.CategoryID,
-			&i.Note,
-		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

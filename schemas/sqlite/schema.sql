@@ -115,7 +115,7 @@ CREATE TABLE IF NOT EXISTS categories (       -- seeded from the market pack, us
   UNIQUE (name, type)
 ) STRICT;
 
--- transactions: moved to group 4 (owned by a check-in, D-040)
+-- transactions: moved to group 4 (independent dated rows, D-083)
 -- transaction_splits: later, if needed.
 
 -- ===== Group 4: check-ins + transactions (D-031, D-032, D-040) =====
@@ -166,14 +166,16 @@ CREATE TABLE IF NOT EXISTS checkin_fx_rates (
   PRIMARY KEY (checkin_id, currency)
 ) STRICT;
 
--- Entered only inside a monthly check-in (D-040); dated by the check-in. NULL account = outside world.
+-- Dated rows of their own (D-083); a check-in's transactions are those of its profile dated after the
+-- previous check-in and up to its own date. NULL account = outside world.
 -- Allowed kinds (usecase): expense = own account -> outside (expense category);
 --                          withdrawal = own investment/loan account -> own cash account (no category).
 -- Income and contributions are check-in lines, never transactions (no double counting).
--- Both sides must be accounts of the check-in's profile (or outside).
+-- Both sides must be accounts of the profile (or outside).
 CREATE TABLE IF NOT EXISTS transactions (
   id              TEXT PRIMARY KEY,
-  checkin_id      TEXT NOT NULL REFERENCES checkins(id) ON DELETE CASCADE,
+  profile_id      TEXT NOT NULL REFERENCES profiles(id),
+  occurred_on     TEXT NOT NULL,                          -- 'YYYY-MM-DD'
   from_account_id TEXT REFERENCES accounts(id),
   to_account_id   TEXT REFERENCES accounts(id),
   from_amount     INTEGER CHECK (from_amount > 0),        -- in from-account currency
@@ -187,7 +189,7 @@ CREATE TABLE IF NOT EXISTS transactions (
   CHECK ((from_account_id IS NULL) = (from_amount IS NULL)),
   CHECK ((to_account_id IS NULL) = (to_amount IS NULL))
 ) STRICT;
-CREATE INDEX IF NOT EXISTS transactions_checkin ON transactions(checkin_id);
+CREATE INDEX IF NOT EXISTS transactions_profile_date ON transactions(profile_id, occurred_on);
 
 -- ===== Group 5: loans (D-033) =====
 -- Interest is derived from check-ins; terms are for projections only (schedule computed on the fly, never stored).
