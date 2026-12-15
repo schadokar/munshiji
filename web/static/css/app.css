@@ -81,6 +81,7 @@ button.wide{width:100%}
   .side .brand .muted,.foot{display:none}
   .nav{flex-direction:row;flex-wrap:wrap}
   .nav hr{display:none}
+  .nav .ic{display:none}
 }
 
 /* transactions */
@@ -358,13 +359,14 @@ button[disabled]{opacity:.5;cursor:not-allowed}
 .rtable tbody tr:hover{background:var(--surface-2)}
 
 /* settings */
-.setwrap{display:grid;grid-template-columns:200px minmax(0,1fr);gap:18px;align-items:start}
+.setwrap{display:grid;grid-template-columns:220px minmax(0,1fr);gap:18px;align-items:start}
 .setnav{padding:8px;display:flex;flex-direction:column;gap:2px}
 .setnav a{display:flex;justify-content:space-between;align-items:center;height:36px;padding:0 10px;border-radius:8px;color:var(--muted);text-decoration:none;font-size:14px;font-weight:500}
 .setnav a:hover{color:var(--ink)}
 .setnav a.on{background:var(--surface-2);color:var(--ink);font-weight:600}
 .setnav hr{border:0;border-top:1px solid var(--line);margin:6px 4px}
 .setnav .own{font-size:11px;font-weight:400;border:1px solid var(--line);border-radius:99px;padding:0 6px}
+.setnav a>span:first-child{white-space:nowrap}
 .setpanel .card{padding:0;overflow:hidden}
 .srow{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 16px;border-top:1px solid var(--line)}
 .srow>div:first-child{flex:1}

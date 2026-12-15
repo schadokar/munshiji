@@ -32,6 +32,9 @@ func hx() template.HTMLAttr {
 
 // icon draws a sprite symbol (D-075); the id is code, never user input.
 func icon(id string) template.HTML {
+	if id == "" {
+		return ""
+	}
 	return template.HTML(`<svg class="ic" aria-hidden="true"><use href="/static/icons.svg#i-` + id + `"/></svg>`)
 }
 
