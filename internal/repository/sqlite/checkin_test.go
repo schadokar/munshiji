@@ -346,7 +346,7 @@ func TestCheckin_T7_21_Delete(t *testing.T) {
 	if err := c.svc.Delete(ctx, feb.ID); err != nil {
 		t.Fatal(err)
 	}
-	for _, table := range []string{"checkin_balances", "checkin_income", "checkin_contributions", "transactions"} {
+	for _, table := range []string{"checkin_balances", "checkin_income", "checkin_contributions"} {
 		var n int
 		c.db.QueryRow(`SELECT count(*) FROM `+table+` WHERE checkin_id = ?`, feb.ID).Scan(&n)
 		if n != 0 {
@@ -385,8 +385,8 @@ func TestCheckin_T7_22_Edit(t *testing.T) {
 		t.Fatalf("march figures did not change: %v", f.Spending)
 	}
 	var n int
-	c.db.QueryRow(`SELECT count(*) FROM transactions WHERE checkin_id = ?`, feb.ID).Scan(&n)
-	if n != 2 {
+	c.db.QueryRow(`SELECT count(*) FROM transactions WHERE profile_id = ? AND occurred_on = '2027-02-27'`, c.sir.ID).Scan(&n)
+	if n != 2 { // the two old rows were dropped, the two posted ones dated the new check-in date
 		t.Fatalf("transactions after edit = %d", n)
 	}
 	// moving it into January's month collides

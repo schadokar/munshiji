@@ -3,6 +3,7 @@ package sqlite
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"time"
 
@@ -33,7 +34,8 @@ func ptr(n sql.NullInt64) *int64 {
 	return &n.Int64
 }
 
-// insert writes the check-in row and all its lines using q (a transaction's queries).
+// insert writes the check-in row and its lines using q (a transaction's queries). Transactions are
+// separate rows (D-083): see saveTransactions.
 func insert(ctx context.Context, q *gen.Queries, c models.Checkin, createdAt, updatedAt string) error {
 	err := q.InsertCheckin(ctx, gen.InsertCheckinParams{ID: string(c.ID), ProfileID: string(c.ProfileID), CheckedOn: c.CheckedOn,
 		Note: nullable(c.Note), CreatedAt: createdAt, UpdatedAt: updatedAt})
@@ -62,31 +64,48 @@ func insert(ctx context.Context, q *gen.Queries, c models.Checkin, createdAt, up
 			return err
 		}
 	}
+	return nil
+}
+
+// saveTransactions deletes the dropped rows and writes the posted ones, in the same database transaction.
+func saveTransactions(ctx context.Context, q *gen.Queries, c models.Checkin, drop []models.ID, now time.Time) error {
+	for _, id := range drop {
+		if _, err := q.DeleteTransaction(ctx, string(id)); err != nil {
+			return err
+		}
+	}
 	for _, t := range c.Transactions {
-		err := q.InsertTransaction(ctx, gen.InsertTransactionParams{ID: string(t.ID), CheckinID: string(c.ID),
-			FromAccountID: nullable(string(t.FromAccountID)), ToAccountID: nullable(string(t.ToAccountID)),
-			FromAmount: nullInt(t.FromAmount), ToAmount: nullInt(t.ToAmount), CategoryID: nullable(string(t.CategoryID)),
-			Note: nullable(t.Note), CreatedAt: updatedAt, UpdatedAt: updatedAt})
-		if err != nil {
+		if err := upsertTransaction(ctx, q, t, ts(now)); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func (s *CheckinStore) CreateCheckin(ctx context.Context, c models.Checkin, now time.Time) error {
+func upsertTransaction(ctx context.Context, q *gen.Queries, t models.Transaction, at string) error {
+	return q.UpsertTransaction(ctx, gen.UpsertTransactionParams{ID: string(t.ID), ProfileID: string(t.ProfileID), OccurredOn: t.OccurredOn,
+		FromAccountID: nullable(string(t.FromAccountID)), ToAccountID: nullable(string(t.ToAccountID)),
+		FromAmount: nullInt(t.FromAmount), ToAmount: nullInt(t.ToAmount), CategoryID: nullable(string(t.CategoryID)),
+		Note: nullable(t.Note), CreatedAt: at, UpdatedAt: at})
+}
+
+func (s *CheckinStore) CreateCheckin(ctx context.Context, c models.Checkin, drop []models.ID, now time.Time) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
-	if err := insert(ctx, gen.New(tx), c, ts(now), ts(now)); err != nil {
+	q := gen.New(tx)
+	if err := insert(ctx, q, c, ts(now), ts(now)); err != nil {
+		return err
+	}
+	if err := saveTransactions(ctx, q, c, drop, now); err != nil {
 		return err
 	}
 	return tx.Commit()
 }
 
-func (s *CheckinStore) ReplaceCheckin(ctx context.Context, c models.Checkin, now time.Time) error {
+func (s *CheckinStore) ReplaceCheckin(ctx context.Context, c models.Checkin, drop []models.ID, now time.Time) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -97,11 +116,14 @@ func (s *CheckinStore) ReplaceCheckin(ctx context.Context, c models.Checkin, now
 	if err != nil {
 		return notFound(err, "check-in")
 	}
-	// Delete (children cascade) and write again with the same id and created_at.
+	// Delete (lines cascade) and write again with the same id and created_at.
 	if _, err := q.DeleteCheckin(ctx, string(c.ID)); err != nil {
 		return err
 	}
 	if err := insert(ctx, q, c, old.CreatedAt, ts(now)); err != nil {
+		return err
+	}
+	if err := saveTransactions(ctx, q, c, drop, now); err != nil {
 		return err
 	}
 	return tx.Commit()
@@ -143,14 +165,20 @@ func (s *CheckinStore) load(ctx context.Context, c models.Checkin) (models.Check
 	for _, r := range rs {
 		c.FXRates = append(c.FXRates, models.FXRate{Currency: models.Currency(r.Currency), RateMicros: r.RateMicros})
 	}
-	ts, err := q.ListTransactions(ctx, id)
+	// Transactions: the profile's rows dated after the previous check-in, up to this one (D-083).
+	// The first check-in is the baseline and counts none.
+	prev, err := q.PreviousCheckin(ctx, gen.PreviousCheckinParams{ProfileID: string(c.ProfileID), CheckedOn: c.CheckedOn, ID: id})
+	if errors.Is(err, sql.ErrNoRows) {
+		return c, nil
+	} else if err != nil {
+		return c, err
+	}
+	rows, err := q.ListTransactionsBetween(ctx, gen.ListTransactionsBetweenParams{ProfileID: string(c.ProfileID), OccurredOn: prev.CheckedOn, OccurredOn_2: c.CheckedOn})
 	if err != nil {
 		return c, err
 	}
-	for _, t := range ts {
-		c.Transactions = append(c.Transactions, models.Transaction{ID: models.ID(t.ID),
-			FromAccountID: models.ID(t.FromAccountID.String), ToAccountID: models.ID(t.ToAccountID.String),
-			FromAmount: t.FromAmount.Int64, ToAmount: t.ToAmount.Int64, CategoryID: models.ID(t.CategoryID.String), Note: t.Note.String})
+	for _, r := range rows {
+		c.Transactions = append(c.Transactions, txOf(gen.GetTransactionRow(r)))
 	}
 	return c, nil
 }
@@ -198,4 +226,44 @@ func (s *CheckinStore) PreviousCheckin(ctx context.Context, profile models.ID, b
 		return models.Checkin{}, notFound(err, "previous check-in")
 	}
 	return s.load(ctx, head(r.ID, r.ProfileID, r.CheckedOn, r.Note))
+}
+
+func txOf(r gen.GetTransactionRow) models.Transaction {
+	return models.Transaction{ID: models.ID(r.ID), ProfileID: models.ID(r.ProfileID), OccurredOn: r.OccurredOn,
+		FromAccountID: models.ID(r.FromAccountID.String), ToAccountID: models.ID(r.ToAccountID.String),
+		FromAmount: r.FromAmount.Int64, ToAmount: r.ToAmount.Int64, CategoryID: models.ID(r.CategoryID.String), Note: r.Note.String}
+}
+
+func (s *CheckinStore) GetTransaction(ctx context.Context, id models.ID) (models.Transaction, error) {
+	r, err := gen.New(s.db).GetTransaction(ctx, string(id))
+	if err != nil {
+		return models.Transaction{}, notFound(err, "transaction")
+	}
+	return txOf(r), nil
+}
+
+func (s *CheckinStore) SaveTransaction(ctx context.Context, t models.Transaction, now time.Time) error {
+	return upsertTransaction(ctx, gen.New(s.db), t, ts(now))
+}
+
+func (s *CheckinStore) DeleteTransaction(ctx context.Context, id models.ID) error {
+	n, err := gen.New(s.db).DeleteTransaction(ctx, string(id))
+	return one(n, err, "transaction")
+}
+
+func (s *CheckinStore) ListTransactions(ctx context.Context, scope models.Scope) ([]models.Transaction, error) {
+	ids := scope.IDs()
+	args := make([]string, len(ids))
+	for i, id := range ids {
+		args[i] = string(id)
+	}
+	rows, err := gen.New(s.db).ListTransactionsByProfiles(ctx, args)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]models.Transaction, len(rows))
+	for i, r := range rows {
+		out[i] = txOf(gen.GetTransactionRow(r))
+	}
+	return out, nil
 }

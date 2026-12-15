@@ -38,9 +38,3 @@ SELECT account_id, amount FROM checkin_contributions WHERE checkin_id = ? ORDER 
 INSERT INTO checkin_fx_rates (checkin_id, currency, rate_micros) VALUES (?, ?, ?);
 -- name: ListFxRates :many
 SELECT currency, rate_micros FROM checkin_fx_rates WHERE checkin_id = ? ORDER BY currency;
-
--- name: InsertTransaction :exec
-INSERT INTO transactions (id, checkin_id, from_account_id, to_account_id, from_amount, to_amount, category_id, note, created_at, updated_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
--- name: ListTransactions :many
-SELECT id, from_account_id, to_account_id, from_amount, to_amount, category_id, note FROM transactions WHERE checkin_id = ? ORDER BY created_at, id;

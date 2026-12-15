@@ -320,15 +320,25 @@ func TestWithdrawal_DifferentCurrencies(t *testing.T) {
 	if resp.StatusCode != http.StatusUnprocessableEntity || !strings.Contains(text(doc(t, body), `[data-testid=error]`), "amount received") {
 		t.Errorf("save without it = %d", resp.StatusCode)
 	}
-	// with it: USD 500.00 leaves the stock and Rs 41,500 arrives
+	// with it: USD 500.00 leaves the stock and Rs 41,500 arrives. The first check-in is the baseline
+	// and counts no transactions, so a February one comes first.
+	feb := form("")
+	feb.Set("date", "2027-02-28")
+	for _, k := range []string{"wd.0.from", "wd.0.to", "wd.0.val"} {
+		feb.Del(k)
+	}
+	if resp, _ = e.post("/checkins", feb); resp.StatusCode != http.StatusSeeOther {
+		t.Fatalf("baseline save = %d", resp.StatusCode)
+	}
 	resp, _ = e.post("/checkins", form("41,500"))
 	if resp.StatusCode != http.StatusSeeOther {
 		t.Fatalf("save = %d", resp.StatusCode)
 	}
 	v, _ := e.deps.Checkins.List(ctx, mustScope(e.priya.ID), "", "")
-	if len(v) != 1 || len(v[0].Transactions) != 1 {
+	if len(v) != 2 || len(v[1].Transactions) != 1 {
 		t.Fatalf("saved = %+v", v)
 	}
+	v = v[1:]
 	if tx := v[0].Transactions[0]; tx.FromAmount != rupees(500) || tx.ToAmount != rupees(41500) {
 		t.Errorf("withdrawal = %+v", tx)
 	}

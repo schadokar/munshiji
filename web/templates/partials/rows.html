@@ -24,6 +24,7 @@
   hx-post="/checkins/preview" hx-include="#checkin" hx-target="#live" hx-vals='{"remove":"{{.}}"}'>×</button>{{end}}
 
 {{define "exprow"}}<div class="xrow">
+  {{if .Row.ID}}<input type="hidden" name="exp.{{.Row.Key}}.id" value="{{.Row.ID}}"><input type="hidden" name="exp.{{.Row.Key}}.on" value="{{.Row.On}}">{{end}}
   <select name="exp.{{.Row.Key}}.acc" aria-label="Paid from" {{hx}}>{{range .From}}<option value="{{.ID}}"{{if eq .ID $.Row.Acc}} selected{{end}}>{{.Name}}</option>{{end}}</select>
   <select name="exp.{{.Row.Key}}.cat" aria-label="Category" {{hx}}>{{range .Cats}}<option{{if eq . $.Row.Cat}} selected{{end}}>{{.}}</option>{{end}}{{if and .Row.Cat (not (has .Cats .Row.Cat))}}<option selected>{{.Row.Cat}}</option>{{end}}</select>
   <input type="text" name="exp.{{.Row.Key}}.note" value="{{.Row.Note}}" placeholder="note (optional)" aria-label="Note">
@@ -32,6 +33,7 @@
 </div>{{end}}
 
 {{define "wdrow"}}<div class="xrow wd">
+  {{if .Row.ID}}<input type="hidden" name="wd.{{.Row.Key}}.id" value="{{.Row.ID}}"><input type="hidden" name="wd.{{.Row.Key}}.on" value="{{.Row.On}}">{{end}}
   <select name="wd.{{.Row.Key}}.from" aria-label="From" data-wd {{hx}}>{{range .From}}<option value="{{.ID}}" data-cur="{{.Cur}}"{{if eq .ID $.Row.From}} selected{{end}}>{{.Name}}</option>{{end}}</select>
   <select name="wd.{{.Row.Key}}.to" aria-label="To" data-wd {{hx}}>{{range .To}}<option value="{{.ID}}" data-cur="{{.Cur}}"{{if eq .ID $.Row.To}} selected{{end}}>{{.Name}}</option>{{end}}</select>
   <input type="text" name="wd.{{.Row.Key}}.note" value="{{.Row.Note}}" placeholder="note (optional)" aria-label="Note">

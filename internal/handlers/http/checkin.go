@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -118,6 +119,17 @@ func (s *Server) newFormValues(ctx context.Context, d *ciData, date string) (las
 	}
 	for _, x := range pf.LastContributions {
 		lv.prevContrib[x.AccountID] = x.Amount
+	}
+	pending, err := s.Checkins.Pending(ctx, d.profile.ID) // dated after the last check-in: this one picks them up (D-083)
+	if err != nil {
+		return lv, err
+	}
+	for _, t := range pending {
+		if t.ToAccountID == "" {
+			lv.exp = append(lv.exp, t)
+		} else {
+			lv.wd = append(lv.wd, t)
+		}
 	}
 	due, err := s.Commitments.Due(ctx, d.profile.ID, date[:min(7, len(date))])
 	if err != nil {
@@ -316,15 +328,22 @@ func (s *Server) buildForm(ctx context.Context, d *ciData, lv lastValues, dateIS
 		f.Contributions = append(f.Contributions, view.LineRow{Key: string(a.ID), Name: name, Acc: string(a.ID), Value: val, Prev: lv.prevContrib[a.ID]})
 	}
 	for i, t := range lv.exp {
-		f.Expenses = append(f.Expenses, view.ExpenseRow{Key: strconv.Itoa(i), Acc: string(t.FromAccountID), Cat: s.categoryName(ctx, t.CategoryID, d), Note: t.Note, Value: amountText(t.FromAmount)})
+		f.Expenses = append(f.Expenses, view.ExpenseRow{Key: strconv.Itoa(i), Acc: string(t.FromAccountID), Cat: s.categoryName(ctx, t.CategoryID, d), Note: t.Note, Value: amountText(t.FromAmount),
+			ID: string(t.ID), On: t.OccurredOn})
 	}
 	for i, t := range lv.wd {
-		row := view.WithdrawalRow{Key: strconv.Itoa(i), From: string(t.FromAccountID), To: string(t.ToAccountID), Note: t.Note, Value: amountText(t.FromAmount)}
+		row := view.WithdrawalRow{Key: strconv.Itoa(i), From: string(t.FromAccountID), To: string(t.ToAccountID), Note: t.Note, Value: amountText(t.FromAmount),
+			ID: string(t.ID), On: t.OccurredOn}
 		if t.ToAmount != t.FromAmount { // different currencies: both amounts
 			row.ToVal = amountText(t.ToAmount)
 		}
 		f.Withdrawals = append(f.Withdrawals, row)
 	}
+	var shown []string
+	for _, t := range slices.Concat(lv.exp, lv.wd) {
+		shown = append(shown, string(t.ID))
+	}
+	f.Shown = strings.Join(shown, ",")
 	f.PaidFrom = d.opts(func(a models.AccountRow) bool { return a.Class == "cash" && !isBrokerage(a) })
 	f.WithdrawFrom = d.opts(func(a models.AccountRow) bool { return a.Class == "investment" || a.Class == "loan" })
 	f.WithdrawTo = d.opts(func(a models.AccountRow) bool { return a.Class == "cash" && a.Nature == "asset" }) // redemptions can land in a brokerage
@@ -496,7 +515,8 @@ func (s *Server) parseCheckin(r *http.Request, d *ciData) *postedCheckin {
 			p.problems = append(p.problems, fmt.Sprintf("There is no expense category %q.", row("exp", k, "cat")))
 			continue
 		}
-		in.Transactions = append(in.Transactions, models.Transaction{FromAccountID: models.ID(row("exp", k, "acc")), FromAmount: n, CategoryID: cat, Note: row("exp", k, "note")})
+		in.Transactions = append(in.Transactions, models.Transaction{ID: models.ID(row("exp", k, "id")), OccurredOn: row("exp", k, "on"),
+			FromAccountID: models.ID(row("exp", k, "acc")), FromAmount: n, CategoryID: cat, Note: row("exp", k, "note")})
 	}
 	for _, k := range rowKeys(r, "wd") {
 		if skip == "wd."+k {
@@ -517,7 +537,18 @@ func (s *Server) parseCheckin(r *http.Request, d *ciData) *postedCheckin {
 		} else {
 			got = n
 		}
-		in.Transactions = append(in.Transactions, models.Transaction{FromAccountID: from, ToAccountID: to, FromAmount: n, ToAmount: got, Note: row("wd", k, "note")})
+		in.Transactions = append(in.Transactions, models.Transaction{ID: models.ID(row("wd", k, "id")), OccurredOn: row("wd", k, "on"),
+			FromAccountID: from, ToAccountID: to, FromAmount: n, ToAmount: got, Note: row("wd", k, "note")})
+	}
+	// rows the form listed (tx_shown) and no longer posts were removed by the user
+	posted := map[models.ID]bool{}
+	for _, t := range in.Transactions {
+		posted[t.ID] = true
+	}
+	for _, id := range strings.Split(r.PostFormValue("tx_shown"), ",") {
+		if id != "" && !posted[models.ID(id)] {
+			in.RemovedTransactions = append(in.RemovedTransactions, models.ID(id))
+		}
 	}
 	return p
 }
@@ -860,7 +891,7 @@ func keepPosted(f *view.CheckinForm, r *http.Request) {
 		rows = map[string]map[string]string{}
 		for _, k := range rowKeys(r, prefix) {
 			rows[k] = map[string]string{}
-			for _, field := range []string{"name", "val", "to_val", "acc", "cat", "note", "from", "to"} {
+			for _, field := range []string{"name", "val", "to_val", "acc", "cat", "note", "from", "to", "id", "on"} {
 				if v, ok := r.PostForm[prefix+"."+k+"."+field]; ok {
 					rows[k][field] = v[0]
 				}
@@ -876,12 +907,12 @@ func keepPosted(f *view.CheckinForm, r *http.Request) {
 	keys, rows = posted("exp")
 	for _, k := range keys {
 		m := rows[k]
-		f.Expenses = append(f.Expenses, view.ExpenseRow{Key: k, Acc: m["acc"], Cat: m["cat"], Note: m["note"], Value: m["val"]})
+		f.Expenses = append(f.Expenses, view.ExpenseRow{Key: k, Acc: m["acc"], Cat: m["cat"], Note: m["note"], Value: m["val"], ID: m["id"], On: m["on"]})
 	}
 	keys, rows = posted("wd")
 	for _, k := range keys {
 		m := rows[k]
-		f.Withdrawals = append(f.Withdrawals, view.WithdrawalRow{Key: k, From: m["from"], To: m["to"], Note: m["note"], Value: m["val"], ToVal: m["to_val"]})
+		f.Withdrawals = append(f.Withdrawals, view.WithdrawalRow{Key: k, From: m["from"], To: m["to"], Note: m["note"], Value: m["val"], ToVal: m["to_val"], ID: m["id"], On: m["on"]})
 	}
 }
 

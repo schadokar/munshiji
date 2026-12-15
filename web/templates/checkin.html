@@ -51,6 +51,7 @@
     <header><span class="n">5</span><h2>{{icon "receipt"}}Expenses</h2>{{template "info" dict "ID" "expenses" "Label" "Expenses" "Text" "Optional detail; anything not listed counts as untracked. Withdrawals are money taken out of investments or loans into your cash."}}<span class="sum" id="sumX">{{inr .Panel.Tracked}}</span><span class="chev">▾</span></header>
     <div class="body">
       <div class="subtabs"><button type="button" class="on" data-tab="exp">Expenses</button><button type="button" data-tab="wd" title="Investment or loan to your own cash account (FD maturity, MF redemption)">Withdrawals ({{len .Withdrawals}})</button></div>
+      <input type="hidden" name="tx_shown" value="{{.Shown}}">
       <div id="tab-exp">
         <div class="xrow h"><span>Paid from</span><span>Category</span><span>Note</span><span class="r">Amount</span><span></span></div>
         <div id="exp-rows">{{range .Expenses}}{{template "exprow" dict "Row" . "From" $.PaidFrom "Cats" $.Categories}}{{end}}</div>
