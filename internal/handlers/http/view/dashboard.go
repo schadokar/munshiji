@@ -103,10 +103,14 @@ func Delta(cur, prev int64, higherIsGood bool, vs string) (text, class string) {
 	return fmt.Sprintf("%s %.1f%% vs %s", arrow, pct, vs), class
 }
 
+// KPIIcons are the D-077 icons of the KPI cards, by label (Savings rate is fixed in the template).
+var KPIIcons = map[string]string{"Net worth": "scale", "Assets": "wallet", "Liabilities": "trending-down", "Income": "arrow-down-to-line", "Spent": "arrow-up-from-line"}
+
 type KPI struct {
-	Label, Colour     string
-	Paise             int64
-	Delta, DeltaClass string
+	Label, Colour, Icon string
+	Paise               int64
+	Delta, DeltaClass   string
+	ID, DeltaID, Note   string // test ids of the value and the delta; Note sits under the delta
 }
 
 type DueChip struct{ Name, Href string }
@@ -118,10 +122,47 @@ type GoalRow struct {
 	Done                bool
 }
 
-// NetWorthSeries is the 12-month line, values in paise.
+// NetWorthSeries is the 12-month trend, values in paise; Values is assets minus liabilities.
 type NetWorthSeries struct {
-	Labels []string `json:"labels"`
-	Values []int64  `json:"values"`
+	Labels      []string `json:"labels"`
+	Assets      []int64  `json:"assets"`
+	Liabilities []int64  `json:"liabilities"`
+	Values      []int64  `json:"values"`
+}
+
+// BalanceDelta is the absolute change vs last month, e.g. "▲ ₹1.1 L this month", with class good or bad.
+// Percentages mean nothing on a negative base, so balances use amounts.
+func BalanceDelta(cur, prev int64, higherIsGood bool) (text, class string) {
+	if cur == prev {
+		return "No change this month", "muted"
+	}
+	arrow, d := "▲", cur-prev
+	if d < 0 {
+		arrow, d = "▼", -d
+	}
+	class = "bad"
+	if (cur > prev) == higherIsGood {
+		class = "good"
+	}
+	return arrow + " " + inrShort(d) + " this month", class
+}
+
+// BalanceKPIs are the Net worth, Assets and Liabilities cards: the latest month of the series
+// against the one before it. A fall in liabilities is good.
+func BalanceKPIs(s NetWorthSeries, note string) []KPI {
+	n := len(s.Values)
+	card := func(label, colour, id, deltaID string, series []int64, higherGood bool) KPI {
+		k := KPI{Label: label, Colour: colour, Icon: KPIIcons[label], Paise: series[n-1], ID: id, DeltaID: deltaID}
+		if n > 1 {
+			k.Delta, k.DeltaClass = BalanceDelta(series[n-1], series[n-2], higherGood)
+		}
+		return k
+	}
+	nw := card("Net worth", "accent", "nw-value", "nw-delta", s.Values, true)
+	nw.Note = note
+	as := card("Assets", "income", "nw-assets", "kpi-assets-delta", s.Assets, true)
+	li := card("Liabilities", "spending", "nw-liabilities", "kpi-liabilities-delta", s.Liabilities, false)
+	return []KPI{nw, as, li}
 }
 
 // DashboardPage is everything the dashboard template shows.
@@ -131,13 +172,11 @@ type DashboardPage struct {
 	HasData                   bool
 	Welcome                   bool // a brand-new install: no check-in at all (D-10)
 	FunnelNote                string
-	KPIs                      []KPI // income, spent, invested
+	BalanceKPIs               []KPI // net worth, assets, liabilities: always shown
+	KPIs                      []KPI // income, spent
 	SavingsRate               int
 	Sankey                    *SankeyData // nil when there is a warning
 	Warning, WarningHref      string
-	NetWorth, NWDelta         int64
-	Assets, Liabilities       int64
-	NWNote                    string
 	NWSeries                  NetWorthSeries
 	Goals                     []GoalRow
 }

@@ -1,8 +1,8 @@
 import { test, expect } from '../fixtures';
-import { htmxIdle, live, profileId, rupees } from '../lib/ui';
+import { checkinDate, htmxIdle, live, profileId, rupees } from '../lib/ui';
 
 // a date no seeded check-in uses, so the form opens as a new check-in prefilled from the last one
-const form = () => `/checkins/new?profile=${profileId('Shubham')}&date=2026-12-15`;
+const form = () => `/checkins/new?profile=${profileId('Shubham')}&date=${checkinDate()}`;
 
 test('C-06 changing a balance updates the Live panel after ~300 ms', async ({ page }) => {
   await page.goto(form());
@@ -141,4 +141,15 @@ test('adding and removing an expense row updates the panel', async ({ page }) =>
   await row.locator('[data-testid="remove-row"]').click();
   await expect(page.locator('#exp-rows .xrow')).toHaveCount(0);
   await expect.poll(async () => rupees(await live(page, 'tracked').innerText())).toBe(tracked);
+});
+
+test('T-40.4 account kind icons render at 14px and inherit the label colour', async ({ page }) => {
+  await page.goto(form());
+  const tag = page.locator('.row .name span.tag').first();
+  const ic = tag.locator('svg.ic');
+  const box = await ic.boundingBox();
+  expect([box!.width, box!.height]).toEqual([14, 14]);
+  const [stroke, text] = await ic.evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el.parentElement!).color]);
+  expect(stroke).toBe(text);
+  await expect(ic.locator('use')).toHaveAttribute('href', /^\/static\/icons\.svg#i-/);
 });

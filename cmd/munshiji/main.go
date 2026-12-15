@@ -97,6 +97,10 @@ func newApp(ctx context.Context) (*app, error) {
 		return nil, err
 	}
 	clk := clock.System{}
+	if err := sqlite.NewTagStore(db).EnsureTags(ctx, packs.Pack().Tags, clk.Now()); err != nil { // D-071 backfill
+		db.Close()
+		return nil, err
+	}
 	c := cat.New(catalogue.Embedded{}, sqlite.NewCatalogueStore(db), clk)
 	bk := backup.New(backup.Config{DataDir: cfg.DataDir, AppVersion: version.Version}, sqlite.NewBackupStore(db), sqlite.NewAuthStore(db), backupdir.FS{}, clk, packs, c)
 	authSvc := auth.New(sqlite.NewAuthStore(db), clk, packs, c)

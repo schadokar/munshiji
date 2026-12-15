@@ -33,7 +33,7 @@ export async function start(): Promise<Running> {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'munshiji-e2e-'));
   const logFd = fs.openSync(path.join(dataDir, 'server.log'), 'a');
   const proc = spawn(path.join(repoRoot, 'bin', 'munshiji'), ['serve'], {
-    env: { ...process.env, MUNSHIJI_DATA_DIR: dataDir, MUNSHIJI_ADDR: `127.0.0.1:${port}` },
+    env: { ...process.env, MUNSHIJI_DATA_DIR: dataDir, MUNSHIJI_ADDR: `127.0.0.1:${port}`, MUNSHIJI_NO_BROWSER: '1' },
     stdio: ['ignore', logFd, logFd], // the server's log goes to the data dir, not the test output
   });
   const baseURL = `http://127.0.0.1:${port}`;

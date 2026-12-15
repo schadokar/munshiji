@@ -8,10 +8,13 @@ import (
 	"net/http"
 	"net/http/cookiejar"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/PuerkitoBio/goquery"
+
+	"github.com/schadokar/munshiji/internal/models"
 )
 
 // asMember is the same server with a browser signed in as the member login.
@@ -175,21 +178,21 @@ func TestSettings_ProfilesTagsCategories(t *testing.T) {
 	}
 
 	// tags
-	e.post("/settings/tags", url.Values{"name": {"travel"}})
-	if resp, _ := e.post("/settings/tags", url.Values{"name": {"TRAVEL"}}); resp.StatusCode != 422 {
+	e.post("/settings/tags", url.Values{"name": {"holiday"}})
+	if resp, _ := e.post("/settings/tags", url.Values{"name": {"HOLIDAY"}}); resp.StatusCode != 422 {
 		t.Errorf("duplicate tag = %d", resp.StatusCode)
 	}
 	d, _ = e.page("/settings/tags")
-	if strings.Join(rowNames(d), ",") != "travel" {
+	if len(rowNames(d)) != 17 || !slices.Contains(rowNames(d), "holiday") { // 16 pack tags (D-071) + holiday
 		t.Fatalf("tags = %v", rowNames(d))
 	}
 	tags, _ := e.deps.Household.ListTags(t.Context(), true)
-	tagID := string(tags[0].ID)
+	tagID := string(tags[slices.IndexFunc(tags, func(g models.Tag) bool { return g.Name == "holiday" })].ID)
 	e.post("/settings/tags", url.Values{"id": {tagID}, "name": {"trips"}})
 	e.post("/accounts", url.Values{"name": {"Wallet"}, "kind": {"cash_in_hand"}, "owner": {string(e.sir.ID)}, "tag": {"trips"}})
 	d, _ = e.page("/settings/tags")
-	if strings.Join(rowNames(d), ",") != "trips" || d.Find(`[data-testid=set-row] small`).Text() != "1 account" {
-		t.Errorf("tags after rename = %v %q", rowNames(d), d.Find(`[data-testid=set-row] small`).Text())
+	if !slices.Contains(rowNames(d), "trips") || slices.Contains(rowNames(d), "holiday") || d.Find(`[data-testid=set-row]:contains("trips") small`).Text() != "1 account" {
+		t.Errorf("tags after rename = %v %q", rowNames(d), d.Find(`[data-testid=set-row]:contains("trips") small`).Text())
 	}
 	e.post("/settings/tags/archive", url.Values{"id": {tagID}, "archived": {"1"}})
 	if d, _ = e.page("/settings/tags"); d.Find(`.pill.arch`).Length() != 1 {

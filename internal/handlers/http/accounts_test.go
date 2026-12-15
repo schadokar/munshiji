@@ -67,8 +67,6 @@ func TestCatalogueSearch_UT_5_3(t *testing.T) {
 func TestAccounts_SaveEditArchive(t *testing.T) {
 	e := newSeeded(t)
 	sir := string(e.sir.ID)
-	tag, _ := e.deps.Household.CreateTag(t.Context(), "emergency")
-	_ = tag
 
 	// a typed-name savings account with a tag
 	resp, _ := e.post("/accounts", url.Values{"name": {"Axis Salary"}, "kind": {"savings"}, "owner": {sir}, "currency": {"INR"}, "tag": {"Emergency"}})
@@ -77,7 +75,7 @@ func TestAccounts_SaveEditArchive(t *testing.T) {
 	}
 	d, _ := e.page("/accounts")
 	row := d.Find(`[data-testid=acct-row]`).FilterFunction(func(_ int, s *goquery.Selection) bool { return strings.Contains(s.Text(), "Axis Salary") })
-	if !strings.Contains(row.Text(), "unlinked") || !strings.Contains(row.Text(), "emergency") || !strings.Contains(row.Text(), "new") {
+	if !strings.Contains(row.Text(), "unlinked") || !strings.Contains(row.Text(), "Emergency") || !strings.Contains(row.Text(), "new") {
 		t.Errorf("new account row = %q", row.Text())
 	}
 

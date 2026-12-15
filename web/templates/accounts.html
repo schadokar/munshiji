@@ -4,7 +4,7 @@
   <h2><span class="sheet-title">{{.Title}}</span><span class="sheet-total">{{inr .Total}}</span></h2>
   <div class="arow h"><span>Account</span><span>Kind</span>{{if not .Solo}}<span>Owner</span>{{end}}<span>Tag</span>{{if .Liab}}<span class="r">Sanctioned / Limit</span><span class="r">Outstanding</span><span class="r">Repaid / used</span>{{else}}<span class="r">Invested</span><span class="r">Current</span><span class="r">Gain</span>{{end}}<span class="r">Change</span></div>
   {{range .Groups}}
-  <div class="arow grp"><b>{{.Title}}</b><span></span>{{if not $.Solo}}<span></span>{{end}}<span></span><span class="r muted" data-testid="grp-basis">{{if .HasBasis}}{{inr .Basis}}{{end}}</span><span class="r muted" data-testid="grp-total">{{inr .Total}}</span><span class="r muted" data-testid="grp-metric">{{.Metric}}</span><span></span></div>
+  <div class="arow grp"><b>{{icon .Icon}}{{.Title}}</b><span></span>{{if not $.Solo}}<span></span>{{end}}<span></span><span class="r muted" data-testid="grp-basis">{{if .HasBasis}}{{inr .Basis}}{{end}}</span><span class="r muted" data-testid="grp-total">{{inr .Total}}</span><span class="r muted" data-testid="grp-metric">{{.Metric}}</span><span></span></div>
   {{range .Rows}}{{template "arow" .}}{{end}}
   {{end}}
 </section>
@@ -17,7 +17,7 @@
 
 {{define "cells"}}
   <span class="nm">{{if .Kids}}<span class="mk" aria-hidden="true"></span>{{end}}<span class="av">{{.Initials}}</span><b>{{.Name}}</b>{{if .Unlinked}}<span class="unl" title="typed by hand, not linked to the catalogue">unlinked</span>{{end}}</span>
-  <span class="kind">{{.Kind}}</span>{{if .Owner}}<span class="owner">{{.Owner}}</span>{{end}}
+  <span class="kind"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#i-{{.Icon}}"/></svg>{{.Kind}}</span>{{if .Owner}}<span class="owner">{{.Owner}}</span>{{end}}
   <span class="tg">{{if .Tag}}<i>{{.Tag}}</i>{{else}}<span class="muted">—</span>{{end}}</span>
   <span class="r basis">{{if .HasBasis}}{{inr .Basis}}{{else}}<span class="muted">—</span>{{end}}</span>
   <span class="r val">{{inr .Value}}</span>
@@ -25,9 +25,8 @@
   <span class="r chg">{{if .New}}<span class="new">new</span>{{else if eq .Delta 0}}<span class="muted">—</span>{{else}}<span class="{{if .Good}}good{{else}}bad{{end}}">{{if gt .Delta 0}}▲{{else}}▼{{end}} {{inr (abs .Delta)}}</span>{{end}}</span>
 {{end}}
 
+{{define "actions"}}<button type="button" id="add" hx-get="/accounts/drawer" hx-target="#drawer-body">+ Add account</button>{{end}}
 {{define "content"}}
-<div class="pagehead"><span class="spacer"></span>
-  <button type="button" id="add" hx-get="/accounts/drawer" hx-target="#drawer-body">+ Add account</button></div>
 
 <div class="card nwline" data-testid="nw-line">
   <div><div class="lbl">Net worth</div><div class="big" data-testid="nw-value">{{inr .NetWorth}}</div></div>
@@ -45,7 +44,7 @@
 </div>
 {{if .ShowArchived}}
 <section class="card sheet{{if .Solo}} solo{{end}}" data-testid="archived"><h2><span>Archived</span></h2>
-  {{range .Archived}}<div class="arow" data-testid="archived-row" data-id="{{.ID}}"><span class="nm"><span class="av">{{.Initials}}</span><b>{{.Name}}</b></span><span class="kind">{{.Kind}}</span>{{if .Owner}}<span class="owner">{{.Owner}}</span>{{end}}<span></span><span></span><span class="r val">{{inr .Value}}</span><span></span><span></span></div>{{end}}
+  {{range .Archived}}<div class="arow" data-testid="archived-row" data-id="{{.ID}}"><span class="nm"><span class="av">{{.Initials}}</span><b>{{.Name}}</b></span><span class="kind"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#i-{{.Icon}}"/></svg>{{.Kind}}</span>{{if .Owner}}<span class="owner">{{.Owner}}</span>{{end}}<span></span><span></span><span class="r val">{{inr .Value}}</span><span></span><span></span></div>{{end}}
 </section>
 {{end}}
 

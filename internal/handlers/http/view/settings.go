@@ -3,17 +3,17 @@ package view
 type Pair struct{ K, V string }
 
 type SetMenu struct {
-	Key, Label string
-	OwnerOnly  bool
-	Divider    bool // a rule before this entry
+	Key, Label, Icon string
+	OwnerOnly        bool
+	Divider          bool // a rule before this entry
 }
 
 // SetRow is one line of the Profiles, Tags and Categories lists. EditHref opens the edit drawer;
 // the archive button posts Hidden to ArchiveAction.
 type SetRow struct {
-	Name, Meta, EditHref, ArchiveAction string
-	Archived                            bool
-	Hidden                              []Pair
+	Name, Icon, Meta, EditHref, ArchiveAction string
+	Archived                                  bool
+	Hidden                                    []Pair
 }
 
 type LoginRow struct {

@@ -12,8 +12,8 @@ type TxQuery struct {
 
 // TxRow is one expense or withdrawal. For a withdrawal Account reads "FROM → TO".
 type TxRow struct {
-	Category, Colour, Account, Note string
-	Paise                           int64
+	Category, Colour, Icon, Account, Note string
+	Paise                                 int64
 }
 
 // TxBlock is one check-in; the totals cover the whole check-in, not just the filtered rows.

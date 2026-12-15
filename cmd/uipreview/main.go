@@ -229,14 +229,14 @@ func (a *app) guarded(h func(w http.ResponseWriter, r *http.Request, user string
 }
 
 type navItem struct {
-	Href, Label string
-	Divider     bool
+	Href, Label, Icon string
+	Divider           bool
 }
 
 var nav = []navItem{
-	{"/", "Dashboard", false}, {"/checkins", "Check-ins", false}, {"/accounts", "Accounts", false},
-	{"/transactions", "Transactions", false}, {"/loans", "Loans", false}, {"/goals", "Goals", false},
-	{"/reports", "Reports", false}, {"/settings", "Settings", true},
+	{"/", "Dashboard", "layout-dashboard", false}, {"/checkins", "Check-ins", "clipboard-check", false}, {"/accounts", "Accounts", "landmark", false},
+	{"/transactions", "Transactions", "arrow-left-right", false}, {"/loans", "Loans", "badge-indian-rupee", false}, {"/goals", "Goals", "target", false},
+	{"/reports", "Reports", "chart-column", false}, {"/settings", "Settings", "settings", true},
 }
 
 type scopeOpt struct{ Slug, Name string }

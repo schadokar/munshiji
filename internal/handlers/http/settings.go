@@ -25,9 +25,9 @@ type settingsView struct {
 const maxUpload = 200 << 20 // a restore file may be at most 200 MB
 
 var settingsMenu = []view.SetMenu{
-	{Key: "mylogin", Label: "My login"}, {Key: "profiles", Label: "Profiles"}, {Key: "tags", Label: "Tags"}, {Key: "categories", Label: "Categories"},
-	{Key: "logins", Label: "Logins", OwnerOnly: true, Divider: true}, {Key: "backup", Label: "Backup & data", OwnerOnly: true},
-	{Key: "market", Label: "Market", Divider: true},
+	{Key: "mylogin", Icon: "user-round", Label: "My login"}, {Key: "profiles", Icon: "users", Label: "Profiles"}, {Key: "tags", Icon: "tag", Label: "Tags"}, {Key: "categories", Icon: "shapes", Label: "Categories"},
+	{Key: "logins", Icon: "key-round", Label: "Logins", OwnerOnly: true, Divider: true}, {Key: "backup", Icon: "database-backup", Label: "Backup & data", OwnerOnly: true},
+	{Key: "market", Icon: "globe", Label: "Market", Divider: true},
 }
 
 func plural(n int, one string) string {
@@ -168,7 +168,7 @@ func (s *Server) renderSettings(w http.ResponseWriter, r *http.Request, c *reqCt
 			if n := uses[ct.ID]; n > 0 {
 				meta = plural(n, "use")
 			}
-			pg.Rows = append(pg.Rows, view.SetRow{Name: ct.Name, Meta: meta, Archived: ct.Archived, EditHref: "/settings/drawer?kind=category&type=" + ct.Type + "&id=" + string(ct.ID),
+			pg.Rows = append(pg.Rows, view.SetRow{Name: ct.Name, Icon: iconOf(ct.Name), Meta: meta, Archived: ct.Archived, EditHref: "/settings/drawer?kind=category&type=" + ct.Type + "&id=" + string(ct.ID),
 				ArchiveAction: "/settings/categories/archive", Hidden: []view.Pair{{K: "id", V: string(ct.ID)}, {K: "type", V: ct.Type}}})
 		}
 	case "logins":

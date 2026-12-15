@@ -20,6 +20,12 @@ func TestInr(t *testing.T) { // UT-0.1, X-03
 	}
 }
 
+func TestInrWhole(t *testing.T) { // T-35.7: paise rounded away on the loan page
+	if got := inrWhole(64132558); got != "₹6,41,326" {
+		t.Errorf("inrWhole = %q", got)
+	}
+}
+
 func TestInrShort(t *testing.T) { // UT-0.1
 	cases := map[int64]string{
 		123456700:   "₹12.3 L",

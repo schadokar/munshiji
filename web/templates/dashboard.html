@@ -1,4 +1,10 @@
 {{define "title"}}Dashboard{{end}}
+{{define "kpi"}}
+  <div class="card kpi"><div class="label"><i class="sq" style="background:var(--{{.Colour}})"></i>{{icon .Icon}}{{.Label}}</div>
+    <div class="value" data-testid="{{.ID}}" data-paise="{{.Paise}}" title="{{inr .Paise}}">{{inr .Paise}}{{if ne (inr .Paise) (inrShort .Paise)}} <small class="short" data-testid="{{.ID}}-short">{{inrShort .Paise}}</small>{{end}}</div>
+    <div class="delta {{.DeltaClass}}" data-testid="{{.DeltaID}}">{{.Delta}}</div>
+    {{if .Note}}<div class="delta muted" data-testid="nw-note">{{.Note}}</div>{{end}}</div>
+{{end}}
 {{define "content"}}
 {{if .Welcome}}
 <section class="card welcome" data-testid="dash-welcome"><h2>Welcome to Munshiji</h2>
@@ -11,32 +17,33 @@
 </section>
 {{else}}
 <div class="pagehead">
-  <span class="month">
+  <span class="monthnav">
     <a data-testid="month-prev" href="{{.PrevHref}}">‹</a><b>{{.Month}}</b>
     {{if .NextHref}}<a data-testid="month-next" href="{{.NextHref}}">›</a>{{else}}<span data-testid="month-next" class="disabled">›</span>{{end}}
   </span>
   <span class="spacer"></span>
-  {{range .Due}}<a class="chip" data-testid="due-chip" href="{{.Href}}">Check-in due{{if .Name}} · {{.Name}}{{end}}</a>{{end}}
+  {{range .Due}}<a class="duechip" data-testid="due-chip" href="{{.Href}}">Check-in due{{if .Name}} · {{.Name}}{{end}}</a>{{end}}
 </div>
 
-{{if .HasData}}
 <div class="kpis">
-  {{range .KPIs}}
-  <div class="card kpi"><div class="label"><i class="sq" style="background:var(--{{.Colour}})"></i>{{.Label}}</div>
-    <div class="value" data-testid="kpi-{{.Label | lower}}" data-paise="{{.Paise}}" title="{{inr .Paise}}">{{inrShort .Paise}}</div>
-    <div class="delta {{.DeltaClass}}" data-testid="kpi-{{.Label | lower}}-delta">{{.Delta}}</div></div>
-  {{end}}
-  <div class="card kpi"><div class="label"><i class="sq" style="background:var(--cash)"></i>Savings rate</div>
+  {{range .BalanceKPIs}}{{template "kpi" .}}{{end}}
+  {{if .HasData}}
+  {{range .KPIs}}{{template "kpi" .}}{{end}}
+  <div class="card kpi"><div class="label"><i class="sq" style="background:var(--cash)"></i>{{icon "piggy-bank"}}Savings rate</div>
     <div class="value" data-testid="kpi-rate">{{.SavingsRate}}%</div>
     <div class="delta muted">(invested + loan principal + added to cash) ÷ income</div></div>
+  {{end}}
 </div>
 
+<div class="dashgrid">
+<div class="dashmain">
+{{if .HasData}}
 <div class="card">
-  <div class="funnel-head"><h3>Where the money went</h3><span class="muted" data-testid="funnel-note">{{.FunnelNote}}</span></div>
+  <div class="funnel-head"><h3>{{icon "funnel"}}Where the money went</h3><span class="muted" data-testid="funnel-note">{{.FunnelNote}}</span></div>
   {{if .Sankey}}
   <div id="sankey" role="img" aria-label="Cash-flow funnel"></div>
   <script type="application/json" id="sankey-data">{{.Sankey}}</script>
-  <p class="muted legend"><i class="sq" style="background:var(--untracked)"></i> Untracked = spending worked out from balances but not matched to any transaction</p>
+  <p class="muted funnel-note"><i class="sq" style="background:var(--untracked)"></i> Untracked = spending worked out from balances but not matched to any transaction</p>
   {{else}}
   <p class="warning" data-testid="dash-warning" role="alert">{{.Warning}} <a href="{{.WarningHref}}">Open the check-in →</a></p>
   {{end}}
@@ -48,28 +55,24 @@
   <p><a class="btn" href="{{.CheckinHref}}">Start check-in</a></p>
 </div>
 {{end}}
-
-<div class="row2">
   <div class="card">
-    <div class="muted">Net worth</div>
-    <div><span class="big" data-testid="nw-value">{{inr .NetWorth}}</span>
-      <span data-testid="nw-delta" class="{{if lt .NWDelta 0}}bad{{else}}good{{end}}">{{if lt .NWDelta 0}}▼{{else}}▲{{end}} {{inrShort (abs .NWDelta)}} this month</span>
-      {{if .NWNote}}<span class="muted">{{.NWNote}}</span>{{end}}</div>
-    <div class="split"><span>Assets <b data-testid="nw-assets">{{inrShort .Assets}}</b></span>
-      <span>Liabilities <b data-testid="nw-liabilities">{{inrShort .Liabilities}}</b></span><span class="muted">12 months</span></div>
-    <div id="nwchart" role="img" aria-label="Net worth, 12 months"></div>
+    <h3 class="cardtitle">{{icon "chart-line"}}Net worth trend (12 months)</h3>
+    <div id="nwchart" role="img" aria-label="Net worth, assets and liabilities, 12 months"></div>
     <script type="application/json" id="nw-data">{{.NWSeries}}</script>
   </div>
+</div>
+<aside>
   <div class="card">
-    <div class="goalhead"><h3>Goals</h3><a class="muted" href="/goals">All goals →</a></div>
+    <div class="goalhead"><h3>{{icon "target"}}Goals</h3><a class="muted" href="/goals">All goals →</a></div>
     {{range .Goals}}
-    <div class="goal" data-testid="goal">
-      <div class="gtop"><span class="gname">{{.Name}}</span><span>{{.Pct}}%</span></div>
+    <div class="gitem" data-testid="goal">
+      <div class="gtop"><span class="gname">{{icon "target"}}{{.Name}}</span><span>{{.Pct}}%</span></div>
       <div class="bar"><i style="width:{{.Pct}}%{{if .Done}};background:var(--income){{end}}"></i></div>
       <div class="muted">{{inrShort .Current}} of {{inrShort .Target}} · {{if .Done}}achieved{{else if .Date}}{{.Date}}{{else}}no target date{{end}} · {{.Members}}</div>
     </div>
-    {{else}}<p class="muted">No goals for this Scope.</p>{{end}}
+    {{else}}<p class="empty">No goals for this Scope.</p>{{end}}
   </div>
+</aside>
 </div>
 <script src="/static/js/charts.js" defer></script>
 {{end}}

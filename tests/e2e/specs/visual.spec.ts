@@ -1,5 +1,5 @@
 import { test, expect } from '../fixtures';
-import { htmxIdle, profileId } from '../lib/ui';
+import { checkinDate, htmxIdle, profileId } from '../lib/ui';
 
 // V cases: screenshot baselines (tests/e2e/specs/visual.spec.ts-snapshots/). A changed baseline is
 // reviewed by eye: `npm run update` rewrites them. The footer carries the build version, so it is masked.
@@ -41,7 +41,8 @@ test('X-10 flow colours: the KPI strip and the funnel share one palette', async 
   await ready(page, '/?month=2026-11');
   await shot(page, 'x10-flow-colours', page.locator('.kpis'));
   const dots = await page.locator('.kpi .sq').evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor));
-  expect(dots).toEqual(['rgb(22, 163, 74)', 'rgb(225, 29, 72)', 'rgb(37, 99, 235)', 'rgb(13, 148, 136)']); // income, spending, invested, cash
+  // net worth (accent), assets (income), liabilities (spending), income, spent, savings rate (cash)
+  expect(dots).toEqual(['rgb(79, 70, 229)', 'rgb(22, 163, 74)', 'rgb(225, 29, 72)', 'rgb(22, 163, 74)', 'rgb(225, 29, 72)', 'rgb(13, 148, 136)']);
 });
 
 test('X-04 amount columns are right-aligned in every table', async ({ page }) => {
@@ -58,7 +59,7 @@ test('X-04 amount columns are right-aligned in every table', async ({ page }) =>
 
 test.describe('X-09 narrower than 1024 px', () => {
   test.use({ viewport: { width: 900, height: 800 } });
-  for (const [name, url] of [['dashboard', '/'], ['accounts', '/accounts'], ['reports', '/reports?from=2026-10&to=2026-11'], ['check-in form', `/checkins/new?profile=${'P'}&date=2026-12-15`]] as const) {
+  for (const [name, url] of [['dashboard', '/'], ['accounts', '/accounts'], ['reports', '/reports?from=2026-10&to=2026-11'], ['check-in form', `/checkins/new?profile=${'P'}&date=${checkinDate()}`]] as const) {
     test(`${name}: the sidebar collapses and nothing scrolls sideways`, async ({ page }) => {
       await ready(page, url.replace('P', profileId('Shubham')));
       const side = await page.locator('.side').boundingBox();
@@ -72,7 +73,7 @@ test.describe('X-09 narrower than 1024 px', () => {
 });
 
 test('C-26 the Live panel stays in view while the form scrolls', async ({ page }) => {
-  await ready(page, `/checkins/new?profile=${profileId('Shubham')}&date=2026-12-15`);
+  await ready(page, `/checkins/new?profile=${profileId('Shubham')}&date=${checkinDate()}`);
   const panel = page.locator('#live');
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await page.waitForTimeout(100);

@@ -3,7 +3,7 @@
   <aside class="side">
     {{template "brand" "Household ledger"}}
     <nav class="nav">
-      {{range .Nav}}{{if .Divider}}<hr>{{end}}<a href="{{.Href}}"{{if or (eq .Href $.Path) (and (ne .Href "/") (hasprefix $.Path (print .Href "/")))}} class="on" aria-current="page"{{end}}>{{.Label}}</a>
+      {{range .Nav}}{{if .Divider}}<hr>{{end}}<a href="{{.Href}}"{{if or (eq .Href $.Path) (and (ne .Href "/") (hasprefix $.Path (print .Href "/")))}} class="on" aria-current="page"{{end}}>{{icon .Icon}}{{.Label}}</a>
       {{end}}
     </nav>
     <div class="foot"><span data-testid="backup">Last backup: {{.LastBackup}}</span><br><span data-testid="version" title="app version from the git tag, short commit (C-10)">{{.Version}}</span></div>
@@ -24,7 +24,7 @@
       </details>
     </header>
     <main class="content">
-      <h1>{{template "title" .}}</h1>
+      <div class="phead"><div><h1>{{template "title" .}}</h1>{{block "subtitle" .}}{{end}}</div>{{block "actions" .}}{{end}}</div>
       {{template "content" .}}
     </main>
   </div>
