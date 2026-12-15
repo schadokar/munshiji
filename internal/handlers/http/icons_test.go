@@ -15,8 +15,8 @@ func TestIcons_T39_01_Sprite(t *testing.T) {
 	if resp.StatusCode != 200 || !strings.HasPrefix(resp.Header.Get("Content-Type"), "image/svg+xml") || len(body) > 24*1024 {
 		t.Errorf("sprite: %d %q, %d bytes", resp.StatusCode, resp.Header.Get("Content-Type"), len(body))
 	}
-	if n := len(regexp.MustCompile(`<symbol id="i-[a-z0-9-]+" viewBox="0 0 24 24"`).FindAllString(body, -1)); n != 56 || strings.Count(body, "<symbol") != 56 {
-		t.Errorf("symbols = %d, want 56", n)
+	if n := len(regexp.MustCompile(`<symbol id="i-[a-z0-9-]+" viewBox="0 0 24 24"`).FindAllString(body, -1)); n != 57 || strings.Count(body, "<symbol") != 57 {
+		t.Errorf("symbols = %d, want 57", n)
 	}
 }
 
@@ -274,5 +274,81 @@ func TestIcons_T41_05_GoalsSettingsLoans(t *testing.T) {
 	d, _ = e.page("/loans")
 	if hrefOf(d.Find(`[data-testid=loan-item] .t`)) != "/static/icons.svg#i-house" {
 		t.Errorf("Home loan icon = %q", hrefOf(d.Find(`[data-testid=loan-item] .t`)))
+	}
+}
+
+// T-44.1: the sprite has the info symbol.
+func TestInfo_T44_01_Sprite(t *testing.T) {
+	_, body := newSeeded(t).get("/static/icons.svg")
+	if !strings.Contains(body, `id="i-info"`) {
+		t.Error("no i-info symbol")
+	}
+}
+
+// T-44.2: each section header holds one info button wired to a unique tooltip.
+func TestInfo_T44_02_Buttons(t *testing.T) {
+	e := newSeeded(t)
+	d, _ := e.page("/checkins/new?profile=" + string(e.sir.ID) + "&date=2027-03-31")
+	names := map[string]string{"s1": "Assets", "s2": "Liabilities", "s3": "Income", "s4": "Contributions", "s5": "Expenses", "s6": "FX rates"}
+	seen := map[string]bool{}
+	for id, name := range names {
+		h := d.Find("#" + id + " > header")
+		if h.Length() == 0 {
+			continue // FX section only with a foreign-currency account
+		}
+		b := h.Find("button.info")
+		tip := b.AttrOr("aria-describedby", "")
+		if b.Length() != 1 || b.AttrOr("aria-label", "") != "About "+name || b.AttrOr("aria-expanded", "") != "false" ||
+			d.Find("#"+tip+`[role=tooltip]`).Length() != 1 || seen[tip] {
+			t.Errorf("%s: buttons %d, label %q, tip %q", id, b.Length(), b.AttrOr("aria-label", ""), tip)
+		}
+		seen[tip] = true
+	}
+	if len(seen) < 5 {
+		t.Errorf("section infos = %d", len(seen))
+	}
+}
+
+// T-44.3: the tooltip text follows D-081.
+func TestInfo_T44_03_Text(t *testing.T) {
+	e := newSeeded(t)
+	d, _ := e.page("/checkins/new?profile=" + string(e.sir.ID) + "&date=2027-03-31")
+	tip := func(sec string) string { return d.Find("#" + sec + " > header .tip").Text() }
+	for sec, subs := range map[string][]string{
+		"s1": {"today", "bank balance"},
+		"s2": {"still owe", "positive number"},
+		"s3": {"came in this month"},
+		"s4": {"flow, not a balance", "₹50,000", "₹8,000", "SIPs, deposits, EMIs"},
+		"s5": {"untracked", "Withdrawals"},
+	} {
+		for _, s := range subs {
+			if !strings.Contains(tip(sec), s) {
+				t.Errorf("%s tooltip lacks %q: %q", sec, s, tip(sec))
+			}
+		}
+	}
+}
+
+// T-44.4: the Live panel has no formula block; Spent carries it in an info; Contributions has no hint.
+func TestInfo_T44_04_Live(t *testing.T) {
+	e := newSeeded(t)
+	d, _ := e.page("/checkins/new?profile=" + string(e.sir.ID) + "&date=2027-03-31")
+	if d.Find("#s4 .hint").Length() != 0 {
+		t.Error("Contributions still has a hint")
+	}
+	_, body := e.post("/checkins/preview", e.febForm())
+	for name, dd := range map[string]*goquery.Document{"page": d, "preview": doc(t, body)} {
+		if dd.Find("p.formula").Length() != 0 {
+			t.Errorf("%s: formula block still there", name)
+		}
+		if dd.Find(`[data-testid=live-identity]`).Length() != 1 {
+			t.Errorf("%s: identity line missing", name)
+		}
+		b := dd.Find("button.info").FilterFunction(func(_ int, s *goquery.Selection) bool { return s.AttrOr("aria-label", "") == "About Spent" })
+		tip := dd.Find("#" + b.AttrOr("aria-describedby", "none"))
+		if b.Length() != 1 || b.AttrOr("aria-label", "") != "About Spent" || tip.AttrOr("role", "") != "tooltip" ||
+			!strings.Contains(tip.Text(), "untracked = spent − loan interest − expenses") || !strings.Contains(tip.Text(), "spent = income") {
+			t.Errorf("%s: Spent info = %d buttons, tip %q", name, b.Length(), tip.Text())
+		}
 	}
 }

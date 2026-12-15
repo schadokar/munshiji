@@ -24,7 +24,18 @@
       }
     });
   }
+  // (i) popovers: a click pins one open; a second click, a click elsewhere or Esc closes it
+  const closeInfo = (except) => document.querySelectorAll('.info[aria-expanded="true"]').forEach((b) => b !== except && b.setAttribute("aria-expanded", "false"));
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    closeInfo();
+    document.activeElement.closest?.(".info")?.blur(); // focus would keep the popover showing
+  });
   document.addEventListener("click", (e) => {
+    const info = e.target.closest(".info");
+    closeInfo(info);
+    if (info) info.setAttribute("aria-expanded", String(info.getAttribute("aria-expanded") !== "true"));
+    if (info || e.target.closest(".tip")) return; // the icon and its text never collapse the section
     const head = e.target.closest(".sec > header");
     if (head) head.parentElement.classList.toggle("closed");
     if (e.target.id === "expandAll") document.querySelectorAll(".sec").forEach((s) => s.classList.remove("closed"));

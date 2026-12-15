@@ -153,3 +153,45 @@ test('T-40.4 account kind icons render at 14px and inherit the label colour', as
   expect(stroke).toBe(text);
   await expect(ic.locator('use')).toHaveAttribute('href', /^\/static\/icons\.svg#i-/);
 });
+
+test('T-44.5 the Contributions (i) shows on hover, pins on click without collapsing, closes on Esc or outside click; Spent still works after a swap', async ({ page }) => {
+  await page.goto(form());
+  await htmxIdle(page);
+  const sec = page.locator('#s4');
+  const icon = sec.getByRole('button', { name: 'About Contributions' });
+  const tip = sec.getByRole('tooltip');
+  const closed = await sec.evaluate((s) => s.classList.contains('closed'));
+  await icon.hover();
+  await expect(tip).toBeVisible();
+  await icon.click();
+  await expect(icon).toHaveAttribute('aria-expanded', 'true');
+  expect(await sec.evaluate((s) => s.classList.contains('closed'))).toBe(closed);
+  await page.mouse.move(0, 0);
+  await expect(tip).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(tip).toBeHidden();
+  await icon.click();
+  await page.locator('h1, .head').first().click();
+  await expect(icon).toHaveAttribute('aria-expanded', 'false');
+
+  await page.getByLabel('HDFC Savings', { exact: true }).fill('5,00,000');
+  await htmxIdle(page);
+  const spent = page.getByRole('button', { name: 'About Spent' });
+  await spent.click();
+  await expect(page.getByRole('tooltip').filter({ hasText: 'untracked = spent' })).toBeVisible();
+});
+
+test.describe('narrow', () => {
+  test.use({ viewport: { width: 390, height: 800 } });
+  test('T-44.6 an opened tooltip stays inside the viewport without widening the page', async ({ page }) => {
+    await page.goto(form());
+    await htmxIdle(page);
+    const width = () => page.evaluate(() => document.documentElement.scrollWidth);
+    const before = await width();
+    await page.locator('#s4').getByRole('button', { name: 'About Contributions' }).click();
+    const box = await page.locator('#s4').getByRole('tooltip').boundingBox();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+    expect(await width()).toBe(before); // the page's own width at 390px is not this step's concern
+  });
+});
