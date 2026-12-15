@@ -65,3 +65,13 @@ test.describe.serial('S-17 and S-18 Restore', () => {
     }
   });
 });
+
+test('T-39.5 category icons render at 14px and inherit the text colour', async ({ page }) => {
+  await page.goto('/settings/categories');
+  const ic = page.locator('[data-testid="set-row"] svg.ic').first();
+  const box = await ic.boundingBox();
+  expect([box!.width, box!.height]).toEqual([14, 14]);
+  const [stroke, text] = await ic.evaluate((el) => [getComputedStyle(el.querySelector('use')!.parentElement!).color, getComputedStyle(el.closest('[data-testid="set-row"]')!.querySelector('b')!).color]);
+  expect(stroke).toBe(text);
+  await expect(page.locator('[data-testid="set-row"] svg.ic use').first()).toHaveAttribute('href', /^\/static\/icons\.svg#i-/);
+});
