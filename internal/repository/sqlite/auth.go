@@ -73,6 +73,9 @@ func (s *AuthStore) Setup(ctx context.Context, d auth.SetupData) error {
 			return fmt.Errorf("category %q: %w", c.Name, err)
 		}
 	}
+	if err := ensureTags(ctx, tx, d.Tags, d.Now); err != nil {
+		return err
+	}
 	return tx.Commit()
 }
 

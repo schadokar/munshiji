@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"os"
 	"slices"
+	"strings"
 
 	"gopkg.in/yaml.v3"
 
@@ -167,9 +168,32 @@ func (d doc) categories(n *yaml.Node) ([]models.Category, error) {
 	return out, nil
 }
 
+// tags reads the account tag names; empty and case-insensitive duplicates are refused (D-071).
+func (d doc) tags(n *yaml.Node) ([]string, error) {
+	items, err := d.list(n, "tags")
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	seen := map[string]bool{}
+	for i, it := range items {
+		path := fmt.Sprintf("tags[%d]", i)
+		if it.Kind != yaml.ScalarNode || it.Value == "" {
+			return nil, d.errf(it, path, "expected a name")
+		}
+		key := strings.ToLower(it.Value)
+		if seen[key] {
+			return nil, d.errf(it, path, "duplicate tag %q", it.Value)
+		}
+		seen[key] = true
+		out = append(out, it.Value)
+	}
+	return out, nil
+}
+
 func parsePack(file string, data []byte) (models.Pack, error) {
 	d := doc{file}
-	m, top, err := d.root(data, "market", "base_currency", "kinds", "categories")
+	m, top, err := d.root(data, "market", "base_currency", "kinds", "categories", "tags")
 	if err != nil {
 		return models.Pack{}, err
 	}
@@ -189,7 +213,12 @@ func parsePack(file string, data []byte) (models.Pack, error) {
 		return p, err
 	}
 	if m["categories"] != nil {
-		p.Categories, err = d.categories(m["categories"])
+		if p.Categories, err = d.categories(m["categories"]); err != nil {
+			return p, err
+		}
+	}
+	if m["tags"] != nil {
+		p.Tags, err = d.tags(m["tags"])
 	}
 	return p, err
 }

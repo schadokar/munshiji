@@ -31,6 +31,7 @@ type SetupData struct {
 	Market, BaseCurrency string
 	Owner                models.Login
 	Categories           []models.Category
+	Tags                 []string
 	Now                  time.Time
 }
 
@@ -105,7 +106,7 @@ func (s *Service) Setup(ctx context.Context, username, password string) (models.
 		return models.Login{}, err
 	}
 	p := s.pack.Pack()
-	err = s.store.Setup(ctx, SetupData{Market: p.Market, BaseCurrency: string(p.BaseCurrency), Owner: owner, Categories: p.Categories, Now: owner.CreatedAt})
+	err = s.store.Setup(ctx, SetupData{Market: p.Market, BaseCurrency: string(p.BaseCurrency), Owner: owner, Categories: p.Categories, Tags: p.Tags, Now: owner.CreatedAt})
 	if err != nil {
 		return models.Login{}, err
 	}
