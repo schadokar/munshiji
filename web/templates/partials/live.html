@@ -11,7 +11,11 @@
 <div class="kv"><span class="k"><i class="sq" style="background:var(--loans)"></i>Loan principal repaid</span><span data-testid="live-principal">{{inr .Principal}} · {{.PrincipalPct}}</span></div>
 <div class="kv"><span class="k"><i class="sq" style="background:var(--cash)"></i>Added to cash</span><span data-testid="live-tocash">{{inr .ToCash}} · {{.ToCashPct}}</span></div>
 <div class="sep"></div>
-<div class="kv big"><span><i class="sq" style="background:var(--spending)"></i>Spent</span><span data-testid="live-spent">{{inr .Spent}}</span></div>
+<div class="kv big"><span><i class="sq" style="background:var(--spending)"></i>Spent{{template "info" dict "ID" "spent" "Label" "Spent" "Text" `untracked = spent − loan interest − expenses
+spent = income + (cash+receivable)(open) − (cash+receivable)(close) − contributions + loan interest + withdrawals
+loan interest = EMI paid − drop in outstanding
+principal repaid = EMI paid − loan interest
+cards count as cash (negative); money lent counts with cash`}}</span><span data-testid="live-spent">{{inr .Spent}}</span></div>
 <div class="kv in"><span class="k">tracked</span><span data-testid="live-tracked">{{inr .Tracked}}</span></div>
 <div class="kv in"><span class="k">loan interest</span><span data-testid="live-interest">{{inr .LoanInterest}}</span></div>
 <div class="kv in"><span class="k">untracked</span><span data-testid="live-untracked">{{inr .Untracked}} · {{.UntrackedPct}}</span></div>
@@ -20,8 +24,6 @@
 <div class="warn {{if .Warning}}bad{{else}}ok{{end}}" data-testid="live-warning">{{if lt .Spent 0}}⚠ Spending came out negative. Is there an unrecorded withdrawal or income? <a href="#s5">Add a withdrawal</a>
   {{else if .Warning}}⚠ Listed expenses are more than the spending worked out from balances. Check a balance, or an unrecorded withdrawal or income. <a href="#s5">Add a withdrawal</a>
   {{else}}✓ Numbers add up. No warnings.{{end}}</div>
-<p class="formula">untracked = spent − loan interest − expenses<br>spent = income + (cash+receivable)(open) − (cash+receivable)(close) − contributions + loan interest + withdrawals<br>
-  loan interest = EMI paid − drop in outstanding<br>principal repaid = EMI paid − loan interest<br>cards count as cash (negative); money lent counts with cash</p>
 {{end}}
 
 {{/* the live panel plus the section totals, swapped into the page out of band */}}
@@ -32,3 +34,6 @@
 <span class="sum" id="sumC" hx-swap-oob="true">{{inr .Contributions}}</span>
 <span class="sum" id="sumX" hx-swap-oob="true">{{inr .Tracked}}</span>
 {{end}}
+
+{{/* the (i) button and its popover (D-081); the text keeps its line breaks */}}
+{{define "info"}}<button type="button" class="info" aria-label="About {{.Label}}" aria-expanded="false" aria-describedby="tip-{{.ID}}">{{icon "info"}}</button><span role="tooltip" id="tip-{{.ID}}" class="tip">{{.Text}}</span>{{end}}
