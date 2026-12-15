@@ -1,10 +1,34 @@
 package view
 
-import "html/template"
+import (
+	"fmt"
+	"html/template"
+)
+
+// OwnerColour is profile i of n (household order) as one blue from dark to light, so a person keeps a shade on every page (D-080).
+func OwnerColour(i, n int) template.CSS {
+	l := 45
+	if n > 1 {
+		l = 30 + (40*i*2+(n-1))/(2*(n-1)) // 30 + 40*i/(n-1), rounded
+	}
+	return template.CSS(fmt.Sprintf("hsl(217 70%% %d%%)", l))
+}
+
+// BandColour colours a goal's bar by progress: under 34% orange, 34-66% yellow, 67% and achieved green.
+func BandColour(pct int, done bool) template.CSS {
+	switch {
+	case pct < 34 && !done:
+		return "var(--loans)"
+	case pct < 67 && !done:
+		return "var(--warn)"
+	}
+	return "var(--income)"
+}
 
 type GoalAlloc struct {
 	Name, Owner, Pct string
 	Amount           int64
+	Colour           template.CSS // the owner's colour
 }
 
 type GoalChip struct {
@@ -29,6 +53,7 @@ type GoalCard struct {
 	Bar            []BarSeg
 	Pace           string
 	Left, PerMonth int64
+	AllocTotal     int64 // sum of the linked accounts' amounts
 	Months         int
 	Chips          []GoalChip
 	Allocs         []GoalAlloc
