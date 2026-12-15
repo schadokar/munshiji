@@ -204,8 +204,8 @@ button.link:hover{background:var(--surface-2);color:var(--ink)}
 .sheet{padding:0;overflow:hidden;margin-bottom:18px}
 .sheet h2+*{border-top:0}
 .sheet h2{display:flex;justify-content:space-between;align-items:center;margin:0;padding:14px 16px;font-size:15px;font-weight:600;border-bottom:var(--outline);background:var(--surface)}
-.arow{display:grid;grid-template-columns:minmax(0,2.2fr) 1.1fr .8fr .9fr 1fr 1fr 1.3fr 1fr;gap:10px;align-items:center;min-height:44px;padding:0 16px;border-top:1px solid var(--line)}
-.solo .arow{grid-template-columns:minmax(0,2.2fr) 1.1fr .9fr 1fr 1fr 1.3fr 1fr}
+.arow{display:grid;grid-template-columns:minmax(0,2.2fr) 1.4fr .8fr .9fr 1fr 1fr 1.3fr 1fr;gap:10px;align-items:center;min-height:44px;padding:0 16px;border-top:1px solid var(--line)}
+.solo .arow{grid-template-columns:minmax(0,2.2fr) 1.4fr .9fr 1fr 1fr 1.3fr 1fr}
 .arow[data-id]:not(.h){cursor:pointer}
 .arow[data-id]:not(.h):hover{background:var(--surface-2)}
 .arow.h{min-height:36px;font-size:11px;font-weight:500;letter-spacing:.04em;color:var(--muted);text-transform:uppercase;border-top:0;cursor:default}
