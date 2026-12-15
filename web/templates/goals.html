@@ -1,6 +1,6 @@
 {{define "title"}}Goals{{end}}
 {{define "goalcard"}}<div class="card goal{{if .Done}} done{{end}}" data-testid="goal-card" data-id="{{.ID}}" hx-get="/goals/drawer?id={{.ID}}" hx-target="#drawer-body" tabindex="0" role="button">
-  <div class="t"><h3>{{icon "target"}}{{.Name}}</h3>{{if .Done}}<span class="badge">achieved</span>{{else}}{{if .MilestoneHit}}<span class="badge" data-testid="milestone-badge">Milestone reached</span>{{end}}<span class="muted">{{if .Date}}{{.Date}}{{else}}no date{{end}}</span>{{end}}</div>
+  <div class="t"><h3>{{.Name}}</h3>{{if .Done}}<span class="badge">achieved</span>{{else}}{{if .MilestoneHit}}<span class="badge" data-testid="milestone-badge">Milestone reached</span>{{end}}<span class="muted">{{if .Date}}{{.Date}}{{else}}no date{{end}}</span>{{end}}</div>
   <div><span class="big">{{inrShort .Value}}</span> <span class="muted">of {{inrShort .Target}}</span>{{if not .Done}} <span class="pill" data-testid="progress">{{.Pct}}% complete</span>{{end}}</div>
   <div class="bar">{{range .Bar}}<i style="width:{{.Width}}%;background:{{.Colour}}"></i>{{end}}{{if .MilestonePct}}<b class="mark" data-testid="milestone-mark" style="left:{{.MilestonePct}}%"></b>{{end}}</div>
   {{if eq .Pace "ok"}}<div class="pace"><span>{{inrShort .Left}} left</span><span>{{.Months}} months</span><b>{{inrShort .PerMonth}}/month</b></div>
@@ -20,7 +20,7 @@
 </div>
 {{if .ShowArchived}}
 <section class="card sheet" data-testid="archived"><h2><span>Archived goals</span></h2>
-  {{range .Archived}}<div class="arow2" data-testid="archived-goal" data-id="{{.ID}}"><span><b>{{icon "target"}}{{.Name}}</b> <span class="muted">{{inrShort .Value}} of {{inrShort .Target}}</span></span>
+  {{range .Archived}}<div class="arow2" data-testid="archived-goal" data-id="{{.ID}}"><span><b>{{.Name}}</b> <span class="muted">{{inrShort .Value}} of {{inrShort .Target}}</span></span>
     <form method="post" action="/goals/{{.ID}}/unarchive"><button type="submit" class="secondary">Unarchive</button></form></div>{{end}}
 </section>
 {{end}}

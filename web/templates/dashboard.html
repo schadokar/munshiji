@@ -66,7 +66,7 @@
     <div class="goalhead"><h3>{{icon "target"}}Goals</h3><a class="muted" href="/goals">All goals →</a></div>
     {{range .Goals}}
     <div class="gitem" data-testid="goal">
-      <div class="gtop"><span class="gname">{{icon "target"}}{{.Name}}</span><span>{{.Pct}}%</span></div>
+      <div class="gtop"><span class="gname">{{.Name}}</span><span>{{.Pct}}%</span></div>
       <div class="bar"><i style="width:{{.Pct}}%{{if .Done}};background:var(--income){{end}}"></i></div>
       <div class="muted">{{inrShort .Current}} of {{inrShort .Target}} · {{if .Done}}achieved{{else if .Date}}{{.Date}}{{else}}no target date{{end}} · {{.Members}}</div>
     </div>
