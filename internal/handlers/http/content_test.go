@@ -268,13 +268,13 @@ func TestGoals_T13_03(t *testing.T) {
 		t.Fatalf("cards = %d", card.Length())
 	}
 	txt := card.Text()
-	for _, want := range []string{"Emergency fund", "₹3.9 L", "of ₹10.0 L", "39%", "no target date", "₹6.1 L left"} {
+	for _, want := range []string{"Emergency fund", "₹3.9 L", "of ₹10.0 L", "39%", "Target: No date set", "₹6.1 L left"} {
 		if !strings.Contains(txt, want) {
 			t.Errorf("card %q lacks %q", txt, want)
 		}
 	}
-	if a := card.Find(".alloc"); !strings.Contains(a.Text(), "₹2.9 L") || strings.Contains(a.Text(), "=") || a.Find(".pill").First().Text() != "100%" {
-		t.Errorf("funding = %q", a.Text()) // T-30.5: the % is a badge, no "="
+	if a := card.Find(".alloc"); !strings.Contains(a.Text(), "₹2.9 L") || strings.Contains(a.Text(), "=") || !strings.Contains(a.Text(), "100%") || a.Find(".pill").Length() != 0 {
+		t.Errorf("funding = %q", a.Text()) // T-30.5: plain % beside the amount, no "=", no pill (D-079)
 	}
 	if got := card.Find(`[data-testid=progress]`).Text(); got != "39% complete" { // T-30.5
 		t.Errorf("progress badge = %q", got)

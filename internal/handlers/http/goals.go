@@ -21,13 +21,10 @@ type goalsView struct {
 	view.GoalsPage
 }
 
-// memberColours give each profile one colour, in profile order, across all goal cards.
-var memberColours = []template.CSS{"var(--blue)", "var(--violet)", "var(--orange)", "var(--income)", "var(--cash)", "var(--loans)"}
-
 func (s *Server) colourOf(profiles []models.Profile) map[models.ID]template.CSS {
 	m := map[models.ID]template.CSS{}
 	for i, p := range profiles {
-		m[p.ID] = memberColours[i%len(memberColours)]
+		m[p.ID] = view.OwnerColour(i, len(profiles))
 	}
 	return m
 }
@@ -64,13 +61,14 @@ func goalCard(p goal.Progress, names map[models.ID]string, colours map[models.ID
 		card.MilestonePct = strconv.FormatFloat(float64(g.Milestone)*100/float64(g.TargetAmount), 'f', 1, 64)
 	}
 	for _, f := range p.Funding {
-		card.Allocs = append(card.Allocs, view.GoalAlloc{Name: f.AccountName, Owner: names[f.ProfileID], Pct: bpText(f.ShareBP), Amount: f.Contributed})
+		card.Allocs = append(card.Allocs, view.GoalAlloc{Name: f.AccountName, Owner: names[f.ProfileID], Pct: bpText(f.ShareBP), Amount: f.Contributed, Colour: colours[f.ProfileID]})
+		card.AllocTotal += f.Contributed
 	}
 	for _, m := range p.Members {
 		card.Chips = append(card.Chips, view.GoalChip{Name: names[m.ProfileID], Colour: colours[m.ProfileID], Amount: m.Amount})
-		card.Bar = append(card.Bar, view.BarSeg{Colour: colours[m.ProfileID],
-			Width: strconv.FormatFloat(math.Min(100, float64(m.Amount)*100/float64(g.TargetAmount)), 'f', 1, 64)})
 	}
+	card.Bar = []view.BarSeg{{Colour: view.BandColour(card.Pct, card.Done),
+		Width: strconv.FormatFloat(math.Min(100, float64(p.Current)*100/float64(g.TargetAmount)), 'f', 1, 64)}}
 	switch {
 	case p.Achieved:
 	case !p.HasDate:

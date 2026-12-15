@@ -26,7 +26,7 @@
   </div>
   <label class="field"><span>Milestone (₹, optional)</span><input name="milestone" value="{{.Milestone}}" inputmode="decimal">{{template "err" dict "E" .Errors "K" "milestone"}}</label>
   <div class="field"><span>Members: whose accounts can fund it</span></div>
-  <div class="members">{{range .Members}}<label style="background:{{if .On}}{{.Colour}}{{else}}var(--surface){{end}}"><input type="checkbox" name="member" value="{{.Slug}}"{{if .On}} checked{{end}} hx-get="/goals/drawer" hx-trigger="change" hx-include="#goalform" hx-target="#drawer-body">{{.Name}}</label>{{end}}</div>
+  <div class="members">{{range .Members}}<label style="background:{{if .On}}color-mix(in srgb,{{.Colour}} 14%,var(--surface)){{else}}var(--surface){{end}}"><input type="checkbox" name="member" value="{{.Slug}}"{{if .On}} checked{{end}} hx-get="/goals/drawer" hx-trigger="change" hx-include="#goalform" hx-target="#drawer-body">{{.Name}}</label>{{end}}</div>
   {{template "err" dict "E" .Errors "K" "members"}}
   {{if .DroppedText}}<p class="warning" data-testid="dropped">{{.DroppedText}}</p>{{end}}
   <div class="field"><span>Funding: % of each account's value</span></div>

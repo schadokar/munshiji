@@ -35,7 +35,7 @@ func SeedGoals() []Goal {
 	}
 }
 
-var memberColour = map[string]template.CSS{"self": "var(--blue)", "spouse": "var(--violet)", "mom": "var(--orange)"}
+var memberColour = map[string]template.CSS{"self": view.OwnerColour(0, 3), "spouse": view.OwnerColour(1, 3), "mom": view.OwnerColour(2, 3)}
 
 // BPText shows basis points as a percent: 5000 -> "50", 1250 -> "12.5".
 func BPText(bp int) string { return strconv.FormatFloat(float64(bp)/100, 'f', -1, 64) }
@@ -118,7 +118,8 @@ func goalCard(g Goal, accts []Acct, today time.Time) view.GoalCard {
 			c.Value += amt
 			byMember[a.Owner] += amt
 			owner, _ := ProfileBySlug(a.Owner)
-			c.Allocs = append(c.Allocs, view.GoalAlloc{Name: a.Name, Owner: owner.Name, Pct: BPText(bp), Amount: amt})
+			c.Allocs = append(c.Allocs, view.GoalAlloc{Name: a.Name, Owner: owner.Name, Pct: BPText(bp), Amount: amt, Colour: memberColour[a.Owner]})
+			c.AllocTotal += amt
 		}
 	}
 	c.Pct = int(math.Min(100, math.Round(float64(c.Value)*100/float64(target))))
@@ -129,8 +130,8 @@ func goalCard(g Goal, accts []Acct, today time.Time) view.GoalCard {
 			continue
 		}
 		c.Chips = append(c.Chips, view.GoalChip{Name: p.Name, Colour: memberColour[m], Amount: byMember[m]})
-		c.Bar = append(c.Bar, view.BarSeg{Colour: memberColour[m], Width: strconv.FormatFloat(math.Min(100, float64(byMember[m])*100/float64(target)), 'f', 1, 64)})
 	}
+	c.Bar = []view.BarSeg{{Colour: view.BandColour(c.Pct, c.Done), Width: strconv.FormatFloat(math.Min(100, float64(c.Value)*100/float64(target)), 'f', 1, 64)}}
 	c.Shared = len(c.Chips) > 1
 	switch left := target - c.Value; {
 	case c.Done:

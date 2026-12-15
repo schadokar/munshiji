@@ -85,7 +85,7 @@ test('G-08 over 100% on an account: field red, warning names it, Save disabled. 
   await newGoal(page, home, '30,00,000', ['Shubham', 'Priya'], { 'Axis Bluechip Fund': '50', 'Parag Parikh Flexi Cap': '100' });
 
   await page.goto('/goals');
-  await openDrawerBy(page, page.locator('[data-testid="goal-card"]', { hasText: home }));
+  await openDrawerBy(page, page.locator('[data-testid="goal-card"]', { hasText: home }).locator('[data-testid=goal-edit]'));
   const axis = row(page, 'Axis Bluechip Fund');
   await expect(axis).toContainText('20% other');
   await axis.locator('input.pct').fill('90');
@@ -102,7 +102,7 @@ test('G-08 over 100% on an account: field red, warning names it, Save disabled. 
 test('G-10 unticking a member removes their accounts from the drawer, with a notice', async ({ page }, info) => {
   const home = `Home DP ${info.project.name}`;
   await page.goto('/goals');
-  await openDrawerBy(page, page.locator('[data-testid="goal-card"]', { hasText: home }));
+  await openDrawerBy(page, page.locator('[data-testid="goal-card"]', { hasText: home }).locator('[data-testid=goal-edit]'));
   await expect(row(page, 'Parag Parikh Flexi Cap')).toHaveCount(1);
   await page.locator('#drawer .members label', { hasText: 'Priya' }).locator('input').uncheck();
   await expect(row(page, 'Parag Parikh Flexi Cap')).toHaveCount(0);
