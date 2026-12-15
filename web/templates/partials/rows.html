@@ -4,7 +4,7 @@
   <div class="name"><b>{{.Name}}</b><span class="tag {{.Tag}}"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#i-{{.Icon}}"/></svg>{{.Kind}}</span>{{if .Currency}}<span class="tag cash">{{.Currency}}</span>{{end}}<small>{{.Note}}{{if .EMI}} · EMI {{inr .EMI}}{{end}}</small></div>
   <div class="prev">{{if .New}}<span class="tag new">new</span>{{if .Baseline}}<small>baseline · interest starts next check-in</small>{{end}}{{else}}{{inr .Prev}}<small>last</small>{{end}}</div>
   {{template "amount" dict "Name" (print "acc." .ID) "Value" .Value "Label" .Name}}
-  {{if .Asset}}<input class="amt" name="inv.{{.ID}}" value="{{.Invested}}" aria-label="Invested in {{.Name}}" placeholder="invested" inputmode="decimal" pattern="[0-9][0-9, ]*(\.[0-9]{1,2})?" title="Optional: what you put in (cost), for the gain on Accounts">{{end}}
+  {{if .Asset}}<input class="amt" name="inv.{{.ID}}" value="{{.Invested}}" aria-label="Invested in {{.Name}}" placeholder="invested" inputmode="decimal" pattern="[0-9][0-9, ]*(\.[0-9]{1,2})?" title="Optional: what you put in (cost), for the gain on Accounts"{{if .SIP}} data-sip-sum="{{.SIP}}"{{end}}>{{end}}
 </div>{{end}}
 
 {{define "incrow"}}<div class="row rm">
@@ -25,7 +25,7 @@
 </div>{{end}}
 
 {{/* one dated entry: date picker (D-066) and amount */}}
-{{define "conentry"}}<div class="conentry">
+{{define "conentry"}}<div class="conentry"{{if .E.Sip}} data-sip{{end}}>
   <input type="text" data-pick="date" pattern="\d{4}-\d{2}-\d{2}" placeholder="YYYY-MM-DD" inputmode="numeric" autocomplete="off" name="con.{{.Acc}}.{{.E.Key}}.on" value="{{.E.On}}" aria-label="Date, {{.Name}}" {{hx}}>
   {{template "amount" dict "Name" (print "con." .Acc "." .E.Key ".val") "Value" .E.Value "Label" (print "Amount, " .Name)}}
 </div>{{end}}

@@ -182,7 +182,7 @@ func (s *Service) List(ctx context.Context, scope models.Scope, typ string) ([]m
 }
 
 // Due is the Contributions prefill for a profile's check-in dated checkedOn (YYYY-MM-DD) whose previous
-// check-in is dated prevOn ("" = none): one dated entry per active sip and debt commitment whose latest
+// check-in is dated prevOn ("" = none): one dated entry per active fixed sip and debt commitment whose latest
 // occurrence on or before checkedOn is newer than prevOn (D-084). A monthly one always has such an
 // occurrence; with no previous check-in a yearly or one-time one must fall within the month before checkedOn.
 func (s *Service) Due(ctx context.Context, profile models.ID, checkedOn, prevOn string) ([]models.Contribution, error) {
@@ -203,16 +203,16 @@ func (s *Service) Due(ctx context.Context, profile models.ID, checkedOn, prevOn 
 	}
 	var out []models.Contribution
 	for _, c := range all {
-		if !c.Active || (c.Type != "sip" && c.Type != "debt") {
+		if !c.Active || (c.Type != "sip" && c.Type != "debt") || c.Payment == "one-time" { // one-time never prefills (D-082)
 			continue
 		}
 		on := occurrence(c, t)
-		if c.Frequency != "monthly" || c.Payment == "one-time" {
+		if c.Frequency != "monthly" {
 			if on == "" || on > checkedOn || on <= prevOn {
 				continue
 			}
 		}
-		out = append(out, models.Contribution{AccountID: c.AccountID, Amount: c.Amount, PaidOn: on})
+		out = append(out, models.Contribution{AccountID: c.AccountID, Amount: c.Amount, PaidOn: on, Sip: c.Type == "sip"})
 	}
 	return out, nil
 }

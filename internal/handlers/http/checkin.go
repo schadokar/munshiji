@@ -91,6 +91,7 @@ type lastValues struct {
 	income                 []models.IncomeLine
 	prevIncome             map[models.ID]int64
 	contrib                []models.Contribution
+	sip                    map[models.ID]int64 // sip amounts added to Invested on a new form (D-082)
 	prevContrib            map[models.ID]int64
 	fx                     map[models.Currency]int64
 	wd, exp                []models.Transaction
@@ -146,6 +147,12 @@ func (s *Server) newFormValues(ctx context.Context, d *ciData, date string) (las
 	}
 	if lv.contrib, err = s.Commitments.Due(ctx, d.profile.ID, date, lv.prevDate); err != nil {
 		return lv, err
+	}
+	lv.sip = map[models.ID]int64{}
+	for _, x := range lv.contrib {
+		if inv := lv.invested[x.AccountID]; x.Sip && inv != nil { // blank stays blank
+			lv.sip[x.AccountID] += x.Amount
+		}
 	}
 	return lv, nil
 }
@@ -235,7 +242,10 @@ func (s *Server) buildForm(ctx context.Context, d *ciData, lv lastValues, dateIS
 		r := view.CheckinRow{ID: string(a.ID), Name: a.Name, Kind: a.KindLabel, Icon: kindIconOf(a.Kind), Tag: tag, Note: note, Value: amountText(lv.balances[a.ID]),
 			Prev: lv.prevBalances[a.ID], Child: a.ParentID != "", New: lv.hasPrev && !had, Asset: a.Nature == "asset"}
 		if inv := lv.invested[a.ID]; inv != nil {
-			r.Invested = amountText(*inv)
+			r.Invested = amountText(*inv + lv.sip[a.ID])
+			if lv.sip[a.ID] != 0 { // what the "Add SIPs" switch adds or takes off
+				r.SIP = amountText(lv.sip[a.ID])
+			}
 		}
 		if a.Currency != base {
 			r.Currency = string(a.Currency)
@@ -319,7 +329,7 @@ func (s *Server) buildForm(ctx context.Context, d *ciData, lv lastValues, dateIS
 		ca := view.ConAccount{Name: name, Acc: string(a.ID), Prev: lv.prevContrib[a.ID]}
 		for _, x := range lv.contrib {
 			if x.AccountID == a.ID {
-				ca.Entries = append(ca.Entries, view.ConEntry{Key: strconv.Itoa(len(ca.Entries)), Value: amountText(x.Amount), On: x.PaidOn})
+				ca.Entries = append(ca.Entries, view.ConEntry{Key: strconv.Itoa(len(ca.Entries)), Value: amountText(x.Amount), On: x.PaidOn, Sip: x.Sip})
 				ca.Sum += x.Amount
 			}
 		}
@@ -327,6 +337,9 @@ func (s *Server) buildForm(ctx context.Context, d *ciData, lv lastValues, dateIS
 			ca.Entries = []view.ConEntry{{Key: "0", On: dateISO}}
 		}
 		f.Contributions = append(f.Contributions, ca)
+		for _, e := range ca.Entries {
+			f.HasSIP = f.HasSIP || e.Sip
+		}
 	}
 	for i, t := range lv.exp {
 		f.Expenses = append(f.Expenses, view.ExpenseRow{Key: strconv.Itoa(i), Acc: string(t.FromAccountID), Cat: s.categoryName(ctx, t.CategoryID, d), Note: t.Note, Value: amountText(t.FromAmount),
@@ -886,14 +899,17 @@ func (s *Server) checkinSave(w http.ResponseWriter, r *http.Request, c *reqCtx) 
 	return s.render(w, status, "checkin.html", checkinView{shellPage: sp, CheckinForm: f})
 }
 
-// keepPosted puts what the user typed back into the form, valid or not.
+// keepPosted puts what the user typed back into the form, valid or not. The posted values are the truth,
+// so the "Add SIPs" data goes (D-082).
 func keepPosted(f *view.CheckinForm, r *http.Request) {
+	f.HasSIP = false
 	for _, groups := range [][]view.CheckinGroup{f.Assets, f.Liabilities} {
 		for _, g := range groups {
 			for i, row := range g.Rows {
 				if v, ok := r.PostForm["acc."+row.ID]; ok {
 					g.Rows[i].Value = v[0]
 				}
+				g.Rows[i].SIP = ""
 				if v, ok := r.PostForm["inv."+row.ID]; ok {
 					g.Rows[i].Invested = v[0]
 				}

@@ -4,10 +4,10 @@ type Opt struct{ ID, Name, Cur string } // Cur is an account's currency, where i
 
 // CheckinRow is one account row: a balance (or amount owed) input.
 type CheckinRow struct {
-	ID, Name, Kind, Icon, Tag, Note, Value, Invested, Currency string
-	Prev                                                       int64
-	Child, New, Baseline, Asset                                bool // Asset rows get an optional Invested box (D-064)
-	EMI                                                        int64
+	ID, Name, Kind, Icon, Tag, Note, Value, Invested, SIP, Currency string
+	Prev                                                            int64
+	Child, New, Baseline, Asset                                     bool // Asset rows get an optional Invested box (D-064)
+	EMI                                                             int64
 }
 
 type CheckinGroup struct {
@@ -16,7 +16,10 @@ type CheckinGroup struct {
 }
 
 // ConEntry is one dated contribution entry (D-084); Key is unique within its account's entries.
-type ConEntry struct{ Key, Value, On string }
+type ConEntry struct {
+	Key, Value, On string
+	Sip            bool // from a sip commitment: the "Add SIPs" switch drops it
+}
 
 // ConAccount is an investment or loan account with its contribution entries and their sum.
 type ConAccount struct {
@@ -56,7 +59,7 @@ type LivePanel struct {
 // CheckinForm is everything the check-in page shows.
 type CheckinForm struct {
 	Profile, Slug, ID, Date, DateISO, PrefilledFrom string // ID empty for a new check-in
-	Edit                                            bool
+	Edit, HasSIP                                    bool   // HasSIP: a new form with SIP entries, so it shows the "Add SIPs" switch
 	Error, ErrorHref                                string // save error shown at the top of the form
 	Assets, Liabilities                             []CheckinGroup
 	Income                                          []LineRow
