@@ -4,10 +4,10 @@ type Opt struct{ ID, Name, Cur string } // Cur is an account's currency, where i
 
 // CheckinRow is one account row: a balance (or amount owed) input.
 type CheckinRow struct {
-	ID, Name, Kind, Tag, Note, Value, Invested, Currency string
-	Prev                                                 int64
-	Child, New, Baseline, Asset                          bool // Asset rows get an optional Invested box (D-064)
-	EMI                                                  int64
+	ID, Name, Kind, Icon, Tag, Note, Value, Invested, Currency string
+	Prev                                                       int64
+	Child, New, Baseline, Asset                                bool // Asset rows get an optional Invested box (D-064)
+	EMI                                                        int64
 }
 
 type CheckinGroup struct {

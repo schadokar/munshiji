@@ -4,9 +4,9 @@ import "github.com/schadokar/munshiji/internal/models"
 
 // AcctRow is one account line on the Accounts page.
 type AcctRow struct {
-	ID, Name, Kind, Owner, Tag, Initials string
-	Value, Delta                         int64
-	New, Good, Unlinked, Child           bool
+	ID, Name, Kind, Icon, Owner, Tag, Initials string
+	Value, Delta                               int64
+	New, Good, Unlinked, Child                 bool
 	// Basis is Invested (assets) or Sanctioned/Limit (liabilities), when known (D-064).
 	// Metric is the gain "+₹36,000 (30%)" or "20% repaid" / "9% used".
 	Basis      int64

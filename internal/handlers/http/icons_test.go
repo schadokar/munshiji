@@ -13,8 +13,8 @@ func TestIcons_T39_01_Sprite(t *testing.T) {
 	if resp.StatusCode != 200 || !strings.HasPrefix(resp.Header.Get("Content-Type"), "image/svg+xml") || len(body) > 16*1024 {
 		t.Errorf("sprite: %d %q, %d bytes", resp.StatusCode, resp.Header.Get("Content-Type"), len(body))
 	}
-	if n := len(regexp.MustCompile(`<symbol id="i-[a-z-]+" viewBox="0 0 24 24"`).FindAllString(body, -1)); n != 21 || strings.Count(body, "<symbol") != 21 {
-		t.Errorf("symbols = %d, want 21", n)
+	if n := len(regexp.MustCompile(`<symbol id="i-[a-z0-9-]+" viewBox="0 0 24 24"`).FindAllString(body, -1)); n != 36 || strings.Count(body, "<symbol") != 36 {
+		t.Errorf("symbols = %d, want 36", n)
 	}
 }
 
@@ -67,5 +67,65 @@ func TestIcons_T39_04_SettingsRows(t *testing.T) {
 	d, _ = e.page("/settings/tags")
 	if d.Find(`svg.ic`).Length() != 0 {
 		t.Error("tags rows must have no icon")
+	}
+}
+
+// T-40.2: every India pack kind has an icon in the sprite, picked by kind id; anything else gets tag.
+func TestIcons_T40_02_KindIconOf(t *testing.T) {
+	e := newSeeded(t)
+	_, sprite := e.get("/static/icons.svg")
+	for id, want := range map[string]string{"savings": "landmark", "credit_card": "credit-card", "home_loan": "house", "money_lent": "hand-coins", "future_kind": "tag", "": "tag"} {
+		if got := kindIconOf(id); got != want {
+			t.Errorf("kindIconOf(%q) = %q, want %q", id, got, want)
+		}
+	}
+	kinds := e.deps.Market.Pack().Kinds
+	if len(kinds) != 18 {
+		t.Errorf("pack kinds = %d, want 18", len(kinds))
+	}
+	for _, k := range kinds {
+		id, ok := kindIcons[k.ID]
+		if !ok || !strings.Contains(sprite, `id="i-`+id+`"`) {
+			t.Errorf("kind %s: icon %q missing from sprite", k.ID, id)
+		}
+	}
+}
+
+// T-40.3: Accounts rows (active, child, archived) draw the kind icon before the kind label.
+func TestIcons_T40_03_AccountRows(t *testing.T) {
+	e := newSeeded(t)
+	e.post("/accounts/"+string(e.acc["Lent to Ramesh"])+"/archive", nil)
+	d, _ := e.page("/accounts?archived=1")
+	got := map[string]string{}
+	for _, row := range d.Find(`[data-testid=acct-row], [data-testid=archived-row]`).EachIter() {
+		href, _ := row.Find(".kind svg.ic use").Attr("href")
+		got[strings.TrimSpace(row.Find(".kind").Text())] = href
+	}
+	for label, id := range map[string]string{"Savings account": "landmark", "Credit card": "credit-card", "Mutual fund": "chart-pie", "Money lent": "hand-coins"} {
+		if got[label] != "/static/icons.svg#i-"+id {
+			t.Errorf("%s icon = %q, want %s (all %v)", label, got[label], id, got)
+		}
+	}
+}
+
+// T-40.4 (server part): check-in account rows show the kind icon before the kind label.
+func TestIcons_T40_04_CheckinRows(t *testing.T) {
+	e := newSeeded(t)
+	d, _ := e.page("/checkins/new?profile=" + string(e.sir.ID) + "&date=2027-03-31")
+	n := 0
+	for _, row := range d.Find(`.row:has(input[name^="acc."]) .name`).EachIter() {
+		tag := row.Find("span.tag").First()
+		if href, _ := tag.Find("svg.ic use").Attr("href"); !strings.HasPrefix(href, "/static/icons.svg#i-") {
+			t.Errorf("%q: icon = %q", row.Find("b").Text(), href)
+		}
+		if strings.TrimSpace(row.Find("b").Text()) == "HDFC Salary" {
+			if href, _ := tag.Find("svg.ic use").Attr("href"); href != "/static/icons.svg#i-landmark" {
+				t.Errorf("HDFC Salary icon = %q", href)
+			}
+		}
+		n++
+	}
+	if n == 0 {
+		t.Error("no check-in rows")
 	}
 }

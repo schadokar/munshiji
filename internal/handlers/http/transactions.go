@@ -40,6 +40,19 @@ func iconOf(category string) string {
 	return "tag"
 }
 
+// kindIcons map account kind ids to Lucide symbols (D-076); an unknown kind gets tag.
+var kindIcons = map[string]string{"savings": "landmark", "current_account": "building-2", "cash_in_hand": "wallet", "credit_card": "credit-card",
+	"brokerage": "chart-line", "mutual_fund": "chart-pie", "stock": "chart-candlestick", "fixed_deposit": "vault", "recurring_deposit": "calendar-sync",
+	"ppf": "shield", "epf": "briefcase-business", "nps": "umbrella", "gold": "coins", "home_loan": "house", "car_loan": "car",
+	"personal_loan": "user-round", "education_loan": "graduation-cap", "money_lent": "hand-coins"}
+
+func kindIconOf(kind string) string {
+	if i, ok := kindIcons[kind]; ok {
+		return i
+	}
+	return "tag"
+}
+
 // transactions is the read-only list of expenses and withdrawals, one block per check-in, newest
 // first (D-049). The default range is the last 3 months.
 func (s *Server) transactions(w http.ResponseWriter, r *http.Request, c *reqCtx) error {
