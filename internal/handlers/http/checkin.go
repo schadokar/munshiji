@@ -225,7 +225,7 @@ func (s *Server) buildForm(ctx context.Context, d *ciData, lv lastValues, dateIS
 			note = "unused funds"
 		}
 		_, had := lv.prevBalances[a.ID]
-		r := view.CheckinRow{ID: string(a.ID), Name: a.Name, Kind: a.KindLabel, Tag: tag, Note: note, Value: amountText(lv.balances[a.ID]),
+		r := view.CheckinRow{ID: string(a.ID), Name: a.Name, Kind: a.KindLabel, Icon: kindIconOf(a.Kind), Tag: tag, Note: note, Value: amountText(lv.balances[a.ID]),
 			Prev: lv.prevBalances[a.ID], Child: a.ParentID != "", New: lv.hasPrev && !had, Asset: a.Nature == "asset"}
 		if inv := lv.invested[a.ID]; inv != nil {
 			r.Invested = amountText(*inv)

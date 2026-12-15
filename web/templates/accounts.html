@@ -17,7 +17,7 @@
 
 {{define "cells"}}
   <span class="nm">{{if .Kids}}<span class="mk" aria-hidden="true"></span>{{end}}<span class="av">{{.Initials}}</span><b>{{.Name}}</b>{{if .Unlinked}}<span class="unl" title="typed by hand, not linked to the catalogue">unlinked</span>{{end}}</span>
-  <span class="kind">{{.Kind}}</span>{{if .Owner}}<span class="owner">{{.Owner}}</span>{{end}}
+  <span class="kind"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#i-{{.Icon}}"/></svg>{{.Kind}}</span>{{if .Owner}}<span class="owner">{{.Owner}}</span>{{end}}
   <span class="tg">{{if .Tag}}<i>{{.Tag}}</i>{{else}}<span class="muted">—</span>{{end}}</span>
   <span class="r basis">{{if .HasBasis}}{{inr .Basis}}{{else}}<span class="muted">—</span>{{end}}</span>
   <span class="r val">{{inr .Value}}</span>
@@ -44,7 +44,7 @@
 </div>
 {{if .ShowArchived}}
 <section class="card sheet{{if .Solo}} solo{{end}}" data-testid="archived"><h2><span>Archived</span></h2>
-  {{range .Archived}}<div class="arow" data-testid="archived-row" data-id="{{.ID}}"><span class="nm"><span class="av">{{.Initials}}</span><b>{{.Name}}</b></span><span class="kind">{{.Kind}}</span>{{if .Owner}}<span class="owner">{{.Owner}}</span>{{end}}<span></span><span></span><span class="r val">{{inr .Value}}</span><span></span><span></span></div>{{end}}
+  {{range .Archived}}<div class="arow" data-testid="archived-row" data-id="{{.ID}}"><span class="nm"><span class="av">{{.Initials}}</span><b>{{.Name}}</b></span><span class="kind"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#i-{{.Icon}}"/></svg>{{.Kind}}</span>{{if .Owner}}<span class="owner">{{.Owner}}</span>{{end}}<span></span><span></span><span class="r val">{{inr .Value}}</span><span></span><span></span></div>{{end}}
 </section>
 {{end}}
 
