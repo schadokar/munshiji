@@ -20,9 +20,9 @@ func designForm() url.Values {
 	v.Set("inc.0.val", "2,10,000")
 	v.Set("inc.1.name", "Interest")
 	v.Set("inc.1.val", "3200")
-	v.Set("con.axis", "40000")
-	v.Set("con.ppf", "12500")
-	v.Set("con.home", "42100")
+	v.Set("con.axis.0.val", "40000")
+	v.Set("con.ppf.0.val", "12500")
+	v.Set("con.home.0.val", "42100")
 	for i, e := range [][]string{{"hdfc", "Rent", "Nov rent", "35000"}, {"icici", "Groceries", "BigBasket", "14500"},
 		{"hdfc", "Utilities", "", "3200"}, {"icici", "Dining out", "", "6800"}} {
 		k := string(rune('0' + i))
@@ -361,7 +361,7 @@ func TestSaveErrorKeepsValues(t *testing.T) { // X-14
 		t.Errorf("error %q", got)
 	}
 	for name, want := range map[string]string{"acc.hdfc": "abc", "acc.icici": "32,400", "exp.0.note": "Rent for Nov", "exp.3.val": "6800",
-		"inc.55.name": "Bonus", "inc.55.val": "5000", "con.home": "42100"} {
+		"inc.55.name": "Bonus", "inc.55.val": "5000", "con.home.0.val": "42100"} {
 		if got := d.Find(`[name="`+name+`"]`).AttrOr("value", "<missing>"); got != want {
 			t.Errorf("%s = %q, want %q", name, got, want)
 		}

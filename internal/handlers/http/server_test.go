@@ -151,7 +151,7 @@ func newSeeded(t *testing.T) *env {
 		"Zerodha Coin", int64(0), "PPFAS Flexi Cap", int64(50000), "Home loan", int64(3000000), "Lent to Ramesh", int64(0))}
 	e.feb = models.Checkin{ProfileID: e.sir.ID, CheckedOn: "2027-02-28",
 		Income:        []models.IncomeLine{{CategoryID: cats["income:Salary"], Amount: rupees(150000)}},
-		Contributions: []models.Contribution{{AccountID: e.acc["PPFAS Flexi Cap"], Amount: rupees(10000)}, {AccountID: e.acc["Home loan"], Amount: rupees(30000)}},
+		Contributions: []models.Contribution{{AccountID: e.acc["PPFAS Flexi Cap"], Amount: rupees(10000), PaidOn: "2027-02-10"}, {AccountID: e.acc["Home loan"], Amount: rupees(30000), PaidOn: "2027-02-05"}},
 		Balances: bal("HDFC Salary", int64(290000), "ICICI Card", int64(25000), "FD1", int64(100000), "Zerodha Coin", int64(0),
 			"PPFAS Flexi Cap", int64(61000), "Home loan", int64(2995000), "Lent to Ramesh", int64(0)),
 		Transactions: []models.Transaction{

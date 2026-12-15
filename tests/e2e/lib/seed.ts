@@ -118,14 +118,14 @@ export async function seed(baseURL: string, ownerPath: string, memberPath: strin
     const { fields, labels } = formFields(page);
     for (const k of Object.keys(fields)) if (/^(inc|exp|wd)\./.test(k)) delete fields[k]; // rows are ours
     const id = (name: string) => {
-      const field = labels[name]; // "acc.<id>" or "con.<id>"
+      const field = labels[name]; // "acc.<id>"
       if (!field) throw new Error(`check-in form of ${c.profile} has no ${name}`);
       return field.split('.')[1];
     };
     for (const [name, v] of Object.entries(c.balances)) fields['acc.' + id(name)] = v;
     c.income.forEach(([cat, v], i) => { fields[`inc.s${i}.name`] = cat; fields[`inc.s${i}.val`] = v; });
-    for (const k of Object.keys(fields)) if (k.startsWith('con.')) fields[k] = '0';
-    for (const [name, v] of Object.entries(c.contributions)) fields['con.' + id(name)] = v;
+    for (const k of Object.keys(fields)) if (/^con\..*\.val$/.test(k)) fields[k] = '0'; // entries keep their prefilled dates (D-084)
+    for (const [name, v] of Object.entries(c.contributions)) fields[`con.${id(name)}.0.val`] = v;
     (c.expenses ?? []).forEach(([acc, cat, note, v], i) => {
       fields[`exp.s${i}.acc`] = id(acc); fields[`exp.s${i}.cat`] = cat; fields[`exp.s${i}.note`] = note; fields[`exp.s${i}.val`] = v;
     });

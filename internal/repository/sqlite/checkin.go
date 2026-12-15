@@ -55,7 +55,7 @@ func insert(ctx context.Context, q *gen.Queries, c models.Checkin, createdAt, up
 		}
 	}
 	for _, x := range c.Contributions {
-		if err := q.InsertContribution(ctx, gen.InsertContributionParams{CheckinID: string(c.ID), AccountID: string(x.AccountID), Amount: x.Amount}); err != nil {
+		if err := q.InsertContribution(ctx, gen.InsertContributionParams{ID: string(x.ID), CheckinID: string(c.ID), AccountID: string(x.AccountID), Amount: x.Amount, PaidOn: x.PaidOn}); err != nil {
 			return err
 		}
 	}
@@ -156,7 +156,7 @@ func (s *CheckinStore) load(ctx context.Context, c models.Checkin) (models.Check
 		return c, err
 	}
 	for _, x := range cs {
-		c.Contributions = append(c.Contributions, models.Contribution{AccountID: models.ID(x.AccountID), Amount: x.Amount})
+		c.Contributions = append(c.Contributions, models.Contribution{ID: models.ID(x.ID), AccountID: models.ID(x.AccountID), Amount: x.Amount, PaidOn: x.PaidOn})
 	}
 	rs, err := q.ListFxRates(ctx, id)
 	if err != nil {

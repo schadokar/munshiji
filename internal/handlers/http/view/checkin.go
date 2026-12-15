@@ -15,7 +15,17 @@ type CheckinGroup struct {
 	Rows        []CheckinRow
 }
 
-// LineRow is an income line or a contribution (Key is the form key, Acc the account it feeds).
+// ConEntry is one dated contribution entry (D-084); Key is unique within its account's entries.
+type ConEntry struct{ Key, Value, On string }
+
+// ConAccount is an investment or loan account with its contribution entries and their sum.
+type ConAccount struct {
+	Name, Acc string
+	Prev, Sum int64
+	Entries   []ConEntry
+}
+
+// LineRow is an income line (Key is the form key).
 type LineRow struct {
 	Key, Name, Acc, Value string
 	Prev                  int64
@@ -49,7 +59,8 @@ type CheckinForm struct {
 	Edit                                            bool
 	Error, ErrorHref                                string // save error shown at the top of the form
 	Assets, Liabilities                             []CheckinGroup
-	Income, Contributions                           []LineRow
+	Income                                          []LineRow
+	Contributions                                   []ConAccount
 	Expenses                                        []ExpenseRow
 	Withdrawals                                     []WithdrawalRow
 	Shown                                           string // comma-joined IDs of the stored transactions the form lists

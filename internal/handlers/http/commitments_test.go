@@ -87,7 +87,7 @@ func TestCommitments_T32_05_to_11_Prefill(t *testing.T) {
 	ppfas, loan, fd := string(e.acc["PPFAS Flexi Cap"]), string(e.acc["Home loan"]), string(e.acc["FD1"])
 	// T-32.9 first: no commitments, so Feb's 10,000 and 30,000 are not copied
 	con := func(d *goquery.Document, id string) string {
-		return d.Find(`input[name="con.`+id+`"]`).AttrOr("value", "?")
+		return d.Find(`input[name="con.`+id+`.0.val"]`).AttrOr("value", "?")
 	}
 	d, _ := e.page("/checkins/new?profile=" + string(e.sir.ID) + "&date=2027-03-31")
 	if con(d, ppfas) != "" || con(d, loan) != "" {
@@ -105,7 +105,7 @@ func TestCommitments_T32_05_to_11_Prefill(t *testing.T) {
 	if con(d, ppfas) != "5,000" || con(d, loan) != "8,000" || con(d, fd) != "" {
 		t.Errorf("March: ppfas %q loan %q fd %q", con(d, ppfas), con(d, loan), con(d, fd))
 	}
-	if d.Find(`input[name="con.`+string(e.acc["HDFC Salary"])+`"]`).Length() != 0 {
+	if d.Find(`input[name="con.`+string(e.acc["HDFC Salary"])+`.0.val"]`).Length() != 0 {
 		t.Error("a subscription or bill became a contribution row")
 	}
 	if got := text(d, "#sumC"); got != "₹13,000" {

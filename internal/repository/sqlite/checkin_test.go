@@ -67,7 +67,7 @@ func (c *ckEnv) bal(pairs ...any) (out []models.CheckinBalance) {
 
 func (c *ckEnv) contrib(pairs ...any) (out []models.Contribution) {
 	for i := 0; i < len(pairs); i += 2 {
-		out = append(out, models.Contribution{AccountID: c.acc[pairs[i].(string)], Amount: rupees(pairs[i+1].(int64))})
+		out = append(out, models.Contribution{AccountID: c.acc[pairs[i].(string)], Amount: rupees(pairs[i+1].(int64)), PaidOn: "2027-01-01"})
 	}
 	return out
 }
@@ -265,8 +265,8 @@ func TestCheckin_T7_18_Contributions(t *testing.T) {
 	if err := try(c.contrib("fd1", int64(1000), "loan", int64(1000))); err != nil {
 		t.Fatalf("to investment and loan: %v", err)
 	}
-	if err := try(c.contrib("fd1", int64(1000), "fd1", int64(1000))); !errors.Is(err, models.ErrInvalid) {
-		t.Fatalf("duplicate: %v", err)
+	if err := try(c.contrib("fd1", int64(1000), "fd1", int64(1000))); err != nil { // several entries per account (D-084)
+		t.Fatalf("two entries: %v", err)
 	}
 }
 

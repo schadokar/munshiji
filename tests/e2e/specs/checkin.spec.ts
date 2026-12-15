@@ -181,6 +181,26 @@ test('T-44.5 the Contributions (i) shows on hover, pins on click without collaps
   await expect(page.getByRole('tooltip').filter({ hasText: 'untracked = spent' })).toBeVisible();
 });
 
+test('T-46.7 "+ add entry" adds an amount + date row; the account subtotal and the Live panel follow what is typed', async ({ page }) => {
+  await page.goto(form());
+  await htmxIdle(page);
+  await page.locator('#s4 > header').click(); // the section opens collapsed
+  const fund = page.locator('#s4 .row.con').filter({ hasNotText: 'EMI ·' }).first();
+  const dates = fund.locator('input[data-pick="date"]');
+  const entries = await dates.count();
+  const sub = rupees(await fund.locator('[data-sub]').innerText());
+  const invested = rupees(await live(page, 'invested').innerText());
+
+  await fund.getByRole('button', { name: '+ add entry' }).click();
+  await expect(dates).toHaveCount(entries + 1);
+  await expect(dates.last()).toHaveValue(checkinDate());
+  await htmxIdle(page); // the new row is wired to the preview once htmx has settled
+  await fund.getByLabel(/^Amount, /).last().fill('20,000');
+
+  await expect(fund.locator('[data-sub]')).toHaveText(`₹${(sub + 20000).toLocaleString('en-IN')}`);
+  await expect.poll(async () => rupees(await live(page, 'invested').innerText())).toBe(invested + 20000);
+});
+
 test.describe('narrow', () => {
   test.use({ viewport: { width: 390, height: 800 } });
   test('T-44.6 an opened tooltip stays inside the viewport without widening the page', async ({ page }) => {

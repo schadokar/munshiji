@@ -152,12 +152,15 @@ CREATE TABLE IF NOT EXISTS checkin_income (
   PRIMARY KEY (checkin_id, category_id)
 ) STRICT;
 
+-- Dated entries, several per account (D-084); owned by the check-in, the date is detail, not a key.
 CREATE TABLE IF NOT EXISTS checkin_contributions (
+  id          TEXT PRIMARY KEY,
   checkin_id  TEXT NOT NULL REFERENCES checkins(id) ON DELETE CASCADE,
   account_id  TEXT NOT NULL REFERENCES accounts(id),     -- class investment or loan (usecase check)
-  amount      INTEGER NOT NULL CHECK (amount >= 0),      -- that account's currency
-  PRIMARY KEY (checkin_id, account_id)
+  amount      INTEGER NOT NULL CHECK (amount > 0),       -- that account's currency
+  paid_on     TEXT NOT NULL CHECK (paid_on GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]')  -- usecase: <= the check-in date
 ) STRICT;
+CREATE INDEX IF NOT EXISTS checkin_contributions_checkin ON checkin_contributions(checkin_id);
 
 CREATE TABLE IF NOT EXISTS checkin_fx_rates (
   checkin_id  TEXT NOT NULL REFERENCES checkins(id) ON DELETE CASCADE,

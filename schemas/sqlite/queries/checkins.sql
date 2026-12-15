@@ -30,9 +30,9 @@ INSERT INTO checkin_income (checkin_id, category_id, amount) VALUES (?, ?, ?);
 SELECT category_id, amount FROM checkin_income WHERE checkin_id = ? ORDER BY category_id;
 
 -- name: InsertContribution :exec
-INSERT INTO checkin_contributions (checkin_id, account_id, amount) VALUES (?, ?, ?);
+INSERT INTO checkin_contributions (id, checkin_id, account_id, amount, paid_on) VALUES (?, ?, ?, ?, ?);
 -- name: ListContributions :many
-SELECT account_id, amount FROM checkin_contributions WHERE checkin_id = ? ORDER BY account_id;
+SELECT id, account_id, amount, paid_on FROM checkin_contributions WHERE checkin_id = ? ORDER BY account_id, paid_on, id;
 
 -- name: InsertFxRate :exec
 INSERT INTO checkin_fx_rates (checkin_id, currency, rate_micros) VALUES (?, ?, ?);

@@ -14,10 +14,20 @@
   {{template "remove" print "inc." .Key}}
 </div>{{end}}
 
-{{define "conrow"}}<div class="row">
+{{define "conrow"}}<div class="row con" data-testid="con-{{.Acc}}">
   <div class="name"><b>{{.Name}}</b></div>
   <div class="prev">{{inr .Prev}}<small>last</small></div>
-  {{template "amount" dict "Name" (print "con." .Acc) "Value" .Value "Label" .Name}}
+  <div class="entries">
+    <div id="con-{{.Acc}}">{{range .Entries}}{{template "conentry" dict "Acc" $.Acc "E" . "Name" $.Name}}{{end}}</div>
+    <div class="confoot"><button type="button" class="link" hx-get="/checkins/rows/contribution?acc={{.Acc}}&name={{.Name | urlquery}}" hx-include="[name=profile],[name=date]" data-newrow hx-target="#con-{{.Acc}}" hx-swap="beforeend">+ add entry</button>
+      <span>Subtotal <b data-sub>{{inr .Sum}}</b></span></div>
+  </div>
+</div>{{end}}
+
+{{/* one dated entry: date picker (D-066) and amount */}}
+{{define "conentry"}}<div class="conentry">
+  <input type="text" data-pick="date" pattern="\d{4}-\d{2}-\d{2}" placeholder="YYYY-MM-DD" inputmode="numeric" autocomplete="off" name="con.{{.Acc}}.{{.E.Key}}.on" value="{{.E.On}}" aria-label="Date, {{.Name}}" {{hx}}>
+  {{template "amount" dict "Name" (print "con." .Acc "." .E.Key ".val") "Value" .E.Value "Label" (print "Amount, " .Name)}}
 </div>{{end}}
 
 {{define "remove"}}<button type="button" class="del" data-testid="remove-row" data-remove title="remove" aria-label="Remove row"

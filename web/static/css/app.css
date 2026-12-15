@@ -164,6 +164,10 @@ button.link:hover{background:var(--surface-2);color:var(--ink)}
 .row{display:grid;grid-template-columns:minmax(0,1fr) 110px 150px;gap:10px;align-items:center;min-height:44px;padding:4px 0;border-bottom:1px solid var(--line)}
 .row:last-child{border-bottom:0}
 .row.hasinv{grid-template-columns:minmax(0,1fr) 110px 150px 130px}
+.row.con{grid-template-columns:minmax(0,1fr) 110px 290px;align-items:start}
+.conentry{display:grid;grid-template-columns:120px minmax(0,1fr);gap:6px;margin-bottom:4px}
+.conentry input[type=text]{width:100%;min-width:0}
+.confoot{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted)}
 .row.rm{grid-template-columns:minmax(0,1fr) 110px 150px 24px}
 .row .name small{display:block;color:var(--muted);font-size:12px}
 .row .prev{text-align:right;color:var(--muted);font-size:12px}

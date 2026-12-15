@@ -28,10 +28,13 @@ type IncomeLine struct {
 	Amount     int64
 }
 
-// Contribution is money put into an investment account or paid to a loan (EMI), in that account's currency.
+// Contribution is one dated entry of money put into an investment account or paid to a loan (EMI), in that
+// account's currency. An account can have several per check-in (D-084); figures use their sum.
 type Contribution struct {
+	ID        ID
 	AccountID ID
 	Amount    int64
+	PaidOn    string // YYYY-MM-DD, not after the check-in date
 }
 
 // FXRate: 1 unit of Currency = RateMicros / 1e6 base units.

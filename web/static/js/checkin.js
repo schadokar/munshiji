@@ -62,6 +62,13 @@
     const raw = el.value.replace(/[,\s]/g, "");
     if (/^\d+(\.\d{1,2})?$/.test(raw)) el.value = Number(raw).toLocaleString("en-IN");
   });
+  // the account subtotal under its contribution entries follows what is typed
+  document.addEventListener("input", (e) => {
+    const box = e.target.closest?.(".row.con");
+    if (!box || !e.target.matches(".amt")) return;
+    const sum = [...box.querySelectorAll(".amt")].reduce((t, i) => t + (parseFloat(i.value.replace(/[,\s]/g, "")) || 0), 0);
+    box.querySelector("[data-sub]").textContent = "₹" + sum.toLocaleString("en-IN", { maximumFractionDigits: 2 });
+  });
   // the server already left the row out of the Live panel; now take it off the page
   document.addEventListener("htmx:afterRequest", (e) => {
     if (e.detail.successful && e.target.hasAttribute("data-remove")) e.target.closest(".xrow, .row").remove();

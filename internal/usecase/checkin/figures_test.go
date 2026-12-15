@@ -37,7 +37,7 @@ func bal(pairs ...any) (out []models.CheckinBalance) {
 
 func contrib(pairs ...any) (out []models.Contribution) {
 	for i := 0; i < len(pairs); i += 2 {
-		out = append(out, models.Contribution{AccountID: models.ID(pairs[i].(string)), Amount: pairs[i+1].(int64)})
+		out = append(out, models.Contribution{AccountID: models.ID(pairs[i].(string)), Amount: pairs[i+1].(int64), PaidOn: "2027-01-01"})
 	}
 	return out
 }

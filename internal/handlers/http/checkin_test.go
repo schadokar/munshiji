@@ -20,8 +20,8 @@ func (e *env) febForm() url.Values {
 		"PPFAS Flexi Cap": "61,000", "Home loan": "29,95,000", "Lent to Ramesh": "0"} {
 		f.Set("acc."+string(e.acc[name]), v)
 	}
-	f.Set("con."+string(e.acc["PPFAS Flexi Cap"]), "10,000")
-	f.Set("con."+string(e.acc["Home loan"]), "30,000")
+	f.Set("con."+string(e.acc["PPFAS Flexi Cap"])+".0.val", "10,000")
+	f.Set("con."+string(e.acc["Home loan"])+".0.val", "30,000")
 	f.Set("inc.0.name", "Salary")
 	f.Set("inc.0.val", "1,50,000")
 	f.Set("exp.0.acc", string(e.acc["HDFC Salary"]))
@@ -136,7 +136,7 @@ func TestCheckin_T13_03_FormPages(t *testing.T) {
 	if !strings.Contains(d.Find("#s1").Text(), "Lent to Ramesh") || !strings.Contains(d.Find("#s2").Text(), "ICICI Card") {
 		t.Error("Money lent or the card is in the wrong section")
 	}
-	if got := d.Find(`input[name="con.`+string(e.acc["Home loan"])+`"]`).AttrOr("value", "?"); got != "30,000" {
+	if got := d.Find(`input[name="con.`+string(e.acc["Home loan"])+`.0.val"]`).AttrOr("value", "?"); got != "30,000" {
 		t.Errorf("EMI prefill = %q", got)
 	}
 	if d.Find(`input[name=date]`).AttrOr("value", "") != "2027-03-31" || d.Find("#live").Length() != 1 {
@@ -368,5 +368,53 @@ func TestWithdrawal_DifferentCurrencies(t *testing.T) {
 	_, body = e.post("/checkins/preview", f)
 	if !strings.Contains(doc(t, body).Find(`[data-testid=live-notice]`).Text(), "not valid numbers") {
 		t.Error("an invalid received amount was not flagged")
+	}
+}
+
+// T-46.6: empty and zero entries are not saved; an edit shows each stored entry with its date; "+ add entry"
+// returns an empty entry dated the check-in date.
+func TestCheckin_T46_06_DatedEntries(t *testing.T) {
+	e := newSeeded(t)
+	ppfas := string(e.acc["PPFAS Flexi Cap"])
+	f := e.febForm()
+	f.Set("con."+ppfas+".0.val", "5,000")
+	f.Set("con."+ppfas+".0.on", "2027-02-10")
+	f.Set("con."+ppfas+".1.val", "20,000")
+	f.Set("con."+ppfas+".1.on", "2027-02-22")
+	f.Set("con."+ppfas+".2.val", "") // empty: dropped
+	f.Set("con."+ppfas+".2.on", "2027-02-23")
+	f.Set("con."+ppfas+".3.val", "0") // zero: dropped
+	f.Set("edit", string(e.feb.ID))
+	if resp, body := e.post("/checkins", f); resp.StatusCode != http.StatusSeeOther {
+		t.Fatalf("save = %d %s", resp.StatusCode, text(doc(t, body), `[data-testid=error]`))
+	}
+	v, _ := e.deps.Checkins.Get(t.Context(), e.feb.ID)
+	var got []string
+	for _, c := range v.Contributions {
+		if string(c.AccountID) == ppfas {
+			got = append(got, c.PaidOn+" "+models.FormatINR(c.Amount))
+		}
+	}
+	if strings.Join(got, "|") != "2027-02-10 ₹5,000|2027-02-22 ₹20,000" {
+		t.Errorf("stored entries = %v", got)
+	}
+
+	d, _ := e.page("/checkins/" + string(e.feb.ID))
+	val := func(name string) string { return d.Find(`input[name="con.`+ppfas+name+`"]`).AttrOr("value", "?") }
+	if val(".0.val") != "5,000" || val(".0.on") != "2027-02-10" || val(".1.val") != "20,000" || val(".1.on") != "2027-02-22" || val(".2.val") != "?" {
+		t.Errorf("edit form entries: %q %q %q %q", val(".0.val"), val(".0.on"), val(".1.val"), val(".1.on"))
+	}
+	if got := text(d, `[data-testid="con-`+ppfas+`"] [data-sub]`); got != "₹25,000" {
+		t.Errorf("subtotal = %q", got)
+	}
+
+	// a new entry row, and an account with no entry shows one empty dated entry
+	_, body := e.get("/checkins/rows/contribution?profile=" + string(e.sir.ID) + "&acc=" + ppfas + "&date=2027-03-31&k=7")
+	if !strings.Contains(body, `name="con.`+ppfas+`.7.on" value="2027-03-31"`) || !strings.Contains(body, `name="con.`+ppfas+`.7.val"`) {
+		t.Errorf("new entry = %s", body)
+	}
+	d, _ = e.page("/checkins/new?profile=" + string(e.sir.ID) + "&date=2027-03-31")
+	if got := d.Find(`input[name="con.`+ppfas+`.0.on"]`).AttrOr("value", "?"); got != "2027-03-31" {
+		t.Errorf("empty entry date = %q", got)
 	}
 }

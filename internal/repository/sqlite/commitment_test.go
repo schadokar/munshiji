@@ -139,7 +139,7 @@ func TestCommitment_T32_05_to_08_Due(t *testing.T) {
 	must(off)
 
 	amounts := func(month string) map[models.ID]int64 {
-		got, err := svc.Due(ctx, c.sir.ID, month)
+		got, err := svc.Due(ctx, c.sir.ID, month+"-28", "")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -162,8 +162,87 @@ func TestCommitment_T32_05_to_08_Due(t *testing.T) {
 	if dec := amounts("2027-12"); dec[c.acc["fd1"]] != 0 {
 		t.Errorf("Dec 2027 = %v", dec)
 	}
-	if got, _ := svc.Due(ctx, c.maya.ID, "2027-03"); len(got) != 0 {
+	if got, _ := svc.Due(ctx, c.maya.ID, "2027-03-28", ""); len(got) != 0 {
 		t.Errorf("maya = %v", got)
+	}
+}
+
+// T-46.5: each prefilled entry is dated by its commitment's due day, the latest such day on or before the
+// check-in date, clamped to the month end; the entry carries its own amount (one per commitment).
+func TestCommitment_T46_05_DueDates(t *testing.T) {
+	c := newCkEnv(t)
+	ctx := context.Background()
+	svc := c.commitments()
+	for _, day := range []int{10, 31} {
+		in := c.sip()
+		in.DueDay = day
+		if _, err := svc.Create(ctx, in); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, tc := range []struct{ checkedOn, due10, due31 string }{
+		{"2027-01-05", "2026-12-10", "2026-12-31"},
+		{"2027-01-15", "2027-01-10", "2026-12-31"},
+		{"2026-12-05", "2026-11-10", "2026-11-30"}, // 31 clamps to November's last day
+		{"2027-03-05", "2027-02-10", "2027-02-28"}, // and to February's
+		{"2027-03-31", "2027-03-10", "2027-03-31"},
+	} {
+		got, err := svc.Due(ctx, c.sir.ID, tc.checkedOn, "")
+		if err != nil || len(got) != 2 {
+			t.Fatalf("%s: %v, %v", tc.checkedOn, got, err)
+		}
+		dates := map[string]bool{got[0].PaidOn: true, got[1].PaidOn: true}
+		if !dates[tc.due10] || !dates[tc.due31] || got[0].Amount != rupees(5000) {
+			t.Errorf("%s: dates %v, want %s and %s", tc.checkedOn, dates, tc.due10, tc.due31)
+		}
+	}
+}
+
+// A yearly commitment prefills only in the check-in whose period (after the previous check-in, up to its own
+// date) holds its latest occurrence; with no previous check-in, the month before the date is the period.
+func TestCommitment_T46_YearlyPeriod(t *testing.T) {
+	c := newCkEnv(t)
+	ctx := context.Background()
+	svc := c.commitments()
+	yearly := func(day, month int) {
+		in := c.sip()
+		in.Frequency, in.DueDay, in.DueMonth = "yearly", day, month
+		if _, err := svc.Create(ctx, in); err != nil {
+			t.Fatal(err)
+		}
+	}
+	paid := func(checkedOn, prevOn string) string {
+		got, err := svc.Due(ctx, c.sir.ID, checkedOn, prevOn)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(got) > 1 {
+			t.Fatalf("%s: %v", checkedOn, got)
+		}
+		if len(got) == 0 {
+			return ""
+		}
+		return got[0].PaidOn
+	}
+	yearly(10, 1) // 10 Jan
+	for _, tc := range []struct{ checkedOn, prevOn, want string }{
+		{"2027-01-05", "2026-12-05", ""}, // 10 Jan has not come yet
+		{"2027-02-05", "2027-01-05", "2027-01-10"},
+		{"2027-03-05", "2027-02-05", ""}, // already prefilled a month ago
+		{"2027-02-05", "", "2027-01-10"}, // no previous check-in: within the month before
+		{"2027-04-05", "", ""},
+	} {
+		if got := paid(tc.checkedOn, tc.prevOn); got != tc.want {
+			t.Errorf("10 Jan, check-in %s after %q = %q, want %q", tc.checkedOn, tc.prevOn, got, tc.want)
+		}
+	}
+	// replace with a 31 Dec one
+	if _, err := c.db.Exec(`DELETE FROM commitments`); err != nil {
+		t.Fatal(err)
+	}
+	yearly(31, 12)
+	if got := paid("2027-01-05", "2026-12-05"); got != "2026-12-31" {
+		t.Errorf("31 Dec, check-in 5 Jan after 5 Dec = %q", got)
 	}
 }
 
