@@ -13,7 +13,7 @@ func TestDatepick_T28_01_FieldsAreTextWithAPicker(t *testing.T) {
 	e := newSeeded(t)
 	sir := string(e.sir.ID)
 	pages := map[string]struct{ date, month int }{
-		"/checkins/new?profile=" + sir + "&date=2027-03-31": {1, 0},
+		"/checkins/new?profile=" + sir + "&date=2027-03-31": {4, 0}, // the date, plus one entry for each of 3 contribution accounts
 		"/loans/" + string(e.acc["Home loan"]) + "/rate":    {1, 0},
 		"/accounts/" + string(e.acc["Home loan"]) + "/edit": {1, 0},
 		"/goals/drawer":    {0, 1},

@@ -127,8 +127,11 @@ func (s *Service) validate(ctx context.Context, in *models.Checkin) error {
 		seen[l.CategoryID] = true
 	}
 
-	seen = map[models.ID]bool{}
+	var kept []models.Contribution
 	for _, c := range in.Contributions {
+		if c.Amount == 0 { // an empty entry is not saved
+			continue
+		}
 		a, err := own(c.AccountID)
 		if err != nil {
 			return err
@@ -136,11 +139,16 @@ func (s *Service) validate(ctx context.Context, in *models.Checkin) error {
 		if a.Class != "investment" && a.Class != "loan" {
 			return invalid("%q is a %s account; contributions go to investments or loans", a.Name, a.Class)
 		}
-		if c.Amount < 0 || seen[c.AccountID] {
-			return invalid("contributions need one non-negative amount per account")
+		if c.Amount < 0 {
+			return invalid("contribution to %q cannot be negative", a.Name)
 		}
-		seen[c.AccountID] = true
+		if _, err := time.Parse("2006-01-02", c.PaidOn); err != nil || c.PaidOn > in.CheckedOn {
+			return invalid("contribution to %q must be dated on or before the check-in (%s)", a.Name, in.CheckedOn)
+		}
+		c.ID = models.NewID()
+		kept = append(kept, c)
 	}
+	in.Contributions = kept
 
 	base := s.packs.Pack().BaseCurrency
 	cur := map[models.Currency]bool{}

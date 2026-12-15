@@ -57,7 +57,7 @@ func New(c Checkins, a AccountReader, cat CategoryReader, p ProfileReader, packs
 
 var (
 	transactionsHeader = []string{"date", "profile", "kind", "from_account", "to_account", "from_amount", "from_currency", "to_amount", "to_currency", "category", "note"}
-	flowsHeader        = []string{"checkin_date", "profile", "line_type", "account_or_category", "amount", "currency"}
+	flowsHeader        = []string{"checkin_date", "profile", "line_type", "account_or_category", "amount", "currency", "paid_on"}
 )
 
 // amount formats minor units as a plain decimal.
@@ -197,9 +197,10 @@ func (s *Service) WriteFlows(ctx context.Context, scope models.Scope, from, to s
 		if err != nil {
 			return err
 		}
-		add := func(kind, name, amt, cur string) {
-			rows = append(rows, []string{v.CheckedOn, text(prof), kind, text(name), amt, cur})
+		addOn := func(kind, name, amt, cur, paidOn string) { // paid_on is set on contribution entries only (D-084)
+			rows = append(rows, []string{v.CheckedOn, text(prof), kind, text(name), amt, cur, paidOn})
 		}
+		add := func(kind, name, amt, cur string) { addOn(kind, name, amt, cur, "") }
 		for _, b := range v.Balances {
 			a, err := l.account(b.AccountID)
 			if err != nil {
@@ -215,7 +216,7 @@ func (s *Service) WriteFlows(ctx context.Context, scope models.Scope, from, to s
 			if err != nil {
 				return err
 			}
-			add("contribution", a.Name, amount(c.Amount), string(a.Currency))
+			addOn("contribution", a.Name, amount(c.Amount), string(a.Currency), c.PaidOn)
 		}
 		for _, r := range v.FXRates {
 			add("fx_rate", string(r.Currency), fmt.Sprintf("%d.%06d", r.RateMicros/1_000_000, r.RateMicros%1_000_000), base)

@@ -67,9 +67,11 @@ type CheckinBalance struct {
 }
 
 type CheckinContribution struct {
+	ID        string
 	CheckinID string
 	AccountID string
 	Amount    int64
+	PaidOn    string
 }
 
 type CheckinFxRate struct {

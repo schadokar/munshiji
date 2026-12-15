@@ -90,7 +90,8 @@ type lastValues struct {
 	hasPrev                bool
 	income                 []models.IncomeLine
 	prevIncome             map[models.ID]int64
-	contrib, prevContrib   map[models.ID]int64
+	contrib                []models.Contribution
+	prevContrib            map[models.ID]int64
 	fx                     map[models.Currency]int64
 	wd, exp                []models.Transaction
 	date, prevDate         string
@@ -100,7 +101,7 @@ type lastValues struct {
 // since show as new with opening 0). Contributions come from the commitments due in the date's
 // month, not from the last check-in (D-068).
 func (s *Server) newFormValues(ctx context.Context, d *ciData, date string) (lastValues, error) {
-	lv := lastValues{balances: map[models.ID]int64{}, invested: map[models.ID]*int64{}, prevBalances: map[models.ID]int64{}, contrib: map[models.ID]int64{}, prevContrib: map[models.ID]int64{},
+	lv := lastValues{balances: map[models.ID]int64{}, invested: map[models.ID]*int64{}, prevBalances: map[models.ID]int64{}, prevContrib: map[models.ID]int64{},
 		prevIncome: map[models.ID]int64{}, fx: map[models.Currency]int64{}}
 	pf, err := s.Checkins.Prefill(ctx, d.profile.ID)
 	if err != nil {
@@ -118,7 +119,7 @@ func (s *Server) newFormValues(ctx context.Context, d *ciData, date string) (las
 		lv.prevIncome[l.CategoryID] = l.Amount
 	}
 	for _, x := range pf.LastContributions {
-		lv.prevContrib[x.AccountID] = x.Amount
+		lv.prevContrib[x.AccountID] += x.Amount // entries of one account add up (D-084)
 	}
 	pending, err := s.Checkins.Pending(ctx, d.profile.ID) // dated after the last check-in: this one picks them up (D-083)
 	if err != nil {
@@ -130,13 +131,6 @@ func (s *Server) newFormValues(ctx context.Context, d *ciData, date string) (las
 		} else {
 			lv.wd = append(lv.wd, t)
 		}
-	}
-	due, err := s.Commitments.Due(ctx, d.profile.ID, date[:min(7, len(date))])
-	if err != nil {
-		return lv, err
-	}
-	for _, x := range due {
-		lv.contrib[x.AccountID] = x.Amount
 	}
 	last, err := s.Checkins.LatestCheckin(ctx, d.profile.ID)
 	switch {
@@ -150,19 +144,20 @@ func (s *Server) newFormValues(ctx context.Context, d *ciData, date string) (las
 	default:
 		return lv, err
 	}
+	if lv.contrib, err = s.Commitments.Due(ctx, d.profile.ID, date, lv.prevDate); err != nil {
+		return lv, err
+	}
 	return lv, nil
 }
 
 // editFormValues takes the stored check-in's values against its predecessor's.
 func (s *Server) editFormValues(ctx context.Context, v checkin.View, d *ciData) (lastValues, error) {
-	lv := lastValues{balances: map[models.ID]int64{}, invested: map[models.ID]*int64{}, prevBalances: map[models.ID]int64{}, contrib: map[models.ID]int64{}, prevContrib: map[models.ID]int64{},
+	lv := lastValues{balances: map[models.ID]int64{}, invested: map[models.ID]*int64{}, prevBalances: map[models.ID]int64{}, prevContrib: map[models.ID]int64{},
 		prevIncome: map[models.ID]int64{}, fx: map[models.Currency]int64{}, date: v.CheckedOn}
 	for _, b := range v.Balances {
 		lv.balances[b.AccountID], lv.invested[b.AccountID] = b.Amount, b.Invested
 	}
-	for _, x := range v.Contributions {
-		lv.contrib[x.AccountID] = x.Amount
-	}
+	lv.contrib = v.Contributions
 	lv.income = v.Income
 	for _, fx := range v.FXRates {
 		lv.fx[fx.Currency] = fx.RateMicros
@@ -194,7 +189,7 @@ func (s *Server) editFormValues(ctx context.Context, v checkin.View, d *ciData) 
 			lv.prevBalances[b.AccountID] = b.Amount
 		}
 		for _, x := range prev.Contributions {
-			lv.prevContrib[x.AccountID] = x.Amount
+			lv.prevContrib[x.AccountID] += x.Amount // entries of one account add up (D-084)
 		}
 		for _, l := range prev.Income {
 			lv.prevIncome[l.CategoryID] = l.Amount
@@ -321,11 +316,17 @@ func (s *Server) buildForm(ctx context.Context, d *ciData, lv lastValues, dateIS
 		if a.Class == "loan" {
 			name = "EMI · " + a.Name
 		}
-		val := ""
-		if v, ok := lv.contrib[a.ID]; ok && v != 0 {
-			val = amountText(v)
+		ca := view.ConAccount{Name: name, Acc: string(a.ID), Prev: lv.prevContrib[a.ID]}
+		for _, x := range lv.contrib {
+			if x.AccountID == a.ID {
+				ca.Entries = append(ca.Entries, view.ConEntry{Key: strconv.Itoa(len(ca.Entries)), Value: amountText(x.Amount), On: x.PaidOn})
+				ca.Sum += x.Amount
+			}
 		}
-		f.Contributions = append(f.Contributions, view.LineRow{Key: string(a.ID), Name: name, Acc: string(a.ID), Value: val, Prev: lv.prevContrib[a.ID]})
+		if len(ca.Entries) == 0 { // always one empty entry to type into
+			ca.Entries = []view.ConEntry{{Key: "0", On: dateISO}}
+		}
+		f.Contributions = append(f.Contributions, ca)
 	}
 	for i, t := range lv.exp {
 		f.Expenses = append(f.Expenses, view.ExpenseRow{Key: strconv.Itoa(i), Acc: string(t.FromAccountID), Cat: s.categoryName(ctx, t.CategoryID, d), Note: t.Note, Value: amountText(t.FromAmount),
@@ -444,7 +445,7 @@ func (p *postedCheckin) notices() []string {
 	return out
 }
 
-// parseCheckin reads: acc.<id>, con.<acc>, inc.<k>.name|val, exp.<k>.acc|cat|note|val,
+// parseCheckin reads: acc.<id>, con.<acc>.<k>.val|on, inc.<k>.name|val, exp.<k>.acc|cat|note|val,
 // wd.<k>.from|to|note|val, fx.<CUR>. "remove" names a row (e.g. exp.77) to leave out.
 func (s *Server) parseCheckin(r *http.Request, d *ciData) *postedCheckin {
 	r.ParseForm()
@@ -471,9 +472,14 @@ func (s *Server) parseCheckin(r *http.Request, d *ciData) *postedCheckin {
 		}
 		in.Balances = append(in.Balances, b)
 	}
-	for _, id := range sortedFormKeys(r, "con.") {
-		if n := money(r.PostFormValue("con." + id)); n != 0 {
-			in.Contributions = append(in.Contributions, models.Contribution{AccountID: models.ID(id), Amount: n})
+	for _, e := range postedEntries(r) {
+		if n := money(r.PostFormValue("con." + e + ".val")); n != 0 {
+			on := strings.TrimSpace(r.PostFormValue("con." + e + ".on"))
+			if on == "" {
+				on = in.CheckedOn
+			}
+			acc, _, _ := strings.Cut(e, ".")
+			in.Contributions = append(in.Contributions, models.Contribution{AccountID: models.ID(acc), Amount: n, PaidOn: on})
 		}
 	}
 	for _, cur := range sortedFormKeys(r, "fx.") {
@@ -551,6 +557,24 @@ func (s *Server) parseCheckin(r *http.Request, d *ciData) *postedCheckin {
 		}
 	}
 	return p
+}
+
+// postedEntries lists "<account>.<k>" for each posted contribution entry (con.<account>.<k>.val), in key order.
+func postedEntries(r *http.Request) []string {
+	var out []string
+	for name := range r.PostForm {
+		if rest, ok := strings.CutPrefix(name, "con."); ok {
+			if e, ok := strings.CutSuffix(rest, ".val"); ok {
+				out = append(out, e)
+			}
+		}
+	}
+	sort.Slice(out, func(i, j int) bool {
+		ai, ki, _ := strings.Cut(out[i], ".")
+		aj, kj, _ := strings.Cut(out[j], ".")
+		return ai < aj || (ai == aj && (len(ki) < len(kj) || (len(ki) == len(kj) && ki < kj)))
+	})
+	return out
 }
 
 // sortedFormKeys lists the suffixes of form fields with a prefix, in a stable order.
@@ -661,9 +685,11 @@ func (s *Server) formToCheckin(f view.CheckinForm, d *ciData, date string, id mo
 		n, _ := parseAmount(l.Value)
 		in.Income = append(in.Income, models.IncomeLine{CategoryID: d.incomeBy[strings.ToLower(l.Name)], Amount: n})
 	}
-	for _, l := range f.Contributions {
-		if n, _ := parseAmount(l.Value); n != 0 {
-			in.Contributions = append(in.Contributions, models.Contribution{AccountID: models.ID(l.Acc), Amount: n})
+	for _, a := range f.Contributions {
+		for _, e := range a.Entries {
+			if n, _ := parseAmount(e.Value); n != 0 {
+				in.Contributions = append(in.Contributions, models.Contribution{AccountID: models.ID(a.Acc), Amount: n, PaidOn: e.On})
+			}
 		}
 	}
 	for _, x := range f.FX {
@@ -780,6 +806,8 @@ func (s *Server) checkinRows(w http.ResponseWriter, r *http.Request, c *reqCtx) 
 		return s.block(w, http.StatusOK, "wdrow", map[string]any{"Row": view.WithdrawalRow{Key: k}, "From": from, "To": to})
 	case "income":
 		return s.block(w, http.StatusOK, "incrow", view.LineRow{Key: k})
+	case "contribution": // one more empty entry for an account, dated the check-in date
+		return s.block(w, http.StatusOK, "conentry", map[string]any{"Acc": r.URL.Query().Get("acc"), "E": view.ConEntry{Key: k, On: r.URL.Query().Get("date")}, "Name": r.URL.Query().Get("name")})
 	}
 	return models.ErrNotFound
 }
@@ -872,9 +900,15 @@ func keepPosted(f *view.CheckinForm, r *http.Request) {
 			}
 		}
 	}
-	for i, c := range f.Contributions {
-		if v, ok := r.PostForm["con."+c.Acc]; ok {
-			f.Contributions[i].Value = v[0]
+	for i, a := range f.Contributions { // rebuilt from what was posted, so entries added in the browser stay
+		var entries []view.ConEntry
+		for _, e := range postedEntries(r) {
+			if acc, k, _ := strings.Cut(e, "."); acc == a.Acc {
+				entries = append(entries, view.ConEntry{Key: k, Value: r.PostFormValue("con." + e + ".val"), On: r.PostFormValue("con." + e + ".on")})
+			}
+		}
+		if entries != nil {
+			f.Contributions[i].Entries = entries
 		}
 	}
 	for i, x := range f.FX {

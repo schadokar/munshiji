@@ -95,17 +95,25 @@ func (q *Queries) InsertCheckin(ctx context.Context, arg InsertCheckinParams) er
 }
 
 const insertContribution = `-- name: InsertContribution :exec
-INSERT INTO checkin_contributions (checkin_id, account_id, amount) VALUES (?, ?, ?)
+INSERT INTO checkin_contributions (id, checkin_id, account_id, amount, paid_on) VALUES (?, ?, ?, ?, ?)
 `
 
 type InsertContributionParams struct {
+	ID        string
 	CheckinID string
 	AccountID string
 	Amount    int64
+	PaidOn    string
 }
 
 func (q *Queries) InsertContribution(ctx context.Context, arg InsertContributionParams) error {
-	_, err := q.exec(ctx, q.insertContributionStmt, insertContribution, arg.CheckinID, arg.AccountID, arg.Amount)
+	_, err := q.exec(ctx, q.insertContributionStmt, insertContribution,
+		arg.ID,
+		arg.CheckinID,
+		arg.AccountID,
+		arg.Amount,
+		arg.PaidOn,
+	)
 	return err
 }
 
@@ -234,12 +242,14 @@ func (q *Queries) ListCheckinsByProfiles(ctx context.Context, arg ListCheckinsBy
 }
 
 const listContributions = `-- name: ListContributions :many
-SELECT account_id, amount FROM checkin_contributions WHERE checkin_id = ? ORDER BY account_id
+SELECT id, account_id, amount, paid_on FROM checkin_contributions WHERE checkin_id = ? ORDER BY account_id, paid_on, id
 `
 
 type ListContributionsRow struct {
+	ID        string
 	AccountID string
 	Amount    int64
+	PaidOn    string
 }
 
 func (q *Queries) ListContributions(ctx context.Context, checkinID string) ([]ListContributionsRow, error) {
@@ -251,7 +261,12 @@ func (q *Queries) ListContributions(ctx context.Context, checkinID string) ([]Li
 	var items []ListContributionsRow
 	for rows.Next() {
 		var i ListContributionsRow
-		if err := rows.Scan(&i.AccountID, &i.Amount); err != nil {
+		if err := rows.Scan(
+			&i.ID,
+			&i.AccountID,
+			&i.Amount,
+			&i.PaidOn,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
