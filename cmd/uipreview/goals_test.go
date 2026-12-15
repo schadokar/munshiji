@@ -30,18 +30,18 @@ func TestGoalCards(t *testing.T) { // G-01, G-02, G-05
 		t.Fatalf("cards %s", got)
 	}
 	home := card(d, "home-dp")
-	for _, want := range []string{"Dec 2027", "₹9.7 L of ₹30.0 L", "32% complete", "₹20.3 L left", "12 months", "₹1.7 L/month", "Self ₹7.9 L", "Spouse ₹1.9 L", "shared",
+	for _, want := range []string{"Dec 2027", "₹9.7 L of ₹30.0 L", "32% complete", "₹20.3 L left", "12 months", "Needed ₹1.7 L / mo", "Self ₹7.9 L", "Spouse ₹1.9 L", "shared",
 		"Stocks · Zerodha · Self 100% ₹4.8 L", "Axis Bluechip Fund – Direct Growth · Self 50% ₹3.1 L", "Kotak Savings · Spouse 40% ₹38,600"} {
 		if !strings.Contains(txt(home), want) {
 			t.Errorf("Home card %q lacks %q", txt(home), want)
 		}
 	}
-	segs := home.Find(".bar i")
-	if segs.Length() != 2 || !strings.Contains(segs.First().AttrOr("style", ""), "var(--blue)") || !strings.Contains(segs.Last().AttrOr("style", ""), "var(--violet)") {
-		t.Error("bar should be split by member colour")
+	segs := home.Find(".bar > i") // 32% is in the orange band (D-080)
+	if segs.Length() != 1 || !strings.Contains(segs.First().AttrOr("style", ""), "background:var(--loans)") {
+		t.Error("bar should be one fill coloured by band")
 	}
 	eu := card(d, "europe")
-	for _, want := range []string{"Jun 2027", "₹3.6 L left", "6 months", "₹59,930/month", "Self ₹1.4 L"} {
+	for _, want := range []string{"Jun 2027", "₹3.6 L left", "6 months", "Needed ₹59,930 / mo", "Self ₹1.4 L"} {
 		if !strings.Contains(txt(eu), want) {
 			t.Errorf("Europe card %q lacks %q", txt(eu), want)
 		}
@@ -259,13 +259,13 @@ func TestGoalSaveEditArchive(t *testing.T) { // G-03, G-04, G-14
 	}
 	d := goalsPage(t, e, "")
 	car := card(d, "car-fund")
-	if car.Length() != 1 || !strings.Contains(txt(car), "₹4.1 L left") || !strings.Contains(txt(car), "no target date") || strings.Contains(txt(car), "/month") || strings.Contains(txt(car), "Kotak") {
+	if car.Length() != 1 || !strings.Contains(txt(car), "₹4.1 L left") || !strings.Contains(txt(car), "Target: No date set") || strings.Contains(txt(car), "/ mo") || strings.Contains(txt(car), "Kotak") {
 		t.Errorf("no-date card: %q", txt(car))
 	}
 	// passed date: flagged, no per-month figure
 	e.do("POST", "/goals", url.Values{"name": {"Old plan"}, "target": {"5,00,000"}, "date": {"2026-06"}, "member": {"self"}, "pct.ppf": {"10"}}, c)
 	old := card(goalsPage(t, e, ""), "old-plan")
-	if !strings.Contains(txt(old), "target date passed") || strings.Contains(txt(old), "/month") {
+	if !strings.Contains(txt(old), "Target date passed") || strings.Contains(txt(old), "/ mo") {
 		t.Errorf("passed card: %q", txt(old))
 	}
 	// edit
