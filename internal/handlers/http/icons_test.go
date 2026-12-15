@@ -201,8 +201,8 @@ func TestIcons_T41_03_Dashboard(t *testing.T) {
 			t.Errorf("%q title icon = %q, want %s", title, hrefOf(h), id)
 		}
 	}
-	if hrefOf(d.Find(`[data-testid=goal] .gname`)) != "/static/icons.svg#i-target" {
-		t.Error("dashboard goal has no target icon")
+	if d.Find(`[data-testid=goal] svg.ic`).Length() != 0 {
+		t.Error("dashboard goals must have no icon; only the Goals title has one")
 	}
 }
 
@@ -250,19 +250,18 @@ func TestIcons_T41_04_Groups(t *testing.T) {
 	}
 }
 
-// T-41.5: goals, the Settings menu and the Loans list show their icons.
+// T-41.5: goals have no icon (only headings do); the Settings menu and the Loans list show their icons.
 func TestIcons_T41_05_GoalsSettingsLoans(t *testing.T) {
 	e := newSeeded(t)
 	g := e.emergencyGoal()
-	const target = "/static/icons.svg#i-target"
 	d, _ := e.page("/goals")
-	if hrefOf(d.Find(`[data-testid=goal-card] h3`)) != target {
-		t.Error("goal card has no target icon")
+	if d.Find(`[data-testid=goal-card] svg.ic`).Length() != 0 {
+		t.Error("goal cards must have no icon")
 	}
 	e.post("/goals/"+string(g.ID)+"/archive", nil)
 	d, _ = e.page("/goals?archived=1")
-	if hrefOf(d.Find(`[data-testid=archived-goal] b`)) != target {
-		t.Error("archived goal has no target icon")
+	if d.Find(`[data-testid=archived-goal] svg.ic`).Length() != 0 {
+		t.Error("archived goals must have no icon")
 	}
 	d, _ = e.page("/settings/profiles")
 	want := map[string]string{"mylogin": "user-round", "profiles": "users", "tags": "tag", "categories": "shapes", "logins": "key-round",
