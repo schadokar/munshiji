@@ -156,7 +156,7 @@ func TestCommitment_T32_05_to_08_Due(t *testing.T) {
 	if jun := amounts("2027-06"); jun[c.acc["fd1"]] != rupees(12000) || len(jun) != 3 {
 		t.Errorf("June = %v", jun)
 	}
-	if dec := amounts("2026-12"); dec[c.acc["fd1"]] != rupees(3000) {
+	if dec := amounts("2026-12"); dec[c.acc["fd1"]] != 0 { // one-time never prefills (D-082)
 		t.Errorf("Dec 2026 = %v", dec)
 	}
 	if dec := amounts("2027-12"); dec[c.acc["fd1"]] != 0 {

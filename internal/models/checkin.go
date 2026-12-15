@@ -35,6 +35,7 @@ type Contribution struct {
 	AccountID ID
 	Amount    int64
 	PaidOn    string // YYYY-MM-DD, not after the check-in date
+	Sip       bool   // prefill only, never stored: the entry came from a sip commitment (D-082)
 }
 
 // FXRate: 1 unit of Currency = RateMicros / 1e6 base units.

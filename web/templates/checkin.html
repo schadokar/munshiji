@@ -15,7 +15,7 @@
   </div>
 
   <section class="card sec" id="s1">
-    <header><span class="n">1</span><h2>{{icon "wallet"}}Assets</h2>{{template "info" dict "ID" "assets" "Label" "Assets" "Text" "What each account holds today (bank balance, FD value, current fund value), not what you put in this month."}}<span class="sum" id="sumA">{{inr .Panel.Assets}}</span><span class="chev">▾</span></header>
+    <header><span class="n">1</span><h2>{{icon "wallet"}}Assets</h2>{{template "info" dict "ID" "assets" "Label" "Assets" "Text" "What each account holds today (bank balance, FD value, current fund value), not what you put in this month."}}{{if .HasSIP}}<label class="sipsw"><input type="checkbox" id="addSips" checked hx-post="/checkins/preview" hx-trigger="sips" hx-target="#live" hx-include="#checkin"> Add SIPs</label>{{end}}<span class="sum" id="sumA">{{inr .Panel.Assets}}</span><span class="chev">▾</span></header>
     <div class="body">
       {{range .Assets}}<div class="group"><b>{{icon .Icon}}{{.Title}}</b>{{if eq .Title "Brokerages"}} <span>(cash = unused funds; holdings sit underneath)</span>{{end}}</div>
       {{range .Rows}}{{template "acctrow" .}}{{end}}{{end}}
