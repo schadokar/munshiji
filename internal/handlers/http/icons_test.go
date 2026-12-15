@@ -4,17 +4,19 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/PuerkitoBio/goquery"
 )
 
-// T-39.1: the sprite has one 24x24 symbol per D-075 icon, is served as SVG and stays small.
+// T-39.1: the sprite has one 24x24 symbol per D-075, D-076 and D-077 icon, is served as SVG and stays small.
 func TestIcons_T39_01_Sprite(t *testing.T) {
 	e := newSeeded(t)
 	resp, body := e.get("/static/icons.svg")
-	if resp.StatusCode != 200 || !strings.HasPrefix(resp.Header.Get("Content-Type"), "image/svg+xml") || len(body) > 16*1024 {
+	if resp.StatusCode != 200 || !strings.HasPrefix(resp.Header.Get("Content-Type"), "image/svg+xml") || len(body) > 24*1024 {
 		t.Errorf("sprite: %d %q, %d bytes", resp.StatusCode, resp.Header.Get("Content-Type"), len(body))
 	}
-	if n := len(regexp.MustCompile(`<symbol id="i-[a-z0-9-]+" viewBox="0 0 24 24"`).FindAllString(body, -1)); n != 36 || strings.Count(body, "<symbol") != 36 {
-		t.Errorf("symbols = %d, want 36", n)
+	if n := len(regexp.MustCompile(`<symbol id="i-[a-z0-9-]+" viewBox="0 0 24 24"`).FindAllString(body, -1)); n != 56 || strings.Count(body, "<symbol") != 56 {
+		t.Errorf("symbols = %d, want 56", n)
 	}
 }
 
@@ -65,7 +67,7 @@ func TestIcons_T39_04_SettingsRows(t *testing.T) {
 		t.Errorf("income icon = %q", href)
 	}
 	d, _ = e.page("/settings/tags")
-	if d.Find(`svg.ic`).Length() != 0 {
+	if d.Find(`.srow svg.ic`).Length() != 0 {
 		t.Error("tags rows must have no icon")
 	}
 }
@@ -127,5 +129,151 @@ func TestIcons_T40_04_CheckinRows(t *testing.T) {
 	}
 	if n == 0 {
 		t.Error("no check-in rows")
+	}
+}
+
+func hrefOf(s *goquery.Selection) string { h, _ := s.Find("svg.ic use").First().Attr("href"); return h }
+
+// T-41.1: every icon id any page uses exists in the sprite.
+func TestIcons_T41_01_AllUsedExist(t *testing.T) {
+	e := newSeeded(t)
+	e.emergencyGoal()
+	_, sprite := e.get("/static/icons.svg")
+	re := regexp.MustCompile(`/static/icons\.svg#i-([a-z0-9-]+)`)
+	used := 0
+	for _, p := range []string{"/", "/checkins", "/accounts", "/transactions", "/loans", "/goals", "/commitments", "/reports", "/settings/profiles",
+		"/settings/tags", "/settings/categories", "/settings/market", "/checkins/new?profile=" + string(e.sir.ID) + "&date=2027-03-31"} {
+		_, body := e.get(p)
+		for _, m := range re.FindAllStringSubmatch(body, -1) {
+			used++
+			if !strings.Contains(sprite, `id="i-`+m[1]+`"`) {
+				t.Errorf("%s uses missing icon %s", p, m[1])
+			}
+		}
+	}
+	if used < 50 {
+		t.Errorf("only %d icon uses found", used)
+	}
+}
+
+// T-41.2: each sidebar link holds its D-077 icon before the label.
+func TestIcons_T41_02_Nav(t *testing.T) {
+	d, _ := newSeeded(t).page("/")
+	want := map[string]string{"/": "layout-dashboard", "/checkins": "clipboard-check", "/accounts": "landmark", "/transactions": "arrow-left-right",
+		"/loans": "badge-indian-rupee", "/goals": "target", "/commitments": "repeat", "/reports": "chart-column", "/settings": "settings"}
+	links := d.Find("nav.nav a")
+	if links.Length() != 9 {
+		t.Fatalf("nav links = %d", links.Length())
+	}
+	for _, a := range links.EachIter() {
+		href := a.AttrOr("href", "")
+		if got := hrefOf(a); got != "/static/icons.svg#i-"+want[href] {
+			t.Errorf("%s icon = %q, want %s", href, got, want[href])
+		}
+	}
+}
+
+// T-41.3: the six KPI cards keep their colour square and gain an icon; chart cards have title icons.
+func TestIcons_T41_03_Dashboard(t *testing.T) {
+	e := newSeeded(t)
+	e.emergencyGoal()
+	d, _ := e.page("/?month=2027-02")
+	want := map[string]string{"Net worth": "scale", "Assets": "wallet", "Liabilities": "trending-down", "Income": "arrow-down-to-line",
+		"Spent": "arrow-up-from-line", "Savings rate": "piggy-bank"}
+	n := 0
+	for _, k := range d.Find(".kpi").EachIter() {
+		l := k.Find(".label")
+		label := strings.TrimSpace(l.Text())
+		if label == "" || want[label] == "" {
+			continue
+		}
+		n++
+		if l.Find("i.sq").Length() != 1 || hrefOf(l) != "/static/icons.svg#i-"+want[label] {
+			t.Errorf("%s: squares %d, icon %q", label, l.Find("i.sq").Length(), hrefOf(l))
+		}
+	}
+	if n != 6 {
+		t.Errorf("KPI cards with icons = %d, want 6", n)
+	}
+	for title, id := range map[string]string{"Where the money went": "funnel", "Net worth trend (12 months)": "chart-line", "Goals": "target"} {
+		h := d.Find("h3").FilterFunction(func(_ int, s *goquery.Selection) bool { return strings.TrimSpace(s.Text()) == title })
+		if hrefOf(h) != "/static/icons.svg#i-"+id {
+			t.Errorf("%q title icon = %q, want %s", title, hrefOf(h), id)
+		}
+	}
+	if hrefOf(d.Find(`[data-testid=goal] .gname`)) != "/static/icons.svg#i-target" {
+		t.Error("dashboard goal has no target icon")
+	}
+}
+
+// T-41.4: account group headers (Accounts page and check-in) and the six check-in section headers show icons.
+func TestIcons_T41_04_Groups(t *testing.T) {
+	e := newSeeded(t)
+	groups := map[string]string{"Cash & bank": "landmark", "Brokerages": "chart-line", "Investments": "sprout", "Money lent": "hand-coins",
+		"Credit cards": "credit-card", "Loans": "badge-indian-rupee"}
+	d, _ := e.page("/accounts")
+	seen := 0
+	for _, g := range d.Find(".arow.grp").EachIter() {
+		title := strings.TrimSpace(g.Find("b").Text())
+		seen++
+		if hrefOf(g) != "/static/icons.svg#i-"+groups[title] {
+			t.Errorf("accounts group %q icon = %q", title, hrefOf(g))
+		}
+	}
+	if seen < 5 {
+		t.Errorf("account groups = %d", seen)
+	}
+	d, _ = e.page("/checkins/new?profile=" + string(e.sir.ID) + "&date=2027-03-31")
+	seen = 0
+	for _, g := range d.Find(".group").EachIter() {
+		title := strings.TrimSpace(g.Find("b").Text())
+		seen++
+		if hrefOf(g) != "/static/icons.svg#i-"+groups[title] {
+			t.Errorf("check-in group %q icon = %q", title, hrefOf(g))
+		}
+	}
+	if seen < 5 {
+		t.Errorf("check-in groups = %d", seen)
+	}
+	secs := map[string]string{"s1": "wallet", "s2": "trending-down", "s3": "arrow-down-to-line", "s4": "piggy-bank", "s5": "receipt", "s6": "globe"}
+	for id, icon := range secs {
+		s := d.Find("#" + id + " > header")
+		if s.Length() == 0 {
+			continue // FX section only appears with a foreign-currency account
+		}
+		if hrefOf(s) != "/static/icons.svg#i-"+icon || s.Find(".n").Text() != id[1:] {
+			t.Errorf("%s: icon %q number %q", id, hrefOf(s), s.Find(".n").Text())
+		}
+	}
+	if d.Find("#s1 > header").Length() != 1 || d.Find("#s5 > header").Length() != 1 {
+		t.Error("check-in sections missing")
+	}
+}
+
+// T-41.5: goals, the Settings menu and the Loans list show their icons.
+func TestIcons_T41_05_GoalsSettingsLoans(t *testing.T) {
+	e := newSeeded(t)
+	g := e.emergencyGoal()
+	const target = "/static/icons.svg#i-target"
+	d, _ := e.page("/goals")
+	if hrefOf(d.Find(`[data-testid=goal-card] h3`)) != target {
+		t.Error("goal card has no target icon")
+	}
+	e.post("/goals/"+string(g.ID)+"/archive", nil)
+	d, _ = e.page("/goals?archived=1")
+	if hrefOf(d.Find(`[data-testid=archived-goal] b`)) != target {
+		t.Error("archived goal has no target icon")
+	}
+	d, _ = e.page("/settings/profiles")
+	want := map[string]string{"mylogin": "user-round", "profiles": "users", "tags": "tag", "categories": "shapes", "logins": "key-round",
+		"backup": "database-backup", "market": "globe"}
+	for _, a := range d.Find(".setnav a").EachIter() {
+		if k := a.AttrOr("data-key", ""); hrefOf(a) != "/static/icons.svg#i-"+want[k] {
+			t.Errorf("settings %s icon = %q", k, hrefOf(a))
+		}
+	}
+	d, _ = e.page("/loans")
+	if hrefOf(d.Find(`[data-testid=loan-item] .t`)) != "/static/icons.svg#i-house" {
+		t.Errorf("Home loan icon = %q", hrefOf(d.Find(`[data-testid=loan-item] .t`)))
 	}
 }

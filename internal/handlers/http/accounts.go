@@ -151,7 +151,7 @@ func (s *Server) accountsPage(w http.ResponseWriter, r *http.Request, c *reqCtx)
 	groups := map[string]*view.AcctGroup{}
 	order := []string{"Cash & bank", "Brokerages", "Investments", "Money lent", "Credit cards", "Loans"}
 	for _, t := range order {
-		groups[t] = &view.AcctGroup{Title: t}
+		groups[t] = &view.AcctGroup{Title: t, Icon: groupIcons[t]}
 	}
 	// add puts a row in its group and counts it in the subtotals; the row shown may differ (a brokerage summary, D-065).
 	add := func(a models.AccountRow, shown view.AcctRow) {

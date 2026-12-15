@@ -6,7 +6,7 @@
 <div class="loans">
   <div class="card llist" aria-label="Loans">
     {{range .Items}}<a class="litem{{if .Selected}} on{{end}}" data-testid="loan-item" href="/loans?loan={{.ID}}">
-      <div class="t">{{.Name}}</div>
+      <div class="t">{{icon .Icon}}{{.Name}}</div>
       <div class="s">{{if .Owner}}{{.Owner}} · {{end}}{{inrShort .Outstanding}} left of {{inrShort .Sanctioned}}</div>
       <div class="bar"><i style="width:{{.Pct}}%"></i></div>
       <div class="s">{{.Pct}}% of principal repaid</div></a>{{end}}

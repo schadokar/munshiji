@@ -139,6 +139,7 @@ func (s *Service) detail(l models.Loan, views []checkin.View) Detail {
 type ListRow struct {
 	AccountID      models.ID
 	Name           string
+	Kind           string // account kind id, for the icon
 	ProfileID      models.ID
 	OwnerName      string
 	Principal      int64
@@ -179,7 +180,7 @@ func (s *Service) ListLoans(ctx context.Context, scope models.Scope) ([]ListRow,
 			}
 		}
 		d := s.detail(l, mine)
-		r := ListRow{AccountID: id, Name: l.Account.Name, Principal: l.Principal, ProfileID: pid, OwnerName: owners[pid], HasOutstanding: d.HasOutstanding, Outstanding: d.Outstanding}
+		r := ListRow{AccountID: id, Name: l.Account.Name, Kind: l.Account.Kind, Principal: l.Principal, ProfileID: pid, OwnerName: owners[pid], HasOutstanding: d.HasOutstanding, Outstanding: d.Outstanding}
 		if d.HasOutstanding && l.Principal > 0 {
 			r.RepaidBP = max(0, min(10000, (l.Principal-d.Outstanding)*10000/l.Principal))
 		}

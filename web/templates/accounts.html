@@ -4,7 +4,7 @@
   <h2><span class="sheet-title">{{.Title}}</span><span class="sheet-total">{{inr .Total}}</span></h2>
   <div class="arow h"><span>Account</span><span>Kind</span>{{if not .Solo}}<span>Owner</span>{{end}}<span>Tag</span>{{if .Liab}}<span class="r">Sanctioned / Limit</span><span class="r">Outstanding</span><span class="r">Repaid / used</span>{{else}}<span class="r">Invested</span><span class="r">Current</span><span class="r">Gain</span>{{end}}<span class="r">Change</span></div>
   {{range .Groups}}
-  <div class="arow grp"><b>{{.Title}}</b><span></span>{{if not $.Solo}}<span></span>{{end}}<span></span><span class="r muted" data-testid="grp-basis">{{if .HasBasis}}{{inr .Basis}}{{end}}</span><span class="r muted" data-testid="grp-total">{{inr .Total}}</span><span class="r muted" data-testid="grp-metric">{{.Metric}}</span><span></span></div>
+  <div class="arow grp"><b>{{icon .Icon}}{{.Title}}</b><span></span>{{if not $.Solo}}<span></span>{{end}}<span></span><span class="r muted" data-testid="grp-basis">{{if .HasBasis}}{{inr .Basis}}{{end}}</span><span class="r muted" data-testid="grp-total">{{inr .Total}}</span><span class="r muted" data-testid="grp-metric">{{.Metric}}</span><span></span></div>
   {{range .Rows}}{{template "arow" .}}{{end}}
   {{end}}
 </section>

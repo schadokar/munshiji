@@ -1,6 +1,6 @@
 {{define "title"}}Dashboard{{end}}
 {{define "kpi"}}
-  <div class="card kpi"><div class="label"><i class="sq" style="background:var(--{{.Colour}})"></i>{{.Label}}</div>
+  <div class="card kpi"><div class="label"><i class="sq" style="background:var(--{{.Colour}})"></i>{{icon .Icon}}{{.Label}}</div>
     <div class="value" data-testid="{{.ID}}" data-paise="{{.Paise}}" title="{{inr .Paise}}">{{inr .Paise}}{{if ne (inr .Paise) (inrShort .Paise)}} <small class="short" data-testid="{{.ID}}-short">{{inrShort .Paise}}</small>{{end}}</div>
     <div class="delta {{.DeltaClass}}" data-testid="{{.DeltaID}}">{{.Delta}}</div>
     {{if .Note}}<div class="delta muted" data-testid="nw-note">{{.Note}}</div>{{end}}</div>
@@ -29,7 +29,7 @@
   {{range .BalanceKPIs}}{{template "kpi" .}}{{end}}
   {{if .HasData}}
   {{range .KPIs}}{{template "kpi" .}}{{end}}
-  <div class="card kpi"><div class="label"><i class="sq" style="background:var(--cash)"></i>Savings rate</div>
+  <div class="card kpi"><div class="label"><i class="sq" style="background:var(--cash)"></i>{{icon "piggy-bank"}}Savings rate</div>
     <div class="value" data-testid="kpi-rate">{{.SavingsRate}}%</div>
     <div class="delta muted">(invested + loan principal + added to cash) ÷ income</div></div>
   {{end}}
@@ -39,7 +39,7 @@
 <div class="dashmain">
 {{if .HasData}}
 <div class="card">
-  <div class="funnel-head"><h3>Where the money went</h3><span class="muted" data-testid="funnel-note">{{.FunnelNote}}</span></div>
+  <div class="funnel-head"><h3>{{icon "funnel"}}Where the money went</h3><span class="muted" data-testid="funnel-note">{{.FunnelNote}}</span></div>
   {{if .Sankey}}
   <div id="sankey" role="img" aria-label="Cash-flow funnel"></div>
   <script type="application/json" id="sankey-data">{{.Sankey}}</script>
@@ -56,17 +56,17 @@
 </div>
 {{end}}
   <div class="card">
-    <h3 class="cardtitle">Net worth trend (12 months)</h3>
+    <h3 class="cardtitle">{{icon "chart-line"}}Net worth trend (12 months)</h3>
     <div id="nwchart" role="img" aria-label="Net worth, assets and liabilities, 12 months"></div>
     <script type="application/json" id="nw-data">{{.NWSeries}}</script>
   </div>
 </div>
 <aside>
   <div class="card">
-    <div class="goalhead"><h3>Goals</h3><a class="muted" href="/goals">All goals →</a></div>
+    <div class="goalhead"><h3>{{icon "target"}}Goals</h3><a class="muted" href="/goals">All goals →</a></div>
     {{range .Goals}}
     <div class="gitem" data-testid="goal">
-      <div class="gtop"><span class="gname">{{.Name}}</span><span>{{.Pct}}%</span></div>
+      <div class="gtop"><span class="gname">{{icon "target"}}{{.Name}}</span><span>{{.Pct}}%</span></div>
       <div class="bar"><i style="width:{{.Pct}}%{{if .Done}};background:var(--income){{end}}"></i></div>
       <div class="muted">{{inrShort .Current}} of {{inrShort .Target}} · {{if .Done}}achieved{{else if .Date}}{{.Date}}{{else}}no target date{{end}} · {{.Members}}</div>
     </div>

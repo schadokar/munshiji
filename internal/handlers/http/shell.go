@@ -11,15 +11,15 @@ import (
 )
 
 type navItem struct {
-	Href, Label string
-	Divider     bool
+	Href, Label, Icon string
+	Divider           bool
 }
 
 var nav = []navItem{
-	{"/", "Dashboard", false}, {"/checkins", "Check-ins", false}, {"/accounts", "Accounts", false},
-	{"/transactions", "Transactions", false}, {"/loans", "Loans", false}, {"/goals", "Goals", false},
-	{"/commitments", "Monthly commitments", false},
-	{"/reports", "Reports", false}, {"/settings", "Settings", true},
+	{"/", "Dashboard", "layout-dashboard", false}, {"/checkins", "Check-ins", "clipboard-check", false}, {"/accounts", "Accounts", "landmark", false},
+	{"/transactions", "Transactions", "arrow-left-right", false}, {"/loans", "Loans", "badge-indian-rupee", false}, {"/goals", "Goals", "target", false},
+	{"/commitments", "Monthly commitments", "repeat", false},
+	{"/reports", "Reports", "chart-column", false}, {"/settings", "Settings", "settings", true},
 }
 
 type scopeOpt struct{ Slug, Name string } // Slug is the profile ID, or "household"

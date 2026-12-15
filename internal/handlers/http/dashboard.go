@@ -157,7 +157,7 @@ func (s *Server) fillMonth(r *http.Request, pg *view.DashboardPage, c *reqCtx, m
 		vs = t.Month()
 	}
 	kpi := func(label, colour string, cur, before models.Money, higherGood bool) view.KPI {
-		k := view.KPI{Label: label, Colour: colour, Paise: cur.Minor, ID: "kpi-" + strings.ToLower(label)}
+		k := view.KPI{Label: label, Colour: colour, Icon: view.KPIIcons[label], Paise: cur.Minor, ID: "kpi-" + strings.ToLower(label)}
 		k.DeltaID = k.ID + "-delta"
 		if p.Checkins > 0 {
 			k.Delta, k.DeltaClass = view.Delta(cur.Minor, before.Minor, higherGood, vs.String()[:3])

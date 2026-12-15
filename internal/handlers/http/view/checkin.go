@@ -11,8 +11,8 @@ type CheckinRow struct {
 }
 
 type CheckinGroup struct {
-	Title string
-	Rows  []CheckinRow
+	Title, Icon string
+	Rows        []CheckinRow
 }
 
 // LineRow is an income line or a contribution (Key is the form key, Acc the account it feeds).

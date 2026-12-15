@@ -244,7 +244,7 @@ func (s *Server) buildForm(ctx context.Context, d *ciData, lv lastValues, dateIS
 		return r, nil
 	}
 	group := func(title string, keep func(models.AccountRow) bool, list []models.AccountRow) (view.CheckinGroup, error) {
-		g := view.CheckinGroup{Title: title}
+		g := view.CheckinGroup{Title: title, Icon: groupIcons[title]}
 		for _, a := range list {
 			if keep(a) {
 				r, err := row(a)
