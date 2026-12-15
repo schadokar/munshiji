@@ -20,6 +20,7 @@ import (
 
 type Checkins interface {
 	List(ctx context.Context, scope models.Scope, from, to string) ([]checkin.View, error)
+	Transactions(ctx context.Context, scope models.Scope) ([]models.Transaction, error)
 }
 
 type AccountReader interface {
@@ -55,8 +56,8 @@ func New(c Checkins, a AccountReader, cat CategoryReader, p ProfileReader, packs
 }
 
 var (
-	transactionsHeader = []string{"checkin_date", "profile", "kind", "from_account", "to_account", "from_amount", "from_currency", "to_amount", "to_currency", "category", "note"}
-	flowsHeader        = []string{"checkin_date", "profile", "line_type", "account_or_category", "amount", "currency"}
+	transactionsHeader = []string{"date", "profile", "kind", "from_account", "to_account", "from_amount", "from_currency", "to_amount", "to_currency", "category", "note"}
+	flowsHeader        = []string{"checkin_date", "profile", "line_type", "account_or_category", "amount", "currency", "paid_on"}
 )
 
 // amount formats minor units as a plain decimal.
@@ -143,35 +144,40 @@ func (s *Service) views(ctx context.Context, scope models.Scope, from, to string
 	return v, l, err
 }
 
-// WriteTransactions writes transactions.csv: the expenses and withdrawals of the Scope's
-// check-ins dated from..to (inclusive; "" = open).
+// WriteTransactions writes transactions.csv: every expense and withdrawal of the Scope dated
+// from..to (inclusive; "" = open) by its own date, baseline and pending ones included (D-083).
 func (s *Service) WriteTransactions(ctx context.Context, scope models.Scope, from, to string, w io.Writer) error {
-	views, l, err := s.views(ctx, scope, from, to)
+	all, err := s.checkins.Transactions(ctx, scope)
+	if err != nil {
+		return err
+	}
+	l, err := s.lookups(ctx)
 	if err != nil {
 		return err
 	}
 	rows := [][]string{}
-	for _, v := range views {
-		prof, err := l.profile(v.ProfileID)
+	for _, t := range all {
+		if (from != "" && t.OccurredOn < from) || (to != "" && t.OccurredOn > to) {
+			continue
+		}
+		prof, err := l.profile(t.ProfileID)
 		if err != nil {
 			return err
 		}
-		for _, t := range v.Transactions {
-			fa, err := l.account(t.FromAccountID)
-			if err != nil {
-				return err
-			}
-			ta, err := l.account(t.ToAccountID)
-			if err != nil {
-				return err
-			}
-			kind, toAmt, toCur := "expense", "", ""
-			if t.ToAccountID != "" {
-				kind, toAmt, toCur = "withdrawal", amount(t.ToAmount), string(ta.Currency)
-			}
-			rows = append(rows, []string{v.CheckedOn, text(prof), kind, text(fa.Name), text(ta.Name), amount(t.FromAmount), string(fa.Currency),
-				toAmt, toCur, text(l.cats[t.CategoryID]), text(t.Note)})
+		fa, err := l.account(t.FromAccountID)
+		if err != nil {
+			return err
 		}
+		ta, err := l.account(t.ToAccountID)
+		if err != nil {
+			return err
+		}
+		kind, toAmt, toCur := "expense", "", ""
+		if t.ToAccountID != "" {
+			kind, toAmt, toCur = "withdrawal", amount(t.ToAmount), string(ta.Currency)
+		}
+		rows = append(rows, []string{t.OccurredOn, text(prof), kind, text(fa.Name), text(ta.Name), amount(t.FromAmount), string(fa.Currency),
+			toAmt, toCur, text(l.cats[t.CategoryID]), text(t.Note)})
 	}
 	return s.enc.Write(w, transactionsHeader, rows)
 }
@@ -191,9 +197,10 @@ func (s *Service) WriteFlows(ctx context.Context, scope models.Scope, from, to s
 		if err != nil {
 			return err
 		}
-		add := func(kind, name, amt, cur string) {
-			rows = append(rows, []string{v.CheckedOn, text(prof), kind, text(name), amt, cur})
+		addOn := func(kind, name, amt, cur, paidOn string) { // paid_on is set on contribution entries only (D-084)
+			rows = append(rows, []string{v.CheckedOn, text(prof), kind, text(name), amt, cur, paidOn})
 		}
+		add := func(kind, name, amt, cur string) { addOn(kind, name, amt, cur, "") }
 		for _, b := range v.Balances {
 			a, err := l.account(b.AccountID)
 			if err != nil {
@@ -209,7 +216,7 @@ func (s *Service) WriteFlows(ctx context.Context, scope models.Scope, from, to s
 			if err != nil {
 				return err
 			}
-			add("contribution", a.Name, amount(c.Amount), string(a.Currency))
+			addOn("contribution", a.Name, amount(c.Amount), string(a.Currency), c.PaidOn)
 		}
 		for _, r := range v.FXRates {
 			add("fx_rate", string(r.Currency), fmt.Sprintf("%d.%06d", r.RateMicros/1_000_000, r.RateMicros%1_000_000), base)

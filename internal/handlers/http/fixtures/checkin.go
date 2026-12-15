@@ -236,7 +236,8 @@ func Checkin(slug string, edit bool, date time.Time) (view.CheckinForm, bool) {
 		f.Income = append(f.Income, view.LineRow{Key: strconv.Itoa(i), Name: l.name, Value: amountText(paise(l.val)), Prev: paise(l.prev)})
 	}
 	for _, l := range c.contribs {
-		f.Contributions = append(f.Contributions, view.LineRow{Key: l.acc, Name: l.name, Acc: l.acc, Value: amountText(paise(l.val)), Prev: paise(l.prev)})
+		f.Contributions = append(f.Contributions, view.ConAccount{Name: l.name, Acc: l.acc, Prev: paise(l.prev), Sum: paise(l.val),
+			Entries: []view.ConEntry{{Key: "0", Value: amountText(paise(l.val)), On: f.DateISO}}})
 	}
 	for i, e := range c.expenses {
 		f.Expenses = append(f.Expenses, view.ExpenseRow{Key: strconv.Itoa(i), Acc: e.acc, Cat: e.cat, Note: e.note, Value: amountText(paise(e.val))})

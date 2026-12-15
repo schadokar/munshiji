@@ -145,7 +145,7 @@ func Compute(base models.Currency, accounts map[models.ID]models.Account, prev *
 		}
 		if accounts[c.AccountID].Class == "loan" {
 			loanPaid.add(v)
-			emi[c.AccountID] = c.Amount
+			emi[c.AccountID] += c.Amount // an account's entries add up (D-084)
 		} else {
 			invested.add(v)
 		}

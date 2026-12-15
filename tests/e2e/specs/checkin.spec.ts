@@ -181,6 +181,26 @@ test('T-44.5 the Contributions (i) shows on hover, pins on click without collaps
   await expect(page.getByRole('tooltip').filter({ hasText: 'untracked = spent' })).toBeVisible();
 });
 
+test('T-46.7 "+ add entry" adds an amount + date row; the account subtotal and the Live panel follow what is typed', async ({ page }) => {
+  await page.goto(form());
+  await htmxIdle(page);
+  await page.locator('#s4 > header').click(); // the section opens collapsed
+  const fund = page.locator('#s4 .row.con').filter({ hasNotText: 'EMI ·' }).first();
+  const dates = fund.locator('input[data-pick="date"]');
+  const entries = await dates.count();
+  const sub = rupees(await fund.locator('[data-sub]').innerText());
+  const invested = rupees(await live(page, 'invested').innerText());
+
+  await fund.getByRole('button', { name: '+ add entry' }).click();
+  await expect(dates).toHaveCount(entries + 1);
+  await expect(dates.last()).toHaveValue(checkinDate());
+  await htmxIdle(page); // the new row is wired to the preview once htmx has settled
+  await fund.getByLabel(/^Amount, /).last().fill('20,000');
+
+  await expect(fund.locator('[data-sub]')).toHaveText(`₹${(sub + 20000).toLocaleString('en-IN')}`);
+  await expect.poll(async () => rupees(await live(page, 'invested').innerText())).toBe(invested + 20000);
+});
+
 test.describe('narrow', () => {
   test.use({ viewport: { width: 390, height: 800 } });
   test('T-44.6 an opened tooltip stays inside the viewport without widening the page', async ({ page }) => {
@@ -194,4 +214,57 @@ test.describe('narrow', () => {
     expect(box!.x + box!.width).toBeLessThanOrEqual(390);
     expect(await width()).toBe(before); // the page's own width at 390px is not this step's concern
   });
+});
+
+test('T-47.5 "Add SIPs" fills Invested and the SIP entry, off restores the last values, on brings them back; nothing is stored', async ({ page }) => {
+  await page.goto(form());
+  await htmxIdle(page);
+  const invested = page.getByLabel('Invested in Axis Bluechip Fund');
+  const accId = (await invested.getAttribute('name'))!.split('.')[1];
+  const owner = profileId('Shubham');
+  const res = await page.request.post('/commitments', { form: { owner, name: 'Axis SIP', type: 'sip', amount: '5,000', account: accId, due_day: '5', payment: 'fixed', frequency: 'monthly', active: '1' } });
+  expect(res.ok()).toBeTruthy();
+  const rows = await (await page.request.get('/commitments')).text();
+  const commitmentId = rows.match(/data-testid="commitment-row" data-id="([^"]+)"[^]*?Axis SIP/)![1];
+  try {
+    await page.goto(form());
+    await htmxIdle(page);
+    await page.locator('#s4 > header').click(); // the section opens collapsed
+    const sw = page.getByLabel('Add SIPs');
+    const fund = page.locator(`[data-testid="con-${accId}"]`);
+    const entry = fund.locator('.conentry[data-sip]');
+    const sum = async () => rupees(await page.locator('#sumC').innerText());
+    await expect(sw).toBeChecked();
+    await expect(invested).toHaveValue('4,55,000');
+    await expect(entry.getByLabel(/^Amount, /)).toHaveValue('5,000');
+    const withSip = await sum();
+    const liveInvested = rupees(await live(page, 'invested').innerText());
+
+    await sw.uncheck();
+    await expect(invested).toHaveValue('4,50,000');
+    await expect(entry).toBeHidden();
+    await expect.poll(sum).toBe(withSip - 5000);
+    await expect.poll(async () => rupees(await live(page, 'invested').innerText())).toBe(liveInvested - 5000);
+
+    await sw.check();
+    await expect(invested).toHaveValue('4,55,000');
+    await expect(entry).toBeVisible();
+    // a typed Invested is shifted by the SIP, not replaced
+    await invested.fill('5,00,000');
+    await sw.uncheck();
+    await expect(invested).toHaveValue('4,95,000');
+    await sw.check();
+    await expect(invested).toHaveValue('5,00,000');
+    await expect.poll(sum).toBe(withSip);
+    await expect.poll(async () => rupees(await live(page, 'invested').innerText())).toBe(liveInvested);
+  } finally {
+    await page.request.post(`/commitments/${commitmentId}/delete`);
+  }
+});
+
+test('T-47.6 editing a saved check-in shows stored values and no "Add SIPs" switch', async ({ page }) => {
+  await page.goto('/checkins');
+  await page.locator('[data-testid="edit"]').first().click();
+  await expect(page.getByText('Editing the check-in')).toBeVisible();
+  await expect(page.getByLabel('Add SIPs')).toHaveCount(0);
 });

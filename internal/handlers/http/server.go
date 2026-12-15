@@ -91,6 +91,9 @@ func (s *Server) Handler() http.Handler {
 
 	mux.HandleFunc("GET /{$}", s.guarded(s.dashboard))
 	mux.HandleFunc("GET /transactions", s.guarded(s.transactions))
+	mux.HandleFunc("GET /transactions/drawer", s.guarded(s.txDrawerGet))
+	mux.HandleFunc("POST /transactions", s.guarded(s.txSave))
+	mux.HandleFunc("POST /transactions/{id}/delete", s.guarded(s.txDelete))
 
 	mux.HandleFunc("GET /checkins/new", s.guarded(s.checkinNew))
 	mux.HandleFunc("GET /checkins/rows/{kind}", s.guarded(s.checkinRows))

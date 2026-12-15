@@ -181,9 +181,11 @@ func (s *Service) List(ctx context.Context, scope models.Scope, typ string) ([]m
 	return out, nil
 }
 
-// Due is the Contributions prefill for a profile's check-in in month (YYYY-MM): active sip and debt
-// commitments due that month, summed per account.
-func (s *Service) Due(ctx context.Context, profile models.ID, month string) ([]models.Contribution, error) {
+// Due is the Contributions prefill for a profile's check-in dated checkedOn (YYYY-MM-DD) whose previous
+// check-in is dated prevOn ("" = none): one dated entry per active fixed sip and debt commitment whose latest
+// occurrence on or before checkedOn is newer than prevOn (D-084). A monthly one always has such an
+// occurrence; with no previous check-in a yearly or one-time one must fall within the month before checkedOn.
+func (s *Service) Due(ctx context.Context, profile models.ID, checkedOn, prevOn string) ([]models.Contribution, error) {
 	scope, err := models.NewScope(profile)
 	if err != nil {
 		return nil, err
@@ -192,28 +194,59 @@ func (s *Service) Due(ctx context.Context, profile models.ID, month string) ([]m
 	if err != nil {
 		return nil, err
 	}
+	t, err := time.Parse("2006-01-02", checkedOn)
+	if err != nil {
+		return nil, fmt.Errorf("check-in date %q: %w", checkedOn, models.ErrInvalid)
+	}
+	if prevOn == "" || prevOn >= checkedOn {
+		prevOn = clampDate(t.Year(), t.Month()-1, t.Day()) // one month before
+	}
 	var out []models.Contribution
-	idx := map[models.ID]int{}
 	for _, c := range all {
-		if !c.Active || (c.Type != "sip" && c.Type != "debt") || !dueIn(c, month) {
+		if !c.Active || (c.Type != "sip" && c.Type != "debt") || c.Payment == "one-time" { // one-time never prefills (D-082)
 			continue
 		}
-		if i, ok := idx[c.AccountID]; ok {
-			out[i].Amount += c.Amount
-			continue
+		on := occurrence(c, t)
+		if c.Frequency != "monthly" {
+			if on == "" || on > checkedOn || on <= prevOn {
+				continue
+			}
 		}
-		idx[c.AccountID] = len(out)
-		out = append(out, models.Contribution{AccountID: c.AccountID, Amount: c.Amount})
+		out = append(out, models.Contribution{AccountID: c.AccountID, Amount: c.Amount, PaidOn: on, Sip: c.Type == "sip"})
 	}
 	return out, nil
 }
 
-func dueIn(c models.Commitment, month string) bool {
+// occurrence is the commitment's latest due date on or before t ("" for a one-time one with a bad month).
+// A day past month end clamps to the last day: check-in 5 Jan, due 10 -> 10 Dec; due 31, check-in 5 Dec -> 30 Nov.
+func occurrence(c models.Commitment, t time.Time) string {
 	switch {
 	case c.Payment == "one-time":
-		return c.DueOn == month
+		d, err := time.Parse("2006-01", c.DueOn)
+		if err != nil {
+			return ""
+		}
+		return clampDate(d.Year(), d.Month(), c.DueDay)
 	case c.Frequency == "yearly":
-		return len(month) == 7 && month[5:] == fmt.Sprintf("%02d", c.DueMonth)
+		on := clampDate(t.Year(), time.Month(c.DueMonth), c.DueDay)
+		if on > t.Format("2006-01-02") {
+			on = clampDate(t.Year()-1, time.Month(c.DueMonth), c.DueDay)
+		}
+		return on
 	}
-	return true
+	return paidOn(t, c.DueDay)
+}
+
+// paidOn is the latest monthly due day on or before t.
+func paidOn(t time.Time, day int) string {
+	if day <= t.Day() {
+		return clampDate(t.Year(), t.Month(), day)
+	}
+	return clampDate(t.Year(), t.Month()-1, day)
+}
+
+// clampDate is year-month-day, with a day past the month's end moved to its last day.
+func clampDate(year int, month time.Month, day int) string {
+	last := time.Date(year, month+1, 0, 0, 0, 0, 0, time.UTC) // normalises month 0 and 13
+	return time.Date(last.Year(), last.Month(), min(max(day, 1), last.Day()), 0, 0, 0, 0, time.UTC).Format("2006-01-02")
 }

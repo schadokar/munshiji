@@ -35,7 +35,7 @@
     const info = e.target.closest(".info");
     closeInfo(info);
     if (info) info.setAttribute("aria-expanded", String(info.getAttribute("aria-expanded") !== "true"));
-    if (info || e.target.closest(".tip")) return; // the icon and its text never collapse the section
+    if (info || e.target.closest(".tip, .sipsw")) return; // the icon and its text never collapse the section
     const head = e.target.closest(".sec > header");
     if (head) head.parentElement.classList.toggle("closed");
     if (e.target.id === "expandAll") document.querySelectorAll(".sec").forEach((s) => s.classList.remove("closed"));
@@ -61,6 +61,32 @@
     if (!el.classList || !el.classList.contains("amt") || el.name.startsWith("fx.")) return;
     const raw = el.value.replace(/[,\s]/g, "");
     if (/^\d+(\.\d{1,2})?$/.test(raw)) el.value = Number(raw).toLocaleString("en-IN");
+  });
+  // the account subtotal under its contribution entries follows what is typed
+  const resum = (box) => {
+    const sum = [...box.querySelectorAll(".amt:not(:disabled)")].reduce((t, i) => t + (parseFloat(i.value.replace(/[,\s]/g, "")) || 0), 0);
+    box.querySelector("[data-sub]").textContent = "₹" + sum.toLocaleString("en-IN", { maximumFractionDigits: 2 });
+  };
+  document.addEventListener("input", (e) => {
+    const box = e.target.closest?.(".row.con");
+    if (box && e.target.matches(".amt")) resum(box);
+  });
+  // "Add SIPs" (D-082): off puts Invested back to the last check-in's and drops the SIP entries (hidden and
+  // disabled, so they are neither summed nor sent); on restores both. Then the Live panel refreshes.
+  document.getElementById("addSips")?.addEventListener("change", (e) => {
+    const on = e.target.checked;
+    // shift what is in the box, so a typed Invested stays; a blank box stays blank
+    document.querySelectorAll("[data-sip-sum]").forEach((i) => {
+      const num = (s) => parseFloat(s.replace(/[,\s]/g, ""));
+      const cur = num(i.value), sip = num(i.dataset.sipSum);
+      if (!isNaN(cur)) i.value = (cur + (on ? sip : -sip)).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+    });
+    document.querySelectorAll(".conentry[data-sip]").forEach((c) => {
+      c.hidden = !on;
+      c.querySelectorAll("input").forEach((i) => (i.disabled = !on));
+      resum(c.closest(".row.con"));
+    });
+    htmx.trigger(e.target, "sips");
   });
   // the server already left the row out of the Live panel; now take it off the page
   document.addEventListener("htmx:afterRequest", (e) => {

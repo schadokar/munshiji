@@ -1,0 +1,33 @@
+{{define "txdrawer"}}
+<header class="dhead"><h2>{{.Title}}</h2><button type="button" class="x" data-close aria-label="Close">×</button></header>
+<form id="txform" class="dbody" method="post" action="/transactions" hx-post="/transactions" hx-target="#drawer-body">
+  <input type="hidden" name="id" value="{{.ID}}">
+  {{template "err" dict "E" .Errors "K" "form"}}
+  {{if or .Solo .ID}}<input type="hidden" name="owner" value="{{.Owner}}">{{else}}<label class="field"><span>Owner</span>
+    <select name="owner" aria-label="Owner" hx-get="/transactions/drawer" hx-trigger="change" hx-include="#txform" hx-target="#drawer-body">
+      {{range .Owners}}<option value="{{.ID}}"{{if eq .ID $.Owner}} selected{{end}}>{{.Name}}</option>{{end}}</select></label>{{end}}
+  <div class="two">
+    <label class="field"><span>Kind</span>
+      <select name="kind" aria-label="Kind" hx-get="/transactions/drawer" hx-trigger="change" hx-include="#txform" hx-target="#drawer-body">
+        <option value="expense"{{if eq .Kind "expense"}} selected{{end}}>Expense</option><option value="withdrawal"{{if eq .Kind "withdrawal"}} selected{{end}}>Withdrawal</option></select></label>
+    <label class="field"><span>Date</span><input type="text" data-pick="date" pattern="\d{4}-\d{2}-\d{2}" placeholder="YYYY-MM-DD" inputmode="numeric" autocomplete="off" name="on" value="{{.On}}">{{template "err" dict "E" .Errors "K" "on"}}</label>
+  </div>
+  <label class="field"><span>{{if eq .Kind "withdrawal"}}From (investment or loan){{else}}Paid from{{end}}</span>
+    <select name="from" aria-label="From">{{range .FromOpts}}<option value="{{.ID}}"{{if eq .ID $.From}} selected{{end}}>{{.Name}}</option>{{end}}</select></label>
+  {{if eq .Kind "withdrawal"}}
+  <label class="field"><span>To (your cash account)</span>
+    <select name="to" aria-label="To">{{range .ToOpts}}<option value="{{.ID}}"{{if eq .ID $.To}} selected{{end}}>{{.Name}}</option>{{end}}</select></label>
+  {{else}}
+  <label class="field"><span>Category</span>
+    <select name="cat" aria-label="Category">{{range .Cats}}<option{{if eq . $.Category}} selected{{end}}>{{.}}</option>{{end}}</select></label>
+  {{end}}
+  <div class="two">
+    <label class="field"><span>Amount (₹)</span><input name="amount" value="{{.Amount}}" inputmode="decimal">{{template "err" dict "E" .Errors "K" "amount"}}</label>
+    {{if eq .Kind "withdrawal"}}<label class="field"><span>Amount received</span><input name="to_val" value="{{.ToVal}}" inputmode="decimal" placeholder="only if currencies differ">{{template "err" dict "E" .Errors "K" "to_val"}}</label>{{end}}
+  </div>
+  <label class="field"><span>Note (optional)</span><input name="note" value="{{.Note}}"></label>
+  <div class="actions"><button type="submit">Save</button></div>
+  {{if .ID}}<footer class="dfoot"><button type="submit" class="linkbtn" form="txdelete">Delete transaction</button></footer>{{end}}
+</form>
+{{if .ID}}<form id="txdelete" method="post" action="/transactions/{{.ID}}/delete"></form>{{end}}
+{{end}}

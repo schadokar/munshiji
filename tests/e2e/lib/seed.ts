@@ -46,6 +46,7 @@ interface Checkin {
   balances: Record<string, string>;
   income: [string, string][];
   contributions: Record<string, string>;
+  invested?: Record<string, string>; // cost basis typed on the form; later check-ins prefill it (D-064)
   expenses?: [string, string, string, string][]; // paid from, category, note, amount
   withdrawals?: [string, string, string, string][]; // from, to, note, amount
 }
@@ -75,6 +76,7 @@ const checkins: Checkin[] = [
     balances: { 'HDFC Savings': '184200', 'Zerodha Coin': '2000', 'Axis Bluechip Fund': '610000', PPF: '320000', 'SBI FD': '50000', 'Lent to Ramesh': '50000', 'ICICI Card': '32400', 'Home loan': '2482798' },
     income: [['Salary', '210000'], ['Interest', '3200']],
     contributions: { 'Axis Bluechip Fund': '40000', PPF: '12500', 'Home loan': '42100' },
+    invested: { 'Axis Bluechip Fund': '450000' }, // step 47 prefills Invested from it
     expenses: [['HDFC Savings', 'Rent', 'Nov rent', '35000'], ['ICICI Card', 'Groceries', 'BigBasket + local', '14500'],
       ['HDFC Savings', 'Utilities', 'Electricity, broadband', '3200'], ['ICICI Card', 'Dining out', '', '6800']],
     withdrawals: [['SBI FD', 'HDFC Savings', 'FD matured', '150000']] },
@@ -118,14 +120,15 @@ export async function seed(baseURL: string, ownerPath: string, memberPath: strin
     const { fields, labels } = formFields(page);
     for (const k of Object.keys(fields)) if (/^(inc|exp|wd)\./.test(k)) delete fields[k]; // rows are ours
     const id = (name: string) => {
-      const field = labels[name]; // "acc.<id>" or "con.<id>"
+      const field = labels[name]; // "acc.<id>"
       if (!field) throw new Error(`check-in form of ${c.profile} has no ${name}`);
       return field.split('.')[1];
     };
     for (const [name, v] of Object.entries(c.balances)) fields['acc.' + id(name)] = v;
     c.income.forEach(([cat, v], i) => { fields[`inc.s${i}.name`] = cat; fields[`inc.s${i}.val`] = v; });
-    for (const k of Object.keys(fields)) if (k.startsWith('con.')) fields[k] = '0';
-    for (const [name, v] of Object.entries(c.contributions)) fields['con.' + id(name)] = v;
+    for (const k of Object.keys(fields)) if (/^con\..*\.val$/.test(k)) fields[k] = '0'; // entries keep their prefilled dates (D-084)
+    for (const [name, v] of Object.entries(c.contributions)) fields[`con.${id(name)}.0.val`] = v;
+    for (const [name, v] of Object.entries(c.invested ?? {})) fields['inv.' + id(name)] = v;
     (c.expenses ?? []).forEach(([acc, cat, note, v], i) => {
       fields[`exp.s${i}.acc`] = id(acc); fields[`exp.s${i}.cat`] = cat; fields[`exp.s${i}.note`] = note; fields[`exp.s${i}.val`] = v;
     });

@@ -60,7 +60,7 @@ func (a *app) checkinEdit(w http.ResponseWriter, r *http.Request, user string) {
 	a.render(w, 200, "checkin.html", checkinView{shellPage: sp, CheckinForm: f})
 }
 
-// parseInputs reads the posted form. Names: acc.<id>, con.<acc>, inc.<k>.val, exp.<k>.val,
+// parseInputs reads the posted form. Names: acc.<id>, con.<acc>.<k>.val|on, inc.<k>.val, exp.<k>.val,
 // wd.<k>.val, fx.<CUR>. "remove" names a row (e.g. exp.77) to leave out.
 func parseInputs(r *http.Request) fixtures.Inputs {
 	in := fixtures.Inputs{Balances: map[string]int64{}, Contribs: map[string]int64{}, Rates: map[string]float64{}, Posted: true}
@@ -84,6 +84,9 @@ func parseInputs(r *http.Request) fixtures.Inputs {
 			}
 			continue
 		}
+		if kind == "con" && !strings.HasSuffix(name, ".val") { // an entry's date
+			continue
+		}
 		if kind != "acc" && kind != "con" && !strings.HasSuffix(name, ".val") {
 			continue
 		}
@@ -96,7 +99,8 @@ func parseInputs(r *http.Request) fixtures.Inputs {
 		case "acc":
 			in.Balances[rest] = v
 		case "con":
-			in.Contribs[rest] = v
+			acc, _, _ := strings.Cut(rest, ".")
+			in.Contribs[acc] += v // entries of one account add up
 		case "inc":
 			in.Income = append(in.Income, v)
 		case "exp":
@@ -215,8 +219,8 @@ func keepPosted(f *view.CheckinForm, r *http.Request) {
 		}
 	}
 	for i, c := range f.Contributions {
-		if v, ok := r.PostForm["con."+c.Acc]; ok {
-			f.Contributions[i].Value = v[0]
+		if v, ok := r.PostForm["con."+c.Acc+".0.val"]; ok {
+			f.Contributions[i].Entries[0].Value = v[0]
 		}
 	}
 	for i, x := range f.FX {

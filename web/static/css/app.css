@@ -100,6 +100,8 @@ button.wide{width:100%}
 .block header b{font-size:15px;font-weight:600}
 .block header a{margin-left:auto;font-size:13px}
 .tx{display:grid;grid-template-columns:150px 170px minmax(0,1fr) 120px;gap:10px;align-items:center;min-height:44px;padding:0 16px;border-top:1px solid var(--line)}
+.tx[hx-get]{cursor:pointer}
+.tx .pending{font-style:normal;font-size:11px;color:var(--loans);margin-left:6px}
 .block header+.tx{border-top:0}
 .cat{display:inline-flex;align-items:center;gap:6px}
 .ic{width:14px;height:14px;flex-shrink:0;vertical-align:-2px;margin-right:6px}
@@ -162,6 +164,12 @@ button.link:hover{background:var(--surface-2);color:var(--ink)}
 .row{display:grid;grid-template-columns:minmax(0,1fr) 110px 150px;gap:10px;align-items:center;min-height:44px;padding:4px 0;border-bottom:1px solid var(--line)}
 .row:last-child{border-bottom:0}
 .row.hasinv{grid-template-columns:minmax(0,1fr) 110px 150px 130px}
+.row.con{grid-template-columns:minmax(0,1fr) 110px 290px;align-items:start}
+.conentry{display:grid;grid-template-columns:120px minmax(0,1fr);gap:6px;margin-bottom:4px}
+.conentry input[type=text]{width:100%;min-width:0}
+.conentry[hidden]{display:none}
+.sipsw{display:flex;align-items:center;gap:5px;margin-left:8px;font-size:12px;font-weight:500;cursor:pointer}
+.confoot{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted)}
 .row.rm{grid-template-columns:minmax(0,1fr) 110px 150px 24px}
 .row .name small{display:block;color:var(--muted);font-size:12px}
 .row .prev{text-align:right;color:var(--muted);font-size:12px}

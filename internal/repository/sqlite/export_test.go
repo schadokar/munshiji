@@ -103,9 +103,17 @@ func TestExport_T12_02_ScopeAndRange(t *testing.T) {
 	if got := e.flows(t, e.scope(t, false), "", ""); strings.Contains(got, "Maya") || !strings.Contains(got, "2027-01-31") {
 		t.Errorf("sir's open range:\n%s", got)
 	}
+	// transactions export by their own date, pending ones included (D-083)
+	if _, err := e.ckEnv.svc.AddTransaction(context.Background(), models.Transaction{ProfileID: e.sir.ID, OccurredOn: "2027-03-05",
+		FromAccountID: e.acc["hdfc"], FromAmount: rupees(1200), CategoryID: e.cat["groceries"]}); err != nil {
+		t.Fatal(err)
+	}
+	if got := e.transactions(t, all, "2027-03-01", "2027-03-31"); !strings.Contains(got, "2027-03-05,Sir,expense,hdfc,,1200.00,INR") || strings.Contains(got, "2027-02-28") {
+		t.Errorf("pending row export:\n%s", got)
+	}
 	// nothing in range: the header alone
 	for name, got := range map[string]string{"transactions": e.transactions(t, all, "2028-01-01", ""), "flows": e.flows(t, all, "2028-01-01", "")} {
-		if strings.Count(got, "\n") != 1 || !strings.HasPrefix(got, "checkin_date,") {
+		if strings.Count(got, "\n") != 1 || !strings.HasSuffix(strings.SplitN(got, ",", 2)[0], "date") {
 			t.Errorf("empty %s = %q", name, got)
 		}
 	}

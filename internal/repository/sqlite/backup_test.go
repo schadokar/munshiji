@@ -189,7 +189,7 @@ func TestBackup_T11_02_RestoreGivesIdenticalRows(t *testing.T) {
 	}
 
 	// wipe and change: drop the check-ins, a tag, rename a profile, lose the overlay
-	for _, q := range []string{`DELETE FROM checkins`, `UPDATE profiles SET name = 'renamed' WHERE name = 'Maya'`, `UPDATE accounts SET name = 'changed'`, `DELETE FROM categories`} {
+	for _, q := range []string{`DELETE FROM transactions`, `DELETE FROM checkins`, `UPDATE profiles SET name = 'renamed' WHERE name = 'Maya'`, `UPDATE accounts SET name = 'changed'`, `DELETE FROM categories`} {
 		if _, err := e.db.Exec(q); err != nil {
 			t.Fatalf("%s: %v", q, err)
 		}

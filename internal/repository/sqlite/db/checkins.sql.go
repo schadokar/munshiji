@@ -95,17 +95,25 @@ func (q *Queries) InsertCheckin(ctx context.Context, arg InsertCheckinParams) er
 }
 
 const insertContribution = `-- name: InsertContribution :exec
-INSERT INTO checkin_contributions (checkin_id, account_id, amount) VALUES (?, ?, ?)
+INSERT INTO checkin_contributions (id, checkin_id, account_id, amount, paid_on) VALUES (?, ?, ?, ?, ?)
 `
 
 type InsertContributionParams struct {
+	ID        string
 	CheckinID string
 	AccountID string
 	Amount    int64
+	PaidOn    string
 }
 
 func (q *Queries) InsertContribution(ctx context.Context, arg InsertContributionParams) error {
-	_, err := q.exec(ctx, q.insertContributionStmt, insertContribution, arg.CheckinID, arg.AccountID, arg.Amount)
+	_, err := q.exec(ctx, q.insertContributionStmt, insertContribution,
+		arg.ID,
+		arg.CheckinID,
+		arg.AccountID,
+		arg.Amount,
+		arg.PaidOn,
+	)
 	return err
 }
 
@@ -136,40 +144,6 @@ type InsertIncomeParams struct {
 
 func (q *Queries) InsertIncome(ctx context.Context, arg InsertIncomeParams) error {
 	_, err := q.exec(ctx, q.insertIncomeStmt, insertIncome, arg.CheckinID, arg.CategoryID, arg.Amount)
-	return err
-}
-
-const insertTransaction = `-- name: InsertTransaction :exec
-INSERT INTO transactions (id, checkin_id, from_account_id, to_account_id, from_amount, to_amount, category_id, note, created_at, updated_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-`
-
-type InsertTransactionParams struct {
-	ID            string
-	CheckinID     string
-	FromAccountID sql.NullString
-	ToAccountID   sql.NullString
-	FromAmount    sql.NullInt64
-	ToAmount      sql.NullInt64
-	CategoryID    sql.NullString
-	Note          sql.NullString
-	CreatedAt     string
-	UpdatedAt     string
-}
-
-func (q *Queries) InsertTransaction(ctx context.Context, arg InsertTransactionParams) error {
-	_, err := q.exec(ctx, q.insertTransactionStmt, insertTransaction,
-		arg.ID,
-		arg.CheckinID,
-		arg.FromAccountID,
-		arg.ToAccountID,
-		arg.FromAmount,
-		arg.ToAmount,
-		arg.CategoryID,
-		arg.Note,
-		arg.CreatedAt,
-		arg.UpdatedAt,
-	)
 	return err
 }
 
@@ -268,12 +242,14 @@ func (q *Queries) ListCheckinsByProfiles(ctx context.Context, arg ListCheckinsBy
 }
 
 const listContributions = `-- name: ListContributions :many
-SELECT account_id, amount FROM checkin_contributions WHERE checkin_id = ? ORDER BY account_id
+SELECT id, account_id, amount, paid_on FROM checkin_contributions WHERE checkin_id = ? ORDER BY account_id, paid_on, id
 `
 
 type ListContributionsRow struct {
+	ID        string
 	AccountID string
 	Amount    int64
+	PaidOn    string
 }
 
 func (q *Queries) ListContributions(ctx context.Context, checkinID string) ([]ListContributionsRow, error) {
@@ -285,7 +261,12 @@ func (q *Queries) ListContributions(ctx context.Context, checkinID string) ([]Li
 	var items []ListContributionsRow
 	for rows.Next() {
 		var i ListContributionsRow
-		if err := rows.Scan(&i.AccountID, &i.Amount); err != nil {
+		if err := rows.Scan(
+			&i.ID,
+			&i.AccountID,
+			&i.Amount,
+			&i.PaidOn,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -350,51 +331,6 @@ func (q *Queries) ListIncome(ctx context.Context, checkinID string) ([]ListIncom
 	for rows.Next() {
 		var i ListIncomeRow
 		if err := rows.Scan(&i.CategoryID, &i.Amount); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listTransactions = `-- name: ListTransactions :many
-SELECT id, from_account_id, to_account_id, from_amount, to_amount, category_id, note FROM transactions WHERE checkin_id = ? ORDER BY created_at, id
-`
-
-type ListTransactionsRow struct {
-	ID            string
-	FromAccountID sql.NullString
-	ToAccountID   sql.NullString
-	FromAmount    sql.NullInt64
-	ToAmount      sql.NullInt64
-	CategoryID    sql.NullString
-	Note          sql.NullString
-}
-
-func (q *Queries) ListTransactions(ctx context.Context, checkinID string) ([]ListTransactionsRow, error) {
-	rows, err := q.query(ctx, q.listTransactionsStmt, listTransactions, checkinID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []ListTransactionsRow
-	for rows.Next() {
-		var i ListTransactionsRow
-		if err := rows.Scan(
-			&i.ID,
-			&i.FromAccountID,
-			&i.ToAccountID,
-			&i.FromAmount,
-			&i.ToAmount,
-			&i.CategoryID,
-			&i.Note,
-		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

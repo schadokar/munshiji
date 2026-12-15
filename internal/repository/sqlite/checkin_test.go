@@ -67,7 +67,7 @@ func (c *ckEnv) bal(pairs ...any) (out []models.CheckinBalance) {
 
 func (c *ckEnv) contrib(pairs ...any) (out []models.Contribution) {
 	for i := 0; i < len(pairs); i += 2 {
-		out = append(out, models.Contribution{AccountID: c.acc[pairs[i].(string)], Amount: rupees(pairs[i+1].(int64))})
+		out = append(out, models.Contribution{AccountID: c.acc[pairs[i].(string)], Amount: rupees(pairs[i+1].(int64)), PaidOn: "2027-01-01"})
 	}
 	return out
 }
@@ -265,8 +265,8 @@ func TestCheckin_T7_18_Contributions(t *testing.T) {
 	if err := try(c.contrib("fd1", int64(1000), "loan", int64(1000))); err != nil {
 		t.Fatalf("to investment and loan: %v", err)
 	}
-	if err := try(c.contrib("fd1", int64(1000), "fd1", int64(1000))); !errors.Is(err, models.ErrInvalid) {
-		t.Fatalf("duplicate: %v", err)
+	if err := try(c.contrib("fd1", int64(1000), "fd1", int64(1000))); err != nil { // several entries per account (D-084)
+		t.Fatalf("two entries: %v", err)
 	}
 }
 
@@ -346,7 +346,7 @@ func TestCheckin_T7_21_Delete(t *testing.T) {
 	if err := c.svc.Delete(ctx, feb.ID); err != nil {
 		t.Fatal(err)
 	}
-	for _, table := range []string{"checkin_balances", "checkin_income", "checkin_contributions", "transactions"} {
+	for _, table := range []string{"checkin_balances", "checkin_income", "checkin_contributions"} {
 		var n int
 		c.db.QueryRow(`SELECT count(*) FROM `+table+` WHERE checkin_id = ?`, feb.ID).Scan(&n)
 		if n != 0 {
@@ -385,8 +385,8 @@ func TestCheckin_T7_22_Edit(t *testing.T) {
 		t.Fatalf("march figures did not change: %v", f.Spending)
 	}
 	var n int
-	c.db.QueryRow(`SELECT count(*) FROM transactions WHERE checkin_id = ?`, feb.ID).Scan(&n)
-	if n != 2 {
+	c.db.QueryRow(`SELECT count(*) FROM transactions WHERE profile_id = ? AND occurred_on = '2027-02-27'`, c.sir.ID).Scan(&n)
+	if n != 2 { // the two old rows were dropped, the two posted ones dated the new check-in date
 		t.Fatalf("transactions after edit = %d", n)
 	}
 	// moving it into January's month collides

@@ -13,11 +13,18 @@ import (
 
 type Store interface {
 	// CreateCheckin writes the check-in and all its lines in one transaction; ErrConflict if the
-	// profile already has one in that month.
-	CreateCheckin(ctx context.Context, c models.Checkin, now time.Time) error
-	// ReplaceCheckin swaps a check-in's content in one transaction, keeping its created_at.
-	ReplaceCheckin(ctx context.Context, c models.Checkin, now time.Time) error
+	// profile already has one in that month. c.Transactions are written (insert or update by ID)
+	// and the drop IDs deleted in the same transaction (D-083).
+	CreateCheckin(ctx context.Context, c models.Checkin, drop []models.ID, now time.Time) error
+	// ReplaceCheckin swaps a check-in's content in one transaction, keeping its created_at;
+	// transactions are saved and dropped as in CreateCheckin.
+	ReplaceCheckin(ctx context.Context, c models.Checkin, drop []models.ID, now time.Time) error
+	// DeleteCheckin leaves the profile's transactions alone (D-083).
 	DeleteCheckin(ctx context.Context, id models.ID) error
+	GetTransaction(ctx context.Context, id models.ID) (models.Transaction, error)
+	SaveTransaction(ctx context.Context, t models.Transaction, now time.Time) error
+	DeleteTransaction(ctx context.Context, id models.ID) error
+	ListTransactions(ctx context.Context, scope models.Scope) ([]models.Transaction, error)
 	GetCheckin(ctx context.Context, id models.ID) (models.Checkin, error)
 	// ListCheckins returns full check-ins ordered by date; from/to are inclusive, "" = open.
 	ListCheckins(ctx context.Context, scope models.Scope, from, to string) ([]models.Checkin, error)
@@ -85,20 +92,7 @@ func (s *Service) validate(ctx context.Context, in *models.Checkin) error {
 		return invalid("profile %q is archived", p.Name)
 	}
 
-	own := func(id models.ID) (models.Account, error) {
-		a, err := s.accounts.GetAccount(ctx, id)
-		switch {
-		case errors.Is(err, models.ErrNotFound):
-			return a, invalid("unknown account")
-		case err != nil:
-			return a, err
-		case a.ProfileID != in.ProfileID:
-			return a, invalid("account %q belongs to another profile", a.Name)
-		case archivedBefore(a, in.CheckedOn):
-			return a, invalid("account %q is archived", a.Name)
-		}
-		return a, nil
-	}
+	own := func(id models.ID) (models.Account, error) { return s.ownAccount(ctx, in.ProfileID, in.CheckedOn, id) }
 	seen := map[models.ID]bool{}
 	for _, b := range in.Balances {
 		a, err := own(b.AccountID)
@@ -118,13 +112,9 @@ func (s *Service) validate(ctx context.Context, in *models.Checkin) error {
 		return err
 	}
 
-	cats, err := s.categories.ListCategories(ctx, "", false)
+	catType, err := s.categoryTypes(ctx)
 	if err != nil {
 		return err
-	}
-	catType := map[models.ID]string{}
-	for _, c := range cats {
-		catType[c.ID] = c.Type
 	}
 	seen = map[models.ID]bool{}
 	for _, l := range in.Income {
@@ -137,8 +127,11 @@ func (s *Service) validate(ctx context.Context, in *models.Checkin) error {
 		seen[l.CategoryID] = true
 	}
 
-	seen = map[models.ID]bool{}
+	var kept []models.Contribution
 	for _, c := range in.Contributions {
+		if c.Amount == 0 { // an empty entry is not saved
+			continue
+		}
 		a, err := own(c.AccountID)
 		if err != nil {
 			return err
@@ -146,11 +139,16 @@ func (s *Service) validate(ctx context.Context, in *models.Checkin) error {
 		if a.Class != "investment" && a.Class != "loan" {
 			return invalid("%q is a %s account; contributions go to investments or loans", a.Name, a.Class)
 		}
-		if c.Amount < 0 || seen[c.AccountID] {
-			return invalid("contributions need one non-negative amount per account")
+		if c.Amount < 0 {
+			return invalid("contribution to %q cannot be negative", a.Name)
 		}
-		seen[c.AccountID] = true
+		if _, err := time.Parse("2006-01-02", c.PaidOn); err != nil || c.PaidOn > in.CheckedOn {
+			return invalid("contribution to %q must be dated on or before the check-in (%s)", a.Name, in.CheckedOn)
+		}
+		c.ID = models.NewID()
+		kept = append(kept, c)
 	}
+	in.Contributions = kept
 
 	base := s.packs.Pack().BaseCurrency
 	cur := map[models.Currency]bool{}
@@ -163,36 +161,83 @@ func (s *Service) validate(ctx context.Context, in *models.Checkin) error {
 
 	for i := range in.Transactions {
 		t := &in.Transactions[i]
-		switch {
-		case t.FromAccountID != "" && t.ToAccountID == "": // expense
-			from, err := own(t.FromAccountID)
-			if err != nil {
-				return err
-			}
-			if from.Class != "cash" {
-				return invalid("an expense must be paid from a cash account, not %q (%s)", from.Name, from.Class)
-			}
-			if t.FromAmount <= 0 || t.ToAmount != 0 || catType[t.CategoryID] != "expense" {
-				return invalid("an expense needs a positive amount and an expense category")
-			}
-		case t.FromAccountID != "" && t.ToAccountID != "": // withdrawal
-			from, err := own(t.FromAccountID)
-			if err != nil {
-				return err
-			}
-			to, err := own(t.ToAccountID)
-			if err != nil {
-				return err
-			}
-			if (from.Class != "investment" && from.Class != "loan") || to.Class != "cash" || to.Nature != "asset" {
-				return invalid("a withdrawal moves money from an investment or loan into a cash account")
-			}
-			if t.FromAmount <= 0 || t.ToAmount <= 0 || t.CategoryID != "" {
-				return invalid("a withdrawal needs both amounts and no category")
-			}
-		default:
-			return invalid("a transaction must be an expense or a withdrawal")
+		t.ProfileID = in.ProfileID
+		if t.OccurredOn == "" { // a row typed in the form is dated the check-in date
+			t.OccurredOn = in.CheckedOn
 		}
+		if err := s.checkTransaction(ctx, t, catType); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// ownAccount loads an account of the profile that was not archived before the date.
+func (s *Service) ownAccount(ctx context.Context, profile models.ID, date string, id models.ID) (models.Account, error) {
+	a, err := s.accounts.GetAccount(ctx, id)
+	switch {
+	case errors.Is(err, models.ErrNotFound):
+		return a, invalid("unknown account")
+	case err != nil:
+		return a, err
+	case a.ProfileID != profile:
+		return a, invalid("account %q belongs to another profile", a.Name)
+	case archivedBefore(a, date):
+		return a, invalid("account %q is archived", a.Name)
+	}
+	return a, nil
+}
+
+// checkTransaction applies the D-040 kind and category rules to a transaction with its profile
+// and date set, and gives it an ID: a posted ID of the same profile is kept (an update), anything
+// else gets a new one.
+func (s *Service) checkTransaction(ctx context.Context, t *models.Transaction, catType map[models.ID]string) error {
+	if _, err := time.Parse("2006-01-02", t.OccurredOn); err != nil {
+		return invalid("a transaction date must be YYYY-MM-DD")
+	}
+	own := func(id models.ID) (models.Account, error) { return s.ownAccount(ctx, t.ProfileID, t.OccurredOn, id) }
+	switch {
+	case t.FromAccountID != "" && t.ToAccountID == "": // expense
+		from, err := own(t.FromAccountID)
+		if err != nil {
+			return err
+		}
+		if from.Class != "cash" {
+			return invalid("an expense must be paid from a cash account, not %q (%s)", from.Name, from.Class)
+		}
+		if t.FromAmount <= 0 || t.ToAmount != 0 || catType[t.CategoryID] != "expense" {
+			return invalid("an expense needs a positive amount and an expense category")
+		}
+	case t.FromAccountID != "" && t.ToAccountID != "": // withdrawal
+		from, err := own(t.FromAccountID)
+		if err != nil {
+			return err
+		}
+		to, err := own(t.ToAccountID)
+		if err != nil {
+			return err
+		}
+		if (from.Class != "investment" && from.Class != "loan") || to.Class != "cash" || to.Nature != "asset" {
+			return invalid("a withdrawal moves money from an investment or loan into a cash account")
+		}
+		if t.FromAmount <= 0 || t.ToAmount <= 0 || t.CategoryID != "" {
+			return invalid("a withdrawal needs both amounts and no category")
+		}
+	default:
+		return invalid("a transaction must be an expense or a withdrawal")
+	}
+	if t.ID != "" {
+		old, err := s.store.GetTransaction(ctx, t.ID)
+		switch {
+		case err == nil && old.ProfileID != t.ProfileID:
+			return invalid("unknown transaction")
+		case err != nil && !errors.Is(err, models.ErrNotFound):
+			return err
+		case err != nil:
+			t.ID = ""
+		}
+	}
+	if t.ID == "" {
 		t.ID = models.NewID()
 	}
 	return nil
@@ -271,6 +316,19 @@ func (s *Service) figuresOf(ctx context.Context, c models.Checkin) (Figures, err
 	} else if !errors.Is(err, models.ErrNotFound) {
 		return Figures{}, err
 	}
+	// Only the period counts (D-083), so a posted form previews what the saved check-in will show.
+	var inPeriod []models.Transaction
+	if prev != nil {
+		for _, t := range c.Transactions {
+			if t.OccurredOn == "" {
+				t.OccurredOn = c.CheckedOn
+			}
+			if t.OccurredOn > prev.CheckedOn && t.OccurredOn <= c.CheckedOn {
+				inPeriod = append(inPeriod, t)
+			}
+		}
+	}
+	c.Transactions = inPeriod
 	accts, err := s.accountsOf(ctx, prev, &c)
 	if err != nil {
 		return Figures{}, err
@@ -284,7 +342,30 @@ func (s *Service) Create(ctx context.Context, in models.Checkin) (models.Checkin
 		return models.Checkin{}, err
 	}
 	in.ID = models.NewID()
-	return in, s.store.CreateCheckin(ctx, in, s.clock.Now())
+	drop, err := s.removed(ctx, in)
+	if err != nil {
+		return models.Checkin{}, err
+	}
+	return in, s.store.CreateCheckin(ctx, in, drop, s.clock.Now())
+}
+
+// removed checks the transactions the form says it dropped: they must be the profile's own.
+// One that is already gone is skipped.
+func (s *Service) removed(ctx context.Context, in models.Checkin) ([]models.ID, error) {
+	var out []models.ID
+	for _, id := range in.RemovedTransactions {
+		t, err := s.store.GetTransaction(ctx, id)
+		switch {
+		case errors.Is(err, models.ErrNotFound):
+		case err != nil:
+			return nil, err
+		case t.ProfileID != in.ProfileID:
+			return nil, invalid("unknown transaction")
+		default:
+			out = append(out, id)
+		}
+	}
+	return out, nil
 }
 
 // Edit replaces a check-in's content. Its profile cannot change.
@@ -300,7 +381,11 @@ func (s *Service) Edit(ctx context.Context, id models.ID, in models.Checkin) (mo
 	if err := s.validate(ctx, &in); err != nil {
 		return models.Checkin{}, err
 	}
-	return in, s.store.ReplaceCheckin(ctx, in, s.clock.Now())
+	drop, err := s.removed(ctx, in)
+	if err != nil {
+		return models.Checkin{}, err
+	}
+	return in, s.store.ReplaceCheckin(ctx, in, drop, s.clock.Now())
 }
 
 func (s *Service) Delete(ctx context.Context, id models.ID) error {
@@ -388,4 +473,29 @@ func (s *Service) Prefill(ctx context.Context, profile models.ID) (Prefill, erro
 		p.Balances = append(p.Balances, PrefillLine{AccountID: r.ID, Amount: b.Amount, Invested: b.Invested, New: hasPrev && !had})
 	}
 	return p, nil
+}
+
+// Pending is the profile's transactions dated after its latest check-in (all of them if it has none).
+func (s *Service) Pending(ctx context.Context, profile models.ID) ([]models.Transaction, error) {
+	scope, err := models.NewScope(profile)
+	if err != nil {
+		return nil, err
+	}
+	all, err := s.store.ListTransactions(ctx, scope)
+	if err != nil {
+		return nil, err
+	}
+	last := ""
+	if c, err := s.LatestCheckin(ctx, profile); err == nil {
+		last = c.CheckedOn
+	} else if !errors.Is(err, models.ErrNotFound) {
+		return nil, err
+	}
+	var out []models.Transaction
+	for _, t := range all {
+		if t.OccurredOn > last {
+			out = append(out, t)
+		}
+	}
+	return out, nil
 }
