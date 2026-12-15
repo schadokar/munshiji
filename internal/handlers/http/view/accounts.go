@@ -18,9 +18,9 @@ type AcctRow struct {
 }
 
 type AcctGroup struct {
-	Title string
-	Total int64
-	Rows  []AcctRow
+	Title, Icon string
+	Total       int64
+	Rows        []AcctRow
 	// Subtotals cover only the rows that have a Basis, so gain and % compare like with like.
 	Basis, BasisValue int64
 	HasBasis          bool

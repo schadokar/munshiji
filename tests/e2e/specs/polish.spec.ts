@@ -140,3 +140,31 @@ test('T-34.1 refined by D-071: neutral surfaces, near-black primary, Inter', asy
   expect(await css(page.locator('#add'), 'color')).toBe('rgb(255, 255, 255)');
   expect(await css(page.locator('body'), 'font-family')).toMatch(/^Inter/);
 });
+
+// T-41.6: icons are 14px, take the text colour, never scroll the page sideways, and no label wraps.
+test('T-41.6 icons across the app', async ({ page }) => {
+  const pages = ['/', '/accounts', '/goals', '/loans', '/settings/profiles', form()];
+  for (const [width, label] of [[1440, 'wide'], [1000, 'narrow']] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const p of pages) {
+      await page.goto(p);
+      await htmxIdle(page);
+      const icons = page.locator('svg.ic');
+      expect(await icons.count(), `${p} has icons`).toBeGreaterThan(8);
+      for (const box of await icons.evaluateAll((els) => els.map((e) => e.getBoundingClientRect()))) {
+        if (box.width > 0) expect([box.width, box.height], `${p} icon size`).toEqual([14, 14]);
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${p} ${label} scrolls sideways`).toBe(true);
+    }
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/accounts');
+  const on = page.locator('.nav a.on');
+  expect(await css(on.locator('svg.ic'), 'color')).toBe(await css(on, 'color'));
+  for (const h of await page.locator('.nav a').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) expect(h).toBe(36);
+  await page.goto('/settings/profiles');
+  for (const h of await page.locator('.setnav a').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) expect(h).toBe(36);
+  await page.goto('/');
+  const labels = page.locator('.kpi .label');
+  for (const h of await labels.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) expect(h).toBeLessThan(24);
+});

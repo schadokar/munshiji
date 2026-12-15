@@ -3,11 +3,11 @@ package view
 import "time"
 
 type LoanItem struct {
-	ID, Name, Owner string
-	Outstanding     int64
-	Sanctioned      int64
-	Pct             int
-	Selected        bool
+	ID, Name, Owner, Icon string
+	Outstanding           int64
+	Sanctioned            int64
+	Pct                   int
+	Selected              bool
 }
 
 // LoanRow is one check-in of a loan. Interest = EMI paid − drop in outstanding (D-033).

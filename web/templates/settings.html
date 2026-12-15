@@ -2,7 +2,7 @@
 {{define "content"}}
 <div class="setwrap">
   <div class="card setnav" role="navigation" aria-label="Settings sections" data-testid="set-menu">
-    {{range .Menu}}{{if .Divider}}<hr>{{end}}<a data-key="{{.Key}}" href="/settings/{{.Key}}"{{if eq .Key $.Section}} class="on"{{end}}>{{.Label}}{{if .OwnerOnly}}<span class="own">owner</span>{{end}}</a>{{end}}
+    {{range .Menu}}{{if .Divider}}<hr>{{end}}<a data-key="{{.Key}}" href="/settings/{{.Key}}"{{if eq .Key $.Section}} class="on"{{end}}><span>{{icon .Icon}}{{.Label}}</span>{{if .OwnerOnly}}<span class="own">owner</span>{{end}}</a>{{end}}
   </div>
   <div class="setpanel">
   {{if eq .Section "mylogin"}}

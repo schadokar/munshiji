@@ -103,11 +103,14 @@ func Delta(cur, prev int64, higherIsGood bool, vs string) (text, class string) {
 	return fmt.Sprintf("%s %.1f%% vs %s", arrow, pct, vs), class
 }
 
+// KPIIcons are the D-077 icons of the KPI cards, by label (Savings rate is fixed in the template).
+var KPIIcons = map[string]string{"Net worth": "scale", "Assets": "wallet", "Liabilities": "trending-down", "Income": "arrow-down-to-line", "Spent": "arrow-up-from-line"}
+
 type KPI struct {
-	Label, Colour     string
-	Paise             int64
-	Delta, DeltaClass string
-	ID, DeltaID, Note string // test ids of the value and the delta; Note sits under the delta
+	Label, Colour, Icon string
+	Paise               int64
+	Delta, DeltaClass   string
+	ID, DeltaID, Note   string // test ids of the value and the delta; Note sits under the delta
 }
 
 type DueChip struct{ Name, Href string }
@@ -149,7 +152,7 @@ func BalanceDelta(cur, prev int64, higherIsGood bool) (text, class string) {
 func BalanceKPIs(s NetWorthSeries, note string) []KPI {
 	n := len(s.Values)
 	card := func(label, colour, id, deltaID string, series []int64, higherGood bool) KPI {
-		k := KPI{Label: label, Colour: colour, Paise: series[n-1], ID: id, DeltaID: deltaID}
+		k := KPI{Label: label, Colour: colour, Icon: KPIIcons[label], Paise: series[n-1], ID: id, DeltaID: deltaID}
 		if n > 1 {
 			k.Delta, k.DeltaClass = BalanceDelta(series[n-1], series[n-2], higherGood)
 		}

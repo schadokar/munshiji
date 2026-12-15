@@ -14,7 +14,7 @@ import (
 
 // Funcs are the template funcs available to every page.
 var Funcs = template.FuncMap{"inr": inr, "inrShort": inrShort, "inrWhole": inrWhole, "pct": pct, "date": date, "abs": abs, "sub100": func(n int) int { return 100 - n }, "lower": strings.ToLower,
-	"add": func(a, b int64) int64 { return a + b }, "hx": hx, "hasprefix": strings.HasPrefix, "has": has, "dict": dict}
+	"add": func(a, b int64) int64 { return a + b }, "hx": hx, "hasprefix": strings.HasPrefix, "has": has, "dict": dict, "icon": icon}
 
 // inr formats paise as ₹12,34,567 (models.FormatINR) with a typographic minus.
 func inr(paise int64) string { return minus(models.FormatINR(paise)) }
@@ -28,6 +28,14 @@ func inrShort(paise int64) string { return minus(models.FormatINRShort(paise)) }
 // hx is the attribute set that makes an input refresh the Live panel (300 ms after typing stops).
 func hx() template.HTMLAttr {
 	return `hx-post="/checkins/preview" hx-trigger="input changed delay:300ms" hx-target="#live" hx-include="#checkin"`
+}
+
+// icon draws a sprite symbol (D-075); the id is code, never user input.
+func icon(id string) template.HTML {
+	if id == "" {
+		return ""
+	}
+	return template.HTML(`<svg class="ic" aria-hidden="true"><use href="/static/icons.svg#i-` + id + `"/></svg>`)
 }
 
 // dict builds a map so one template can hand several values to another.

@@ -15,25 +15,25 @@
   </div>
 
   <section class="card sec" id="s1">
-    <header><span class="n">1</span><h2>Assets</h2><span class="sum" id="sumA">{{inr .Panel.Assets}}</span><span class="chev">▾</span></header>
+    <header><span class="n">1</span><h2>{{icon "wallet"}}Assets</h2><span class="sum" id="sumA">{{inr .Panel.Assets}}</span><span class="chev">▾</span></header>
     <div class="body">
-      {{range .Assets}}<div class="group"><b>{{.Title}}</b>{{if eq .Title "Brokerages"}} <span>(cash = unused funds; holdings sit underneath)</span>{{end}}</div>
+      {{range .Assets}}<div class="group"><b>{{icon .Icon}}{{.Title}}</b>{{if eq .Title "Brokerages"}} <span>(cash = unused funds; holdings sit underneath)</span>{{end}}</div>
       {{range .Rows}}{{template "acctrow" .}}{{end}}{{end}}
       <div class="hint">Missing an account? <a href="/accounts">Add it in Accounts</a>.</div>
     </div>
   </section>
 
   <section class="card sec" id="s2">
-    <header><span class="n">2</span><h2>Liabilities</h2><span class="sum" id="sumL">{{inr .Panel.Liabilities}}</span><span class="chev">▾</span></header>
+    <header><span class="n">2</span><h2>{{icon "trending-down"}}Liabilities</h2><span class="sum" id="sumL">{{inr .Panel.Liabilities}}</span><span class="chev">▾</span></header>
     <div class="body">
-      {{range .Liabilities}}<div class="group"><b>{{.Title}}</b></div>
+      {{range .Liabilities}}<div class="group"><b>{{icon .Icon}}{{.Title}}</b></div>
       {{range .Rows}}{{template "acctrow" .}}{{end}}{{end}}
       <div class="hint">Enter what you owe as a positive number. Missing one? <a href="/accounts">Add it in Accounts</a>.</div>
     </div>
   </section>
 
   <section class="card sec" id="s3">
-    <header><span class="n">3</span><h2>Income</h2><span class="sum" id="sumI">{{inr .Panel.Income}}</span><span class="chev">▾</span></header>
+    <header><span class="n">3</span><h2>{{icon "arrow-down-to-line"}}Income</h2><span class="sum" id="sumI">{{inr .Panel.Income}}</span><span class="chev">▾</span></header>
     <div class="body">
       <div id="inc-rows">{{range .Income}}{{template "incrow" .}}{{end}}</div>
       <button type="button" class="link" id="addi" hx-get="/checkins/rows/income?profile={{.Slug}}" data-newrow hx-target="#inc-rows" hx-swap="beforeend">+ add income line</button>
@@ -41,7 +41,7 @@
   </section>
 
   <section class="card sec closed" id="s4">
-    <header><span class="n">4</span><h2>Contributions</h2><span class="sum" id="sumC">{{inr .Panel.Contributions}}</span><span class="chev">▾</span></header>
+    <header><span class="n">4</span><h2>{{icon "piggy-bank"}}Contributions</h2><span class="sum" id="sumC">{{inr .Panel.Contributions}}</span><span class="chev">▾</span></header>
     <div class="body">
       {{range .Contributions}}{{template "conrow" .}}{{end}}
       <div class="hint">Money you put into investments and loans this month (SIPs, deposits, EMIs).</div>
@@ -49,7 +49,7 @@
   </section>
 
   <section class="card sec" id="s5">
-    <header><span class="n">5</span><h2>Expenses</h2><span class="sum" id="sumX">{{inr .Panel.Tracked}}</span><span class="chev">▾</span></header>
+    <header><span class="n">5</span><h2>{{icon "receipt"}}Expenses</h2><span class="sum" id="sumX">{{inr .Panel.Tracked}}</span><span class="chev">▾</span></header>
     <div class="body">
       <div class="subtabs"><button type="button" class="on" data-tab="exp">Expenses</button><button type="button" data-tab="wd" title="Investment or loan to your own cash account (FD maturity, MF redemption)">Withdrawals ({{len .Withdrawals}})</button></div>
       <div id="tab-exp">
@@ -68,7 +68,7 @@
 
   {{if .FX}}
   <section class="card sec" id="s6">
-    <header><span class="n">6</span><h2>FX rates</h2><span class="sum">—</span><span class="chev">▾</span></header>
+    <header><span class="n">6</span><h2>{{icon "globe"}}FX rates</h2><span class="sum">—</span><span class="chev">▾</span></header>
     <div class="body">
       {{range .FX}}<div class="row"><div class="name"><b>1 {{.Currency}} =</b> <small>₹ at this check-in</small></div><div></div>
         <input class="amt" name="fx.{{.Currency}}" value="{{.Value}}" aria-label="{{.Currency}} rate" inputmode="decimal" pattern="[0-9]+(\.[0-9]+)?" required {{hx}}></div>{{end}}

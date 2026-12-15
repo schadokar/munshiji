@@ -3,9 +3,9 @@ package view
 type Pair struct{ K, V string }
 
 type SetMenu struct {
-	Key, Label string
-	OwnerOnly  bool
-	Divider    bool // a rule before this entry
+	Key, Label, Icon string
+	OwnerOnly        bool
+	Divider          bool // a rule before this entry
 }
 
 // SetRow is one line of the Profiles, Tags and Categories lists. EditHref opens the edit drawer;
