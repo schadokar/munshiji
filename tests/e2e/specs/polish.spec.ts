@@ -1,11 +1,11 @@
 import { test, expect } from '../fixtures';
 import { archiveAccounts } from '../lib/cleanup';
-import { htmxIdle, profileId } from '../lib/ui';
+import { checkinDate, htmxIdle, profileId } from '../lib/ui';
 
 // T-35: the production polish pass (D-071). Computed styles, not pixels.
 test.afterAll(async ({ baseURL }, info) => archiveAccounts(baseURL!, info.project.name));
 
-const form = () => `/checkins/new?profile=${profileId('Shubham')}&date=2026-12-15`;
+const form = () => `/checkins/new?profile=${profileId('Shubham')}&date=${checkinDate()}`;
 const css = (loc: any, prop: string) => loc.evaluate((e: Element, p: string) => getComputedStyle(e).getPropertyValue(p), prop);
 // WCAG contrast of the element's text colour on its own background (opaque colours only)
 const contrast = (loc: any) => loc.evaluate((e: Element) => {

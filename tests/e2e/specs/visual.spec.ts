@@ -1,5 +1,5 @@
 import { test, expect } from '../fixtures';
-import { htmxIdle, profileId } from '../lib/ui';
+import { checkinDate, htmxIdle, profileId } from '../lib/ui';
 
 // V cases: screenshot baselines (tests/e2e/specs/visual.spec.ts-snapshots/). A changed baseline is
 // reviewed by eye: `npm run update` rewrites them. The footer carries the build version, so it is masked.
@@ -59,7 +59,7 @@ test('X-04 amount columns are right-aligned in every table', async ({ page }) =>
 
 test.describe('X-09 narrower than 1024 px', () => {
   test.use({ viewport: { width: 900, height: 800 } });
-  for (const [name, url] of [['dashboard', '/'], ['accounts', '/accounts'], ['reports', '/reports?from=2026-10&to=2026-11'], ['check-in form', `/checkins/new?profile=${'P'}&date=2026-12-15`]] as const) {
+  for (const [name, url] of [['dashboard', '/'], ['accounts', '/accounts'], ['reports', '/reports?from=2026-10&to=2026-11'], ['check-in form', `/checkins/new?profile=${'P'}&date=${checkinDate()}`]] as const) {
     test(`${name}: the sidebar collapses and nothing scrolls sideways`, async ({ page }) => {
       await ready(page, url.replace('P', profileId('Shubham')));
       const side = await page.locator('.side').boundingBox();
@@ -73,7 +73,7 @@ test.describe('X-09 narrower than 1024 px', () => {
 });
 
 test('C-26 the Live panel stays in view while the form scrolls', async ({ page }) => {
-  await ready(page, `/checkins/new?profile=${profileId('Shubham')}&date=2026-12-15`);
+  await ready(page, `/checkins/new?profile=${profileId('Shubham')}&date=${checkinDate()}`);
   const panel = page.locator('#live');
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await page.waitForTimeout(100);

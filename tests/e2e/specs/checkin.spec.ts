@@ -1,8 +1,8 @@
 import { test, expect } from '../fixtures';
-import { htmxIdle, live, profileId, rupees } from '../lib/ui';
+import { checkinDate, htmxIdle, live, profileId, rupees } from '../lib/ui';
 
 // a date no seeded check-in uses, so the form opens as a new check-in prefilled from the last one
-const form = () => `/checkins/new?profile=${profileId('Shubham')}&date=2026-12-15`;
+const form = () => `/checkins/new?profile=${profileId('Shubham')}&date=${checkinDate()}`;
 
 test('C-06 changing a balance updates the Live panel after ~300 ms', async ({ page }) => {
   await page.goto(form());
