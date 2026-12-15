@@ -11,9 +11,9 @@ type SetMenu struct {
 // SetRow is one line of the Profiles, Tags and Categories lists. EditHref opens the edit drawer;
 // the archive button posts Hidden to ArchiveAction.
 type SetRow struct {
-	Name, Meta, EditHref, ArchiveAction string
-	Archived                            bool
-	Hidden                              []Pair
+	Name, Icon, Meta, EditHref, ArchiveAction string
+	Archived                                  bool
+	Hidden                                    []Pair
 }
 
 type LoginRow struct {

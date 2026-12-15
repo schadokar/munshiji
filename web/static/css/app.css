@@ -98,6 +98,8 @@ button.wide{width:100%}
 .tx{display:grid;grid-template-columns:150px 170px minmax(0,1fr) 120px;gap:10px;align-items:center;min-height:44px;padding:0 16px;border-top:1px solid var(--line)}
 .block header+.tx{border-top:0}
 .cat{display:inline-flex;align-items:center;gap:6px}
+.ic{width:14px;height:14px;flex-shrink:0;vertical-align:-2px}
+.srow .ic{margin-right:6px}
 .sq{width:8px;height:8px;border-radius:2px;border:1px solid var(--line);display:inline-block}
 .txfoot{display:flex;gap:14px;align-items:center;padding:12px 16px;border-top:var(--outline);font-size:13px;background:var(--surface-2)}
 .meter{flex:1;max-width:280px;height:10px;border:var(--outline);border-radius:99px;overflow:hidden;display:flex;background:var(--surface-2)}

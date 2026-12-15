@@ -26,6 +26,20 @@ func colourOf(category string) string {
 	return "#a1a1aa"
 }
 
+// categoryIcons map the seeded categories to Lucide symbols in /static/icons.svg (D-075); others get tag.
+var categoryIcons = map[string]string{"Salary": "briefcase", "Side income": "laptop", "Interest": "percent", "Dividends": "trending-up",
+	"Rent received": "key-round", "Gift received": "gift", "Other income": "circle-plus", "Rent": "house", "Groceries": "shopping-basket",
+	"Utilities": "zap", "Dining out": "utensils", "Transport": "bus", "Shopping": "shopping-bag", "Health": "heart-pulse",
+	"Education": "graduation-cap", "Travel": "plane", "Entertainment": "clapperboard", "Insurance": "shield-check",
+	"Family transfer": "hand-coins", "Other": "ellipsis"}
+
+func iconOf(category string) string {
+	if i, ok := categoryIcons[category]; ok {
+		return i
+	}
+	return "tag"
+}
+
 // transactions is the read-only list of expenses and withdrawals, one block per check-in, newest
 // first (D-049). The default range is the last 3 months.
 func (s *Server) transactions(w http.ResponseWriter, r *http.Request, c *reqCtx) error {
@@ -93,7 +107,7 @@ func (s *Server) transactions(w http.ResponseWriter, r *http.Request, c *reqCtx)
 				}
 				b.Tracked += amt
 				if !q.Withdrawals && (q.Category == "" || q.Category == cat) && (q.Account == "" || q.Account == from) {
-					b.Rows = append(b.Rows, view.TxRow{Category: cat, Colour: colourOf(cat), Account: from, Note: t.Note, Paise: amt})
+					b.Rows = append(b.Rows, view.TxRow{Category: cat, Colour: colourOf(cat), Icon: iconOf(cat), Account: from, Note: t.Note, Paise: amt})
 				}
 				continue
 			}

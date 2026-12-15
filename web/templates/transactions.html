@@ -22,7 +22,7 @@
   <header><b class="month">{{.Date.Format "Jan 2006"}}</b>{{if not $.Solo}}<span class="who">{{.Profile}}</span>{{end}}
     <span class="muted">check-in {{.Date.Format "2 Jan"}}</span><a class="edit" href="/checkins/{{.ID}}">Edit in check-in →</a></header>
   {{range .Rows}}<div class="tx" data-testid="tx-row">
-    <span class="cat">{{if .Colour}}<i class="sq" style="background:{{.Colour}}"></i>{{end}}{{.Category}}</span>
+    <span class="cat">{{if .Colour}}<i class="sq" style="background:{{.Colour}}"></i>{{end}}{{if .Icon}}<svg class="ic" aria-hidden="true"><use href="/static/icons.svg#i-{{.Icon}}"/></svg>{{end}}{{.Category}}</span>
     <span class="muted">{{.Account}}</span><span>{{if .Note}}{{.Note}}{{else}}<span class="muted">—</span>{{end}}</span>
     <span class="r">{{inr .Paise}}</span></div>
   {{else}}<div class="empty">{{if $.Withdrawals}}No withdrawals.{{else}}No expenses listed. Everything except loan interest is untracked.{{end}}</div>{{end}}

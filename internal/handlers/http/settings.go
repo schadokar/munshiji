@@ -168,7 +168,7 @@ func (s *Server) renderSettings(w http.ResponseWriter, r *http.Request, c *reqCt
 			if n := uses[ct.ID]; n > 0 {
 				meta = plural(n, "use")
 			}
-			pg.Rows = append(pg.Rows, view.SetRow{Name: ct.Name, Meta: meta, Archived: ct.Archived, EditHref: "/settings/drawer?kind=category&type=" + ct.Type + "&id=" + string(ct.ID),
+			pg.Rows = append(pg.Rows, view.SetRow{Name: ct.Name, Icon: iconOf(ct.Name), Meta: meta, Archived: ct.Archived, EditHref: "/settings/drawer?kind=category&type=" + ct.Type + "&id=" + string(ct.ID),
 				ArchiveAction: "/settings/categories/archive", Hidden: []view.Pair{{K: "id", V: string(ct.ID)}, {K: "type", V: ct.Type}}})
 		}
 	case "logins":
