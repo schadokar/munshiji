@@ -22,7 +22,7 @@ type fakePack struct{}
 func (fakePack) Pack() models.Pack {
 	return models.Pack{Market: "in", BaseCurrency: "INR", Categories: []models.Category{
 		{Name: "Salary", Type: "income"}, {Name: "Interest", Type: "income"}, {Name: "Rent", Type: "expense"},
-	}}
+	}, Tags: []string{"Salary", "Travel"}}
 }
 
 type fakeImporter struct{ calls int }
@@ -373,5 +373,49 @@ func TestLogin_ConcurrentGuessesAreLimited(t *testing.T) {
 	wg.Wait()
 	if bad > 5 || blocked < 15 {
 		t.Fatalf("verified %d guesses, blocked %d; want at most 5 and at least 15", bad, blocked)
+	}
+}
+
+func TestTags_T35_02_SetupSeeds(t *testing.T) {
+	e := newAuthEnv(t)
+	e.setup(t)
+	if n := e.count(t, `SELECT count(*) FROM tags`); n != 2 {
+		t.Fatalf("tags = %d", n)
+	}
+}
+
+func TestTags_T35_03_04_Backfill(t *testing.T) {
+	e := newAuthEnv(t)
+	ctx, ts := context.Background(), NewTagStore(e.db)
+	names := []string{"Salary", "Travel", "Home"}
+	exec := func(q string) {
+		t.Helper()
+		if _, err := e.db.Exec(q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// empty table gains all, a second run adds nothing
+	for i, want := range []int{3, 3} {
+		if err := ts.EnsureTags(ctx, names, e.clk.Now()); err != nil {
+			t.Fatal(err)
+		}
+		if n := e.count(t, `SELECT count(*) FROM tags`); n != want {
+			t.Fatalf("run %d: tags = %d", i, n)
+		}
+	}
+	// user tag, archived pack tag and a lowercase twin all survive
+	exec(`DELETE FROM tags`)
+	exec(`INSERT INTO tags(id,name,archived_at,created_at,updated_at) VALUES ('a','Holiday',NULL,'x','x'),('b','Travel','2026-01-01','x','x'),('c','salary',NULL,'x','x')`)
+	if err := ts.EnsureTags(ctx, names, e.clk.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if n := e.count(t, `SELECT count(*) FROM tags`); n != 4 { // Holiday, Travel, salary + Home
+		t.Fatalf("tags = %d", n)
+	}
+	if n := e.count(t, `SELECT count(*) FROM tags WHERE name='Travel' AND archived_at IS NOT NULL`); n != 1 {
+		t.Fatal("Travel was changed")
+	}
+	if n := e.count(t, `SELECT count(*) FROM tags WHERE lower(name)='salary'`); n != 1 {
+		t.Fatal("second Salary added")
 	}
 }

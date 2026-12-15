@@ -26,3 +26,6 @@ kinds:
 categories:
   income: [Salary, Side income, Interest, Dividends, Rent received, Gift received, Other income]
   expense: [Rent, Groceries, Utilities, Dining out, Transport, Shopping, Health, Education, Travel, Entertainment, Insurance, Family transfer, Other]
+
+# Account purpose tags (D-071): bank and cash accounts first, then credit cards.
+tags: [Salary, Expenses, Savings, Emergency, Investment, Retirement, Tax saving, Education, Home, Lent, Travel, Entertainment, Dining, Groceries, Shopping, Bills]

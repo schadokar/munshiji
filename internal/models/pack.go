@@ -19,12 +19,13 @@ type Category struct {
 	Archived bool
 }
 
-// Pack is a market pack: base currency, account kinds, seed categories.
+// Pack is a market pack: base currency, account kinds, seed categories and account tags (D-071).
 type Pack struct {
 	Market       string
 	BaseCurrency Currency
 	Kinds        []Kind
 	Categories   []Category
+	Tags         []string
 }
 
 // Overlay is the user's file layered over the pack (D-010): kinds to add or

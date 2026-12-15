@@ -151,3 +151,17 @@ func TestOverlay_Load(t *testing.T) {
 		t.Fatalf("overlay: %+v %v", o, err)
 	}
 }
+
+func TestTags_T35_01(t *testing.T) {
+	p := embedded(t)
+	want := "Salary Expenses Savings Emergency Investment Retirement Tax saving Education Home Lent Travel Entertainment Dining Groceries Shopping Bills"
+	if got := strings.Join(p.Tags, " "); got != want {
+		t.Fatalf("tags = %q", got)
+	}
+	for name, tags := range map[string]string{"duplicate": "[Home, home]", "empty": `[Home, ""]`} {
+		src := head + "kinds:\n  - {id: a, label: A, nature: asset, class: cash}\ntags: " + tags + "\n"
+		if _, err := parsePack("in.yaml", []byte(src)); err == nil || !strings.Contains(err.Error(), "tags[1]") {
+			t.Errorf("%s: err = %v", name, err)
+		}
+	}
+}

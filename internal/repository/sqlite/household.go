@@ -94,6 +94,11 @@ type TagStore struct{ db *sql.DB }
 
 func NewTagStore(db *sql.DB) *TagStore { return &TagStore{db} }
 
+// EnsureTags adds each name unless a tag, active or archived, has it already (case-insensitive) (D-071).
+func (s *TagStore) EnsureTags(ctx context.Context, names []string, now time.Time) error {
+	return ensureTags(ctx, s.db, names, now)
+}
+
 func (s *TagStore) ListTags(ctx context.Context, includeArchived bool) ([]models.Tag, error) {
 	rows, err := gen.New(s.db).ListTags(ctx, flag(includeArchived))
 	out := make([]models.Tag, len(rows))
@@ -124,4 +129,17 @@ func (s *TagStore) GetTag(ctx context.Context, id models.ID) (models.Tag, error)
 		return models.Tag{}, notFound(err, "tag")
 	}
 	return models.Tag{ID: models.ID(r.ID), Name: r.Name, Archived: r.ArchivedAt.Valid}, nil
+}
+
+func ensureTags(ctx context.Context, x interface {
+	ExecContext(context.Context, string, ...any) (sql.Result, error)
+}, names []string, now time.Time) error {
+	for _, n := range names {
+		_, err := x.ExecContext(ctx, `INSERT INTO tags (id, name, created_at, updated_at)
+			SELECT ?1, ?2, ?3, ?3 WHERE NOT EXISTS (SELECT 1 FROM tags WHERE lower(name) = lower(?2))`, string(models.NewID()), n, ts(now))
+		if err != nil {
+			return fmt.Errorf("tag %q: %w", n, err)
+		}
+	}
+	return nil
 }
