@@ -3,7 +3,7 @@ export VERSION
 PKG := github.com/schadokar/munshiji
 LDFLAGS := -X $(PKG)/internal/version.Version=$(VERSION)
 
-.PHONY: up down test gen build cross release-local install-test e2e e2e-fast catalogue demo clean-db
+.PHONY: up down test gen build cross release-local install-test brew-test e2e e2e-fast catalogue demo clean-db
 
 up:
 	docker compose up -d --build
@@ -52,6 +52,12 @@ release-local: cross
 install-test:
 	$(MAKE) release-local VERSION=v0.0.0-ci
 	sh tests/install/test.sh
+
+# Homebrew formula (D-098): render checks, then a real brew install from a local tap. macOS or Linux with brew.
+brew-test:
+	sh tests/homebrew/test.sh
+	$(MAKE) release-local VERSION=v0.0.0-ci
+	sh tests/homebrew/brew-test.sh
 
 # Browser and visual tests (D-056): Playwright in Chromium, Firefox and WebKit against the real binary.
 # Node is a dev-only tool; nothing under tests/e2e is embedded. "make e2e UPDATE=1" rewrites the screenshot baselines.
