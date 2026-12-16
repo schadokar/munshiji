@@ -19,6 +19,11 @@ async function ready(page: Page, url: string) {
   await htmxIdle(page);
   await page.evaluate(() => document.fonts.ready);
 }
+// the sign-in/setup card alone, 24 px of page background around it
+async function shotCard(page: Page, name: string) {
+  const b = (await page.locator('.authbox').boundingBox())!;
+  await page.screenshot({ path: path.join(mediaDir, name + '.png'), clip: { x: b.x - 24, y: b.y - 24, width: b.width + 48, height: b.height + 48 } });
+}
 const shot = (page: Page, name: string) => page.screenshot({ path: path.join(mediaDir, name + '.png') });
 
 const pages: [string, string][] = [
@@ -56,15 +61,15 @@ test('page account-timeline', async ({ page }) => {
 test('setup and login, from a fresh plain server', async ({ browser }) => {
   const app = await start('serve'); // no demo banner or sign-in hint
   try {
-    const ctx = await browser.newContext({ baseURL: app.baseURL, storageState: { cookies: [], origins: [] } });
+    const ctx = await browser.newContext({ baseURL: app.baseURL, storageState: { cookies: [], origins: [] }, deviceScaleFactor: 2 });
     const page = await ctx.newPage();
     await ready(page, '/'); // a fresh install redirects to /setup
-    await shot(page, 'setup');
+    await shotCard(page, 'setup');
     const api = await request.newContext({ baseURL: app.baseURL });
     const pw = 'correct-horse-1';
     expect((await api.post('/setup', { form: { market: 'in', username: 'meera', password: pw, confirm: pw } })).ok()).toBe(true);
     await ready(page, '/login');
-    await shot(page, 'login');
+    await shotCard(page, 'login');
     await ctx.close();
   } finally {
     stop(app.proc.pid!, app.dataDir);
