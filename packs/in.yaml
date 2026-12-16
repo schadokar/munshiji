@@ -7,6 +7,7 @@ kinds:
   - {id: savings,          label: Savings account,   nature: asset,     class: cash, catalogue: bank}
   - {id: current_account,  label: Current account,   nature: asset,     class: cash, catalogue: bank}
   - {id: cash_in_hand,     label: Cash in hand,      nature: asset,     class: cash}
+  - {id: prepaid_wallet,   label: Prepaid wallet,    nature: asset,     class: cash}
   - {id: credit_card,      label: Credit card,       nature: liability, class: cash}
   - {id: brokerage,        label: Brokerage account, nature: asset,     class: cash, catalogue: brokerage}
   - {id: mutual_fund,      label: Mutual fund,       nature: asset,     class: investment, catalogue: mf, requires_parent: brokerage}
