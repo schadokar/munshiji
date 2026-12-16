@@ -44,6 +44,16 @@ jobs:
         shell: powershell
         run: .\tests\install\test.ps1
 
+  # Formula rendered from a local dist/ and installed with brew (D-098).
+  brew:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5 # v5.5.0
+        with:
+          go-version-file: go.mod
+      - run: make brew-test
+
   # Browser suite (Playwright, D-056). The make target skips itself until tests/e2e exists.
   e2e:
     if: github.event_name == 'pull_request'
