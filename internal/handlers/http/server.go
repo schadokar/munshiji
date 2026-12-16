@@ -46,6 +46,7 @@ type Deps struct {
 	DataDir     string // shows where overlay.yaml lives
 	Clock       models.Clock
 	Version     string
+	Demo        bool // `munshiji demo`: banner on every page, credentials hint on sign-in
 	Log         *slog.Logger
 }
 
@@ -332,7 +333,7 @@ func (s *Server) requestContext(r *http.Request, login models.Login, token strin
 
 func (s *Server) render(w http.ResponseWriter, status int, page string, data any) error {
 	var buf bytes.Buffer
-	if err := view.Render(&buf, web.FS, page, data); err != nil {
+	if err := view.Render(&buf, web.FS, page, data, s.Demo); err != nil {
 		return err
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")

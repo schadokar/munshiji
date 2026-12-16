@@ -50,6 +50,9 @@ th{height:auto;color:var(--muted);font-size:11px;font-weight:500;text-transform:
 button.wide{width:100%}
 .error{background:var(--spending-soft);border:1px solid var(--spending);border-radius:8px;padding:8px 10px;margin:0 0 12px}
 
+.demo-banner{background:var(--accent);color:#fff;text-align:center;font-size:13px;font-weight:600;line-height:18px;padding:4px 10px}
+.demo-banner+.app{min-height:calc(100vh - 26px)} /* no page scroll just for the banner */
+
 /* app shell */
 .app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
 .side{background:var(--surface);border-right:1px solid var(--line);padding:18px 12px;display:flex;flex-direction:column;gap:2px}

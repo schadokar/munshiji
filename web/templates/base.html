@@ -11,6 +11,7 @@
 <script src="/static/js/datepick.js" defer></script>
 </head>
 <body>
+{{if demo}}<div class="demo-banner" data-testid="demo-banner">Demo: sample data, reset on next start.</div>{{end}}
 {{template "body" .}}
 </body>
 </html>{{end}}
