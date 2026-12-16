@@ -49,7 +49,7 @@ func TestLoansListAndSelection(t *testing.T) { // N-01 (H part), UT-7.1
 func TestLoanSummary(t *testing.T) { // N-02, N-03
 	d := loansPage(t, newEnv(t, true), "")
 	for id, want := range map[string]string{
-		"outstanding": "₹24,82,798", "rate": "8.50% · ₹42,100", "payoff": "Apr 2033", "interest-left": "₹7.6 L", "expected": "₹27,05,823", "gap": "▼ ₹2.2 L",
+		"outstanding": "₹24,82,798", "rate": "8.50% · ₹42,100", "payoff": "Apr 2033", "interest-left": "₹7.6 L", "sanctioned": "₹36,50,000", "gap": "▼ ₹2.2 L",
 	} {
 		if got := stat(d, id); !strings.Contains(got, want) {
 			t.Errorf("%s = %q, want %q", id, got, want)
@@ -154,8 +154,8 @@ func TestChangeRate(t *testing.T) { // UT-7.3, N-06, N-07, X-14
 		!strings.Contains(stat(d, "interest-left"), "₹7.2 L") {
 		t.Errorf("projection did not use 8.25%%: %q / %q", stat(d, "payoff"), stat(d, "interest-left"))
 	}
-	if stat(d, "expected") != "Expected by schedule ₹27,05,823 from terms + rate history" && !strings.Contains(stat(d, "expected"), "₹27,05,823") {
-		t.Errorf("older months must not change: %q", stat(d, "expected"))
+	if !strings.Contains(stat(d, "gap"), "▼ ₹2.2 L") { // the schedule behind Gap keeps older months' rates
+		t.Errorf("older months must not change: %q", stat(d, "gap"))
 	}
 	if d.Find(`[data-testid="emi-row"]`).First().Find("td").Last().Text() != "8.50%" {
 		t.Error("the Nov row keeps the rate in effect on its date")

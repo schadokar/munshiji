@@ -18,14 +18,15 @@
         <a class="btn btn-secondary" data-testid="edit-terms" href="/accounts" hx-get="/accounts/{{.ID}}/edit" hx-target="#drawer-body">Edit terms</a>
         <button type="button" class="secondary" id="cr" hx-get="/loans/{{.ID}}/rate" hx-target="#drawer-body">Change rate</button></div>
       <div class="stats">
-        <div class="stat" data-testid="stat-outstanding"><div class="k">Outstanding</div><div class="v">{{inr .Outstanding}}</div><div class="n">of {{inr .Principal}} sanctioned · after latest EMI, as per statement</div></div>
+        <div class="stat" data-testid="stat-outstanding"><div class="k">Outstanding</div><div class="v">{{inr .Outstanding}}</div><div class="n">after latest EMI, as per statement</div></div>
+        <div class="stat" data-testid="stat-sanctioned"><div class="k">Sanctioned</div><div class="v">{{inrWhole .Principal}}</div><div class="n">principal at the start</div></div>
         <div class="stat" data-testid="stat-rate"><div class="k">Rate · EMI</div><div class="v">{{printf "%.2f" .Rate}}% · {{inr .EMI}}</div><div class="n">EMI as per bank</div></div>
         {{if .ProjectionError}}<div class="stat wide" data-testid="projection-error"><div class="k">Projection</div><div class="n bad">{{.ProjectionError}}</div></div>
         {{else}}
         <div class="stat" data-testid="stat-payoff"><div class="k">Projected payoff</div><div class="v">{{.Payoff}}</div><div class="n">{{.EMIsLeft}} EMIs left at current rate</div></div>
         <div class="stat" data-testid="stat-interest-left"><div class="k">Interest left</div><div class="v">{{inrShort .InterestLeft}}</div><div class="n">if nothing changes</div></div>
         {{end}}
-        <div class="stat" data-testid="stat-expected"><div class="k">Expected by schedule</div><div class="v">{{inrWhole .Expected}}</div><div class="n">from terms + rate history</div></div>
+        {{/* "Expected by schedule" (.Expected) hidden until phase 3 decides whether to show it */}}
         <div class="stat" data-testid="stat-gap"><div class="k">Gap</div>
           <div class="v{{if not .OnSchedule}}{{if lt .Gap 0}} good{{else if gt .Gap 0}} bad{{end}}{{end}}">{{if .OnSchedule}}₹0{{else if lt .Gap 0}}▼ {{inrShort (abs .Gap)}}{{else}}▲ {{inrShort .Gap}}{{end}}</div>
           <div class="n">{{if .OnSchedule}}on schedule{{else if lt .Gap 0}}ahead of schedule{{if .Prepaid}}: {{inrShort .Prepaid}} prepaid in {{.PrepaidMonth}}{{if .GapRest}} + {{inr .GapRest}} less interest and drift{{end}}{{end}}{{else}}behind schedule{{end}}</div></div>
