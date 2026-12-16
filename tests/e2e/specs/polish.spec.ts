@@ -98,13 +98,13 @@ test('T-35.6 check-ins list and commitments: 14px text, ink links, padded empty 
   if (await empty.count()) expect(parseInt(await css(empty, 'padding-top'))).toBeGreaterThanOrEqual(24);
 });
 
-test('T-35.7 Loans: Gap is neutral at 0 and Expected shows whole rupees', async ({ page }) => {
+test('T-35.7 Loans: Gap is neutral at 0 and Sanctioned shows whole rupees', async ({ page }) => {
   await page.goto('/loans');
   const n = await page.locator('[data-testid="loan-item"]').count();
   for (let i = 0; i < n; i++) {
     await page.locator('[data-testid="loan-item"]').nth(i).click();
-    const exp = await page.locator('[data-testid="stat-expected"] .v').innerText();
-    expect(exp).toMatch(/^₹[\d,]+$/);
+    const amt = await page.locator('[data-testid="stat-sanctioned"] .v').innerText();
+    expect(amt).toMatch(/^₹[\d,]+$/);
     const gap = page.locator('[data-testid="stat-gap"] .v');
     if ((await gap.innerText()).startsWith('₹0')) expect(await css(gap, 'color')).toBe('rgb(24, 24, 27)');
   }
