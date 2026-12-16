@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"io"
 	"net"
 	"net/http"
 	"os"
@@ -125,5 +126,41 @@ func TestServe_T19_04_CorruptDBRefusesToStart(t *testing.T) {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("message lacks %q: %v", want, err)
 		}
+	}
+}
+
+// T-48.1: no arguments serves; unknown commands still error with usage.
+func TestRun_T48_1_NoArgsServes(t *testing.T) {
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	addr := l.Addr().String()
+	l.Close()
+	t.Setenv("MUNSHIJI_ADDR", addr)
+	t.Setenv("MUNSHIJI_DATA_DIR", t.TempDir())
+
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- run(ctx, nil, os.Stdin, os.Stdout) }()
+	var resp *http.Response
+	for i := 0; i < 50; i++ {
+		if resp, err = http.Get("http://" + addr + "/healthz"); err == nil {
+			resp.Body.Close()
+			break
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	cancel()
+	if err := <-done; err != nil {
+		t.Fatalf("shutdown: %v", err)
+	}
+
+	err = run(context.Background(), []string{"foo"}, os.Stdin, io.Discard)
+	if err == nil || !strings.Contains(err.Error(), "usage: munshiji") {
+		t.Fatalf("unknown command: %v", err)
 	}
 }

@@ -1,0 +1,43 @@
+class Munshiji < Formula
+  desc "Local-first personal finance app"
+  homepage "https://github.com/schadokar/munshiji"
+  version "@VERSION@"
+
+  on_macos do
+    on_arm do
+      url "@BASE@/download/@TAG@/munshiji_@TAG@_darwin_arm64.tar.gz"
+      sha256 "@SHA_DARWIN_ARM64@"
+    end
+    on_intel do
+      url "@BASE@/download/@TAG@/munshiji_@TAG@_darwin_amd64.tar.gz"
+      sha256 "@SHA_DARWIN_AMD64@"
+    end
+  end
+
+  on_linux do
+    on_arm do
+      url "@BASE@/download/@TAG@/munshiji_@TAG@_linux_arm64.tar.gz"
+      sha256 "@SHA_LINUX_ARM64@"
+    end
+    on_intel do
+      url "@BASE@/download/@TAG@/munshiji_@TAG@_linux_amd64.tar.gz"
+      sha256 "@SHA_LINUX_AMD64@"
+    end
+  end
+
+  def install
+    bin.install "munshiji"
+  end
+
+  service do
+    run [opt_bin/"munshiji", "serve"]
+    environment_variables MUNSHIJI_NO_BROWSER: "1"
+    keep_alive true
+    log_path var/"log/munshiji.log"
+    error_log_path var/"log/munshiji.log"
+  end
+
+  test do
+    assert_match version.to_s, shell_output("#{bin}/munshiji version")
+  end
+end

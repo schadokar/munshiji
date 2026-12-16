@@ -22,17 +22,66 @@ easy to read off a statement, and spending can be derived from them.
 
 ## Quick start
 
-### Download a binary
+### Install
 
-Download the archive for your system from the Releases page, check it against `checksums.txt`,
-unpack it and run it:
+macOS and Linux:
 
 ```
-./munshiji serve
+curl -fsSL https://raw.githubusercontent.com/schadokar/munshiji/main/install.sh | sh
 ```
 
-Your browser opens at http://127.0.0.1:7070 and asks you to set up the household. Binaries are not
-code-signed yet, so macOS (Gatekeeper) and Windows (SmartScreen) warn on the first run.
+Windows (PowerShell):
+
+```
+irm https://raw.githubusercontent.com/schadokar/munshiji/main/install.ps1 | iex
+```
+
+The script downloads the latest release for your system, checks its SHA-256 against
+`checksums.txt`, and puts `munshiji` in `~/.local/bin` (macOS, Linux) or
+`%LOCALAPPDATA%\Programs\munshiji` (Windows, added to your user PATH). It needs no admin rights and
+never starts the app. If `~/.local/bin` is not on your PATH it prints the line to add; it does not
+edit your shell profile. Read the script first if you like: `install.sh` and `install.ps1` are at the
+top of this repository.
+
+Then run:
+
+```
+munshiji
+```
+
+Your browser opens at http://127.0.0.1:7070 and asks you to set up the household. `munshiji serve`
+does the same.
+
+- **Pin a version.** Set `MUNSHIJI_VERSION` to a release tag, for example
+  `curl -fsSL https://raw.githubusercontent.com/schadokar/munshiji/main/install.sh | MUNSHIJI_VERSION=v1.0.0 sh`
+  (Windows: `$env:MUNSHIJI_VERSION = 'v1.0.0'` before the `irm` line).
+- **Upgrade.** Run the same one-liner again. Your data is not touched. On Windows, close munshiji
+  first; the script says so if the program is still running.
+- **Uninstall.** Delete the binary (`~/.local/bin/munshiji`, or the `%LOCALAPPDATA%\Programs\munshiji`
+  folder and its entry in your user PATH). Your data stays where it is: `~/Library/Application Support/munshiji`
+  on macOS, `~/.config/munshiji` on Linux, `%AppData%\munshiji` on Windows. It holds your database
+  and backups, so delete it only if you want everything gone.
+- **First-run warnings.** Binaries are not code-signed yet. A script download should not trigger
+  macOS Gatekeeper, but if macOS or Windows SmartScreen does warn about a file you downloaded by
+  hand, that is why.
+
+### Homebrew (macOS and Linux)
+
+```
+brew install schadokar/tap/munshiji
+munshiji
+```
+
+- **Upgrade.** `brew upgrade munshiji`.
+- **Run in the background.** `brew services start munshiji` starts Munshiji now and at every login,
+  without opening a browser; open http://127.0.0.1:7070 yourself. Stop it with
+  `brew services stop munshiji`. It uses the same data as a manual run, so a manual `munshiji` while
+  the service runs fails with "address in use" (both want port 7070). Stop one first.
+- **Uninstall.** `brew uninstall munshiji`. Your data folder stays; see Uninstall above for where it
+  is and why to keep it.
+
+You can also download an archive from the Releases page, check it against `checksums.txt`, unpack it
+and run `./munshiji`.
 
 Other commands:
 
@@ -59,7 +108,7 @@ You need Go 1.27 or newer. No C compiler is needed: the SQLite driver is pure Go
 
 ```
 make build            # writes bin/munshiji
-./bin/munshiji serve
+./bin/munshiji
 ```
 
 ## First run
@@ -265,7 +314,7 @@ handlers call use cases, use cases call ports that the repository implements, an
 about any of them.
 
 ```
-cmd/munshiji/             the binary: serve, version, reset-password; wires everything together
+cmd/munshiji/             the binary: serve (the default), version, reset-password; wires everything together
 cmd/uipreview/            preview server for the web UI with dummy data (not part of the product)
 internal/models/          money, IDs, Scope, domain types and errors; no dependencies
 internal/usecase/         one package per domain, each with its ports (small interfaces)
@@ -280,6 +329,9 @@ packs/                    the embedded market pack
 catalogue/                the embedded bank, brokerage and fund lists
 tools/catalogue/          the program that builds those lists from AMFI data
 tests/e2egoserver/        end-to-end tests of the real binary over HTTP
+tests/install/            tests of install.sh and install.ps1 against a locally built release
+tests/homebrew/           tests of the Homebrew formula renderer and a local brew install
+packaging/homebrew/       formula template and render script (the tap holds only the output)
 ```
 
 ## Development
@@ -291,6 +343,8 @@ make cross            # build all five release targets (macOS arm64/amd64, Windo
 make release-local    # the release archives and checksums.txt in dist/, as a dry run
 make gen              # regenerate the database code with sqlc
 make catalogue        # rebuild the catalogue lists from AMFI's live NAV file
+make install-test     # install.sh against a locally built release
+make brew-test         # the Homebrew formula, installed from a local tap (needs brew)
 make e2e              # the Playwright browser tests, when tests/e2e exists
 make up / make down   # Docker compose
 ```
