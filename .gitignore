@@ -3,6 +3,7 @@
 CLAUDE.md
 kt/
 notes/
+design/
 
 # secrets
 .env
