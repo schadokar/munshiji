@@ -168,3 +168,14 @@ test('T-41.6 icons across the app', async ({ page }) => {
   const labels = page.locator('.kpi .label');
   for (const h of await labels.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) expect(h).toBeLessThan(24);
 });
+
+// T-50.5: the mascot image loads on the sign-in page and the empty dashboard (D-099).
+test('T-50.5 mascot loads on login and the empty dashboard', async ({ page, browser, baseURL }) => {
+  const anon = await browser.newContext({ baseURL });
+  const login = await anon.newPage();
+  await login.goto('/login');
+  expect(await login.locator('img.mascot').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+  await anon.close();
+  await page.goto('/?month=2000-01');
+  expect(await page.locator('[data-testid=dash-empty] img.mascot').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+});
