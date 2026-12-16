@@ -166,17 +166,17 @@ func TestDemo_T52_4_EveryPageAndTotals(t *testing.T) {
 		}
 	}
 	// Hand-computed (see the header of demo.sql): household net worth at the latest check-in is
-	// Meera 1,118,000 assets - 23,500 card = 1,069,500, plus Arjun 259,000 - 767,600 loan = -508,600, so 560,900.
-	if !strings.Contains(dash, `data-testid="nw-value" data-paise="56090000"`) {
-		t.Errorf("dashboard net worth is not ₹5,60,900:\n%s", dash)
+	// Meera 1,862,000 assets - 695,000 owed = 1,167,000, plus Arjun 828,000 - 1,125,000 = -297,000, so 870,000.
+	if !strings.Contains(dash, `data-testid="nw-value" data-paise="87000000"`) {
+		t.Errorf("dashboard net worth is not ₹8,70,000:\n%s", dash)
 	}
-	// Meera's latest month: spending = income 90,000 + cash 267,000 - cash 291,000 - SIP 10,000 = 56,000.
+	// Meera's latest month: spending = income 150,000 + cash 524,000 - cash 568,000 - SIPs and EMIs 44,000 + interest 5,000 = 67,000.
 	v, err := a.web.Checkins.Get(context.Background(), "ck-m-6")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if v.Figures.Spending.Minor != 5_600_000 {
-		t.Errorf("Meera's spending = %d paise, want 5600000", v.Figures.Spending.Minor)
+	if v.Figures.Spending.Minor != 6_700_000 {
+		t.Errorf("Meera's spending = %d paise, want 6700000", v.Figures.Spending.Minor)
 	}
 	// Every check-in is coherent: no negative spending or untracked.
 	list, err := a.web.Checkins.List(context.Background(), mustScope(t, "p-1-meera", "p-2-arjun"), "", "")
@@ -199,6 +199,22 @@ func mustScope(t *testing.T, ids ...models.ID) models.Scope {
 	return s
 }
 
+func TestDemo_DefaultProfileIsArjun(t *testing.T) {
+	a := demoApp(t, "")
+	a.web.Demo = true
+	ts := httptest.NewServer(handlers.NewServer(a.web).Handler())
+	t.Cleanup(ts.Close)
+	jar, _ := cookiejar.New(nil)
+	c := &http.Client{Jar: jar}
+	if _, err := c.PostForm(ts.URL+"/login", url.Values{"username": {"demo"}, "password": {"demo1234"}}); err != nil {
+		t.Fatal(err)
+	}
+	_, body := get(t, c, ts.URL+"/accounts")
+	if !strings.Contains(body, "Home loan") || strings.Contains(body, "Education loan") {
+		t.Errorf("a fresh demo sign-in does not show Arjun's accounts only")
+	}
+}
+
 func TestDemo_T52_7_BannerOnlyInDemoMode(t *testing.T) {
 	a := demoApp(t, "")
 	const banner = "Demo: sample data, reset on next start."
@@ -212,7 +228,7 @@ func TestDemo_T52_7_BannerOnlyInDemoMode(t *testing.T) {
 		}
 		anon := &http.Client{}
 		_, body := get(t, anon, base+"/login")
-		if has := strings.Contains(body, "Demo: demo / demo1234"); has != demo {
+		if has := strings.Contains(body, "Username: demo Password: demo1234"); has != demo {
 			t.Errorf("demo=%v: sign-in hint present = %v", demo, has)
 		}
 		if has := strings.Contains(body, banner); has != demo {

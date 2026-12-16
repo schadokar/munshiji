@@ -228,6 +228,9 @@ func (s *Server) sameOrigin(next http.Handler) http.Handler {
 
 const sessionCookie, scopeCookie = "session", "scope"
 
+// demoProfile is the Scope a demo sign-in starts on: Arjun, from demo.sql.
+const demoProfile = "p-2-arjun"
+
 func (s *Server) setCookie(w http.ResponseWriter, r *http.Request, name, value string, maxAge int) {
 	http.SetCookie(w, &http.Cookie{Name: name, Value: value, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode,
 		Secure: r.TLS != nil, MaxAge: maxAge})
@@ -304,6 +307,9 @@ func (s *Server) requestContext(r *http.Request, login models.Login, token strin
 	if ck, err := r.Cookie(scopeCookie); err == nil {
 		want = ck.Value
 	} else {
+		if s.Demo {
+			want = demoProfile
+		}
 		for _, p := range profiles { // no choice yet: the profile named like the login (D-062)
 			if strings.EqualFold(p.Name, login.Username) {
 				want = string(p.ID)

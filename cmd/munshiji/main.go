@@ -285,7 +285,7 @@ func serve(ctx context.Context, demo bool) error {
 	go func() { errc <- srv.Serve(ln) }()
 	slog.Info("listening", "addr", cfg.Addr, "version", version.Version)
 	if demo {
-		fmt.Printf("Demo at %s: sign in as demo / demo1234; data resets on next start\n", browserURL(cfg.Addr))
+		fmt.Printf("Demo at %s: sign in as \nusername: demo \npassword: demo1234\ndata resets on next start\n", browserURL(cfg.Addr))
 	}
 	openInBrowser(cfg.Addr, os.Getenv, openBrowser)
 
