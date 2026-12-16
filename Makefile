@@ -53,7 +53,7 @@ install-test:
 	$(MAKE) release-local VERSION=v0.0.0-ci
 	sh tests/install/test.sh
 
-# Homebrew formula (D-098): render checks, then a real brew install from a local tap. macOS or Linux with brew.
+# Homebrew formula (D-098; parked until phase 3, D-100): render checks, then a real brew install from a local tap. macOS or Linux with brew.
 brew-test:
 	sh tests/homebrew/test.sh
 	$(MAKE) release-local VERSION=v0.0.0-ci
