@@ -27,12 +27,12 @@ export interface Running {
   proc: ChildProcess;
 }
 
-// start runs ./bin/munshiji on a free port with an empty temp data dir.
-export async function start(): Promise<Running> {
+// start runs ./bin/munshiji (`serve`, or another command such as `demo`) on a free port with an empty temp data dir.
+export async function start(command = 'serve'): Promise<Running> {
   const port = await freePort();
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'munshiji-e2e-'));
   const logFd = fs.openSync(path.join(dataDir, 'server.log'), 'a');
-  const proc = spawn(path.join(repoRoot, 'bin', 'munshiji'), ['serve'], {
+  const proc = spawn(path.join(repoRoot, 'bin', 'munshiji'), [command], {
     env: { ...process.env, MUNSHIJI_DATA_DIR: dataDir, MUNSHIJI_ADDR: `127.0.0.1:${port}`, MUNSHIJI_NO_BROWSER: '1' },
     stdio: ['ignore', logFd, logFd], // the server's log goes to the data dir, not the test output
   });
