@@ -437,4 +437,12 @@ func TestCheckin_T46_06_DatedEntries(t *testing.T) {
 	if got := d.Find(`input[name="con.`+ppfas+`.0.on"]`).AttrOr("value", "?"); got != "2027-03-31" {
 		t.Errorf("empty entry date = %q", got)
 	}
+	// a lone empty entry has no visible ×; an entry with an amount does
+	if d.Find(`[data-testid="con-`+ppfas+`"] .conentry[data-lone]`).Length() != 1 {
+		t.Error("lone empty entry should be data-lone")
+	}
+	d, _ = e.page("/checkins/" + string(e.feb.ID))
+	if d.Find(`[data-testid="con-`+ppfas+`"] .conentry[data-lone]`).Length() != 0 {
+		t.Error("entries with amounts must not be data-lone")
+	}
 }
