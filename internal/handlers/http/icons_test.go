@@ -15,8 +15,8 @@ func TestIcons_T39_01_Sprite(t *testing.T) {
 	if resp.StatusCode != 200 || !strings.HasPrefix(resp.Header.Get("Content-Type"), "image/svg+xml") || len(body) > 24*1024 {
 		t.Errorf("sprite: %d %q, %d bytes", resp.StatusCode, resp.Header.Get("Content-Type"), len(body))
 	}
-	if n := len(regexp.MustCompile(`<symbol id="i-[a-z0-9-]+" viewBox="0 0 24 24"`).FindAllString(body, -1)); n != 57 || strings.Count(body, "<symbol") != 57 {
-		t.Errorf("symbols = %d, want 57", n)
+	if n := len(regexp.MustCompile(`<symbol id="i-[a-z0-9-]+" viewBox="0 0 24 24"`).FindAllString(body, -1)); n != 58 || strings.Count(body, "<symbol") != 58 {
+		t.Errorf("symbols = %d, want 58", n)
 	}
 }
 
