@@ -459,7 +459,7 @@ func (p *postedCheckin) notices() []string {
 }
 
 // parseCheckin reads: acc.<id>, con.<acc>.<k>.val|on, inc.<k>.name|val, exp.<k>.acc|cat|note|val,
-// wd.<k>.from|to|note|val, fx.<CUR>. "remove" names a row (e.g. exp.77) to leave out.
+// wd.<k>.from|to|note|val, fx.<CUR>. "remove" names a row (e.g. exp.77, con.<acc>.<k>) to leave out.
 func (s *Server) parseCheckin(r *http.Request, d *ciData) *postedCheckin {
 	r.ParseForm()
 	p := &postedCheckin{}
@@ -486,6 +486,9 @@ func (s *Server) parseCheckin(r *http.Request, d *ciData) *postedCheckin {
 		in.Balances = append(in.Balances, b)
 	}
 	for _, e := range postedEntries(r) {
+		if skip == "con."+e {
+			continue
+		}
 		if n := money(r.PostFormValue("con." + e + ".val")); n != 0 {
 			on := strings.TrimSpace(r.PostFormValue("con." + e + ".on"))
 			if on == "" {
