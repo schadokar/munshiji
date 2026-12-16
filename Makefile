@@ -3,7 +3,7 @@ export VERSION
 PKG := github.com/schadokar/munshiji
 LDFLAGS := -X $(PKG)/internal/version.Version=$(VERSION)
 
-.PHONY: up down test gen build cross release-local install-test brew-test e2e e2e-fast catalogue demo clean-db
+.PHONY: up down test gen build cross release-local install-test brew-test e2e e2e-fast demo-export docs-capture catalogue demo clean-db
 
 up:
 	docker compose up -d --build
@@ -53,7 +53,7 @@ install-test:
 	$(MAKE) release-local VERSION=v0.0.0-ci
 	sh tests/install/test.sh
 
-# Homebrew formula (D-098): render checks, then a real brew install from a local tap. macOS or Linux with brew.
+# Homebrew formula (D-098; parked until phase 3, D-100): render checks, then a real brew install from a local tap. macOS or Linux with brew.
 brew-test:
 	sh tests/homebrew/test.sh
 	$(MAKE) release-local VERSION=v0.0.0-ci
@@ -68,6 +68,14 @@ e2e:
 # No UPDATE here: baselines are rewritten once, for all three browsers, with "make e2e UPDATE=1".
 e2e-fast:
 	cd tests/e2e && { [ -d node_modules ] || npm ci; } && npx playwright install chromium >/dev/null && npx playwright test $(SPEC) --project=chromium --reporter=line -x
+
+# Static /demo copy of the app running as `munshiji demo` (D-107): crawls it, writes build/docs/demo/, then checks it.
+demo-export:
+	cd tests/e2e && { [ -d node_modules ] || npm ci; } && npx playwright install chromium >/dev/null && npx playwright test -c docs/docs.config.ts export.spec.ts verify.spec.ts
+
+# Docs screenshots and the check-in clip: build/docs/media/.
+docs-capture:
+	cd tests/e2e && { [ -d node_modules ] || npm ci; } && npx playwright install chromium >/dev/null && npx playwright test -c docs/docs.config.ts capture.spec.ts
 
 # Dev-time: rebuild catalogue/in/*.csv from live AMFI + catalogue/in/src. Commit the result.
 catalogue:

@@ -5,12 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="htmx-config" content='{"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"422","swap":true,"error":false},{"code":"[45]..","swap":false,"error":true},{"code":"...","swap":false}]}'>
 <title>{{template "title" .}} · munshiji</title>
+<link rel="icon" type="image/png" href="/static/img/favicon.png">
+<link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
 <link rel="stylesheet" href="/static/css/app.css">
 <script src="/static/vendor/htmx.min.js" defer></script>
 <script src="/static/vendor/echarts.min.js" defer></script>
 <script src="/static/js/datepick.js" defer></script>
 </head>
 <body>
+{{if demo}}<div class="demo-banner" data-testid="demo-banner">Demo: sample data, reset on next start.</div>{{end}}
 {{template "body" .}}
 </body>
 </html>{{end}}

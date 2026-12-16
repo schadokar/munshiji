@@ -3,6 +3,7 @@
 CLAUDE.md
 kt/
 notes/
+design/
 
 # secrets
 .env
@@ -24,3 +25,6 @@ data/
 # local worktrees
 .worktrees/
 local/
+
+# demo export and docs media (make demo-export, docs-capture)
+build/

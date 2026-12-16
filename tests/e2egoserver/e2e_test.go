@@ -230,8 +230,8 @@ func TestE2E_T14_01_WholeProduct(t *testing.T) {
 	// check-in 2: the fixture February. The live panel agrees before it is saved (T-13.4).
 	feb := balances("2027-02-28", map[string]string{"HDFC Salary": "2,90,000", "ICICI Card": "25,000", "FD1": "1,00,000",
 		"Zerodha Coin": "0", "PPFAS Flexi Cap": "61,000", "Home loan": "29,95,000", "Lent to Ramesh": "0"})
-	feb.Set("con."+ids["PPFAS Flexi Cap"], "10,000")
-	feb.Set("con."+ids["Home loan"], "30,000")
+	feb.Set("con."+ids["PPFAS Flexi Cap"]+".0.val", "10,000") // dated entries (D-084); no date = the check-in date
+	feb.Set("con."+ids["Home loan"]+".0.val", "30,000")
 	feb.Set("inc.0.name", "Salary")
 	feb.Set("inc.0.val", "1,50,000")
 	feb.Set("exp.0.acc", ids["HDFC Salary"])

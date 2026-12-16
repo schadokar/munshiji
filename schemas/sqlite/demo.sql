@@ -1,0 +1,169 @@
+-- Sample household for `munshiji demo`. SQLite-only by design (date functions); applied once, in one
+-- transaction, to a fresh database after schema.sql. Amounts below are in rupees and multiplied by 100
+-- on insert. Dates are relative to "today": six month-end check-ins, the latest being last month's end.
+--
+-- Hand-checkable figures (the Go test asserts these):
+--   Meera, latest check-in: spending 56,000 = income 90,000 + cash 267,000 - cash 291,000 - SIP 10,000.
+--   Household net worth, latest check-in: 1,069,500 (Meera) + -508,600 (Arjun) = 560,900.
+-- Check-in balances are chosen so every month's spending and untracked figure is positive.
+
+-- "Today" can be pinned by creating demo_anchor(today) before this file runs (tests do).
+CREATE TEMP TABLE IF NOT EXISTS demo_anchor (today TEXT NOT NULL);
+INSERT INTO demo_anchor SELECT date('now') WHERE NOT EXISTS (SELECT 1 FROM demo_anchor);
+
+-- n = 1 (oldest) .. 6: the last day of each of the six months before this one.
+CREATE TEMP TABLE demo_month AS
+SELECT n, date((SELECT today FROM demo_anchor), 'start of month', printf('-%d months', 6 - n), '-1 day') AS on_date
+FROM (SELECT 1 AS n UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6);
+
+-- ===== What first-run setup writes: household, owner login (demo / demo1234), categories =====
+INSERT INTO household (id, market, base_currency, created_at, updated_at)
+VALUES ('household', 'in', 'INR', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z');
+
+INSERT INTO logins (id, username, password_hash, is_owner, created_at, updated_at)
+VALUES ('l-demo', 'demo', '$argon2id$v=19$m=65536,t=3,p=4$MIGL40e+hB30uPpdE62RAA$4eSOQLW3gefljDE3/9xDe3oZ8tWNlumGyQXekan6j+o', 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z');
+
+-- Same names as packs/in.yaml. Tags come from the app's own startup (newApp), so accounts look them up by name.
+INSERT INTO categories (id, name, type, created_at, updated_at)
+SELECT 'c-' || lower(replace(name, ' ', '-')), name, type, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'
+FROM (SELECT 'income' AS type, value AS name FROM json_each('["Salary","Side income","Interest","Dividends","Rent received","Gift received","Other income"]')
+      UNION ALL
+      SELECT 'expense', value FROM json_each('["Rent","Groceries","Utilities","Dining out","Transport","Shopping","Health","Education","Travel","Entertainment","Insurance","Family transfer","Other"]'));
+
+-- ===== Household =====
+INSERT INTO profiles (id, name, created_at, updated_at) VALUES
+  ('p-1-meera', 'Meera', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'),
+  ('p-2-arjun', 'Arjun', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z');
+
+-- Accounts: kind/nature/class as in packs/in.yaml. Fund holdings sit under their brokerage and are typed by hand (no catalogue link).
+WITH v(id, profile_id, name, kind, nature, class, tag, credit_limit, parent) AS (VALUES
+  ('a-m-sav',  'p-1-meera', 'Salary account',       'savings',       'asset',     'cash',       'Salary',     NULL,   NULL),
+  ('a-m-card', 'p-1-meera', 'Rewards credit card',  'credit_card',   'liability', 'cash',       'Expenses',   200000, NULL),
+  ('a-m-fd',   'p-1-meera', 'Tax-saver FD',         'fixed_deposit', 'asset',     'investment', 'Tax saving', NULL,   NULL),
+  ('a-m-brk',  'p-1-meera', 'Orbit Broking',        'brokerage',     'asset',     'cash',       'Investment', NULL,   NULL),
+  ('a-m-idx',  'p-1-meera', 'Blue Chip Index Fund', 'mutual_fund',   'asset',     'investment', 'Investment', NULL,   'a-m-brk'),
+  ('a-m-mid',  'p-1-meera', 'Midcap Growth Fund',   'mutual_fund',   'asset',     'investment', 'Investment', NULL,   'a-m-brk'),
+  ('a-m-ppf',  'p-1-meera', 'PPF',                  'ppf',           'asset',     'investment', 'Retirement', NULL,   NULL),
+  ('a-a-sav',  'p-2-arjun', 'Everyday account',     'savings',       'asset',     'cash',       'Expenses',   NULL,   NULL),
+  ('a-a-loan', 'p-2-arjun', 'Home loan',            'home_loan',     'liability', 'loan',       'Home',       NULL,   NULL),
+  ('a-a-lent', 'p-2-arjun', 'Loan to Kabir',        'money_lent',    'asset',     'receivable', 'Lent',       NULL,   NULL))
+INSERT INTO accounts (id, profile_id, name, kind, nature, class, currency, tag_id, credit_limit, parent_account_id, created_at, updated_at)
+SELECT id, profile_id, name, kind, nature, class, 'INR', (SELECT id FROM tags WHERE name = tag), credit_limit * 100, parent, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'
+FROM v;
+
+INSERT INTO loan_details (account_id, principal, tenure_months, start_on, emi, created_at, updated_at)
+VALUES ('a-a-loan', 1200000 * 100, 180, date((SELECT today FROM demo_anchor), 'start of month', '-84 months', '+4 days'), 12000 * 100, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z');
+INSERT INTO loan_rates (account_id, effective_from, annual_rate_ppm, created_at)
+VALUES ('a-a-loan', date((SELECT today FROM demo_anchor), 'start of month', '-84 months', '+4 days'), 85000, '2026-01-01T00:00:00Z');   -- 8.5%
+
+-- ===== Check-ins: one per profile per month-end =====
+INSERT INTO checkins (id, profile_id, checked_on, created_at, updated_at)
+SELECT 'ck-m-' || n, 'p-1-meera', on_date, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z' FROM demo_month;
+INSERT INTO checkins (id, profile_id, checked_on, created_at, updated_at)
+SELECT 'ck-a-' || n, 'p-2-arjun', on_date, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z' FROM demo_month;
+
+-- Balances (loan and card: amount owed) and the cost basis ("invested") where tracked.
+WITH v(owner, n, account, balance, invested) AS (VALUES
+  ('m', 1, 'a-m-sav', 157000, NULL), ('m', 2, 'a-m-sav', 192000, NULL), ('m', 3, 'a-m-sav', 221000, NULL), ('m', 4, 'a-m-sav', 261000, NULL), ('m', 5, 'a-m-sav', 289000, NULL), ('m', 6, 'a-m-sav', 309500, NULL),
+  ('m', 1, 'a-m-card', 12000, NULL), ('m', 2, 'a-m-card', 18000, NULL), ('m', 3, 'a-m-card', 17000, NULL), ('m', 4, 'a-m-card', 19000, NULL), ('m', 5, 'a-m-card', 27000, NULL), ('m', 6, 'a-m-card', 23500, NULL),
+  ('m', 1, 'a-m-fd', 200000, 200000), ('m', 2, 'a-m-fd', 201500, 200000), ('m', 3, 'a-m-fd', 203000, 200000), ('m', 4, 'a-m-fd', 204500, 200000), ('m', 5, 'a-m-fd', 206000, 200000), ('m', 6, 'a-m-fd', 207500, 200000),
+  ('m', 1, 'a-m-brk', 5000, NULL), ('m', 2, 'a-m-brk', 5000, NULL), ('m', 3, 'a-m-brk', 5000, NULL), ('m', 4, 'a-m-brk', 5000, NULL), ('m', 5, 'a-m-brk', 5000, NULL), ('m', 6, 'a-m-brk', 5000, NULL),
+  ('m', 1, 'a-m-idx', 120000, 110000), ('m', 2, 'a-m-idx', 131000, 120000), ('m', 3, 'a-m-idx', 142000, 130000), ('m', 4, 'a-m-idx', 155000, 140000), ('m', 5, 'a-m-idx', 166000, 150000), ('m', 6, 'a-m-idx', 179000, 160000),
+  ('m', 1, 'a-m-mid', 80000, 70000), ('m', 2, 'a-m-mid', 82000, 70000), ('m', 3, 'a-m-mid', 85000, 70000), ('m', 4, 'a-m-mid', 76000, 60000), ('m', 5, 'a-m-mid', 79000, 60000), ('m', 6, 'a-m-mid', 83000, 60000),
+  ('m', 1, 'a-m-ppf', 300000, 250000), ('m', 2, 'a-m-ppf', 301800, 250000), ('m', 3, 'a-m-ppf', 303600, 250000), ('m', 4, 'a-m-ppf', 305400, 250000), ('m', 5, 'a-m-ppf', 307200, 250000), ('m', 6, 'a-m-ppf', 309000, 250000),
+  ('a', 1, 'a-a-sav', 100000, NULL), ('a', 2, 'a-a-sav', 128000, NULL), ('a', 3, 'a-a-sav', 152000, NULL), ('a', 4, 'a-a-sav', 185000, NULL), ('a', 5, 'a-a-sav', 216000, NULL), ('a', 6, 'a-a-sav', 244000, NULL),
+  ('a', 1, 'a-a-loan', 800000, NULL), ('a', 2, 'a-a-loan', 793600, NULL), ('a', 3, 'a-a-loan', 787200, NULL), ('a', 4, 'a-a-loan', 780700, NULL), ('a', 5, 'a-a-loan', 774200, NULL), ('a', 6, 'a-a-loan', 767600, NULL),
+  ('a', 1, 'a-a-lent', 20000, NULL), ('a', 2, 'a-a-lent', 20000, NULL), ('a', 3, 'a-a-lent', 20000, NULL), ('a', 4, 'a-a-lent', 15000, NULL), ('a', 5, 'a-a-lent', 15000, NULL), ('a', 6, 'a-a-lent', 15000, NULL))
+INSERT INTO checkin_balances (checkin_id, account_id, balance, invested)
+SELECT 'ck-' || owner || '-' || n, account, balance * 100, invested * 100 FROM v;
+
+-- Income lines (none on the first, baseline check-in).
+WITH v(owner, n, category, amount) AS (VALUES
+  ('m', 2, 'c-salary', 90000), ('m', 3, 'c-salary', 90000), ('m', 4, 'c-salary', 90000), ('m', 5, 'c-salary', 90000), ('m', 6, 'c-salary', 90000),
+  ('a', 2, 'c-salary', 70000), ('a', 3, 'c-salary', 70000), ('a', 4, 'c-salary', 70000), ('a', 5, 'c-salary', 70000), ('a', 6, 'c-salary', 70000),
+  ('a', 3, 'c-side-income', 8000), ('a', 5, 'c-side-income', 8000))
+INSERT INTO checkin_income (checkin_id, category_id, amount)
+SELECT 'ck-' || owner || '-' || n, category, amount * 100 FROM v;
+
+-- Contributions: Meera's SIP and Arjun's EMI, paid on the 5th of the month the check-in covers.
+INSERT INTO checkin_contributions (id, checkin_id, account_id, amount, paid_on)
+SELECT 'cc-m-' || m.n, 'ck-m-' || m.n, 'a-m-idx', 10000 * 100, date(p.on_date, '+5 days') FROM demo_month m JOIN demo_month p ON p.n = m.n - 1;
+INSERT INTO checkin_contributions (id, checkin_id, account_id, amount, paid_on)
+SELECT 'cc-a-' || m.n, 'ck-a-' || m.n, 'a-a-loan', 12000 * 100, date(p.on_date, '+5 days') FROM demo_month m JOIN demo_month p ON p.n = m.n - 1;
+
+-- ===== Transactions: dated inside the period after the previous check-in (day = days after it, at most 27) =====
+-- Expenses leave a cash account or card for the outside; the one withdrawal moves fund money to savings.
+WITH v(owner, n, day, from_account, category, amount, note) AS (VALUES
+  ('m', 2,  1, 'a-m-sav',  'c-rent',      25000, 'Monthly rent'),
+  ('m', 2,  9, 'a-m-card', 'c-groceries',  8000, 'Weekly groceries'),
+  ('m', 2, 12, 'a-m-sav',  'c-utilities',  3000, 'Electricity and internet'),
+  ('m', 2, 18, 'a-m-card', 'c-dining-out', 4000, 'Dinner out'),
+  ('m', 2, 23, 'a-m-card', 'c-shopping',   6000, 'Clothes'),
+  ('m', 3,  1, 'a-m-sav',  'c-rent',      25000, 'Monthly rent'),
+  ('m', 3,  8, 'a-m-card', 'c-groceries',  9000, 'Weekly groceries'),
+  ('m', 3, 13, 'a-m-sav',  'c-utilities',  3500, 'Electricity and internet'),
+  ('m', 3, 19, 'a-m-card', 'c-dining-out', 5000, 'Dinner out'),
+  ('m', 3, 25, 'a-m-card', 'c-transport',  3000, 'Cab rides'),
+  ('m', 4,  1, 'a-m-sav',  'c-rent',      25000, 'Monthly rent'),
+  ('m', 4, 10, 'a-m-card', 'c-groceries',  8000, 'Weekly groceries'),
+  ('m', 4, 12, 'a-m-sav',  'c-utilities',  3000, 'Electricity and internet'),
+  ('m', 4, 17, 'a-m-card', 'c-dining-out', 4000, 'Dinner out'),
+  ('m', 4, 22, 'a-m-card', 'c-health',     7000, 'Dental check-up'),
+  ('m', 5,  1, 'a-m-sav',  'c-rent',      25000, 'Monthly rent'),
+  ('m', 5,  9, 'a-m-card', 'c-groceries',  9000, 'Weekly groceries'),
+  ('m', 5, 13, 'a-m-sav',  'c-utilities',  3000, 'Electricity and internet'),
+  ('m', 5, 20, 'a-m-card', 'c-dining-out', 6000, 'Birthday dinner'),
+  ('m', 5, 26, 'a-m-card', 'c-shopping',  12000, 'Festival shopping'),
+  ('m', 6,  1, 'a-m-sav',  'c-rent',      25000, 'Monthly rent'),
+  ('m', 6,  9, 'a-m-card', 'c-groceries',  8500, 'Weekly groceries'),
+  ('m', 6, 12, 'a-m-sav',  'c-utilities',  3000, 'Electricity and internet'),
+  ('m', 6, 18, 'a-m-card', 'c-dining-out', 5000, 'Dinner out'),
+  ('m', 6, 24, 'a-m-card', 'c-travel',    10000, 'Weekend trip'),
+  ('a', 2,  3, 'a-a-sav',  'c-groceries',  9000, 'Monthly groceries'),
+  ('a', 2, 11, 'a-a-sav',  'c-utilities',  4000, 'Electricity and gas'),
+  ('a', 2, 15, 'a-a-sav',  'c-transport',  3000, 'Fuel'),
+  ('a', 2, 20, 'a-a-sav',  'c-family-transfer', 10000, 'Sent to parents'),
+  ('a', 3,  3, 'a-a-sav',  'c-groceries',  9500, 'Monthly groceries'),
+  ('a', 3, 11, 'a-a-sav',  'c-utilities',  4500, 'Electricity and gas'),
+  ('a', 3, 15, 'a-a-sav',  'c-transport',  2500, 'Fuel'),
+  ('a', 3, 20, 'a-a-sav',  'c-family-transfer', 10000, 'Sent to parents'),
+  ('a', 3, 24, 'a-a-sav',  'c-insurance', 12000, 'Annual health insurance'),
+  ('a', 4,  3, 'a-a-sav',  'c-groceries',  9000, 'Monthly groceries'),
+  ('a', 4, 11, 'a-a-sav',  'c-utilities',  4000, 'Electricity and gas'),
+  ('a', 4, 15, 'a-a-sav',  'c-transport',  3000, 'Fuel'),
+  ('a', 4, 20, 'a-a-sav',  'c-family-transfer', 10000, 'Sent to parents'),
+  ('a', 5,  3, 'a-a-sav',  'c-groceries', 10000, 'Monthly groceries'),
+  ('a', 5, 11, 'a-a-sav',  'c-utilities',  4000, 'Electricity and gas'),
+  ('a', 5, 15, 'a-a-sav',  'c-transport',  3500, 'Fuel'),
+  ('a', 5, 20, 'a-a-sav',  'c-family-transfer', 10000, 'Sent to parents'),
+  ('a', 5, 26, 'a-a-sav',  'c-entertainment', 4000, 'Concert tickets'),
+  ('a', 6,  3, 'a-a-sav',  'c-groceries',  9000, 'Monthly groceries'),
+  ('a', 6, 11, 'a-a-sav',  'c-utilities',  4000, 'Electricity and gas'),
+  ('a', 6, 15, 'a-a-sav',  'c-transport',  3000, 'Fuel'),
+  ('a', 6, 20, 'a-a-sav',  'c-family-transfer', 10000, 'Sent to parents'))
+INSERT INTO transactions (id, profile_id, occurred_on, from_account_id, from_amount, category_id, note, created_at, updated_at)
+SELECT 't-' || v.owner || '-' || v.n || '-' || v.day, CASE v.owner WHEN 'm' THEN 'p-1-meera' ELSE 'p-2-arjun' END,
+       date(p.on_date, '+' || v.day || ' days'), v.from_account, v.amount * 100, v.category, v.note, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'
+FROM v JOIN demo_month p ON p.n = v.n - 1;
+
+INSERT INTO transactions (id, profile_id, occurred_on, from_account_id, to_account_id, from_amount, to_amount, note, created_at, updated_at)
+SELECT 't-m-4-w', 'p-1-meera', date(on_date, '+15 days'), 'a-m-mid', 'a-m-sav', 10000 * 100, 10000 * 100, 'Part redemption', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'
+FROM demo_month WHERE n = 3;
+
+-- ===== Commitments: Meera's SIP and Arjun's EMI, matching the contributions above =====
+INSERT INTO commitments (id, profile_id, name, amount, account_id, due_day, payment, frequency, autopay, type, active, created_at, updated_at) VALUES
+  ('cm-sip', 'p-1-meera', 'Blue Chip Index SIP', 10000 * 100, 'a-m-idx',  5, 'fixed', 'monthly', 1, 'sip',  1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'),
+  ('cm-emi', 'p-2-arjun', 'Home loan EMI',       12000 * 100, 'a-a-loan', 5, 'fixed', 'monthly', 1, 'debt', 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z');
+
+-- ===== Goals =====
+INSERT INTO goals (id, name, target_amount, target_on, milestone_amount, created_at, updated_at) VALUES
+  ('g-emergency', 'Emergency fund',    600000 * 100, date((SELECT today FROM demo_anchor), '+12 months'), 300000 * 100, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'),
+  ('g-retire',    'Retirement corpus', 1500000 * 100, date((SELECT today FROM demo_anchor), '+10 years'), 750000 * 100, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z');
+INSERT INTO goal_members (goal_id, profile_id) VALUES
+  ('g-emergency', 'p-1-meera'), ('g-emergency', 'p-2-arjun'), ('g-retire', 'p-1-meera');
+INSERT INTO goal_allocations (goal_id, account_id, share_bp) VALUES
+  ('g-emergency', 'a-m-sav', 5000), ('g-emergency', 'a-a-sav', 5000),
+  ('g-retire', 'a-m-ppf', 10000), ('g-retire', 'a-m-mid', 10000);
+
+DROP TABLE demo_month;
+DROP TABLE demo_anchor;

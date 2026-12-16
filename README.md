@@ -65,30 +65,27 @@ does the same.
   macOS Gatekeeper, but if macOS or Windows SmartScreen does warn about a file you downloaded by
   hand, that is why.
 
-### Homebrew (macOS and Linux)
-
-```
-brew install schadokar/tap/munshiji
-munshiji
-```
-
-- **Upgrade.** `brew upgrade munshiji`.
-- **Run in the background.** `brew services start munshiji` starts Munshiji now and at every login,
-  without opening a browser; open http://127.0.0.1:7070 yourself. Stop it with
-  `brew services stop munshiji`. It uses the same data as a manual run, so a manual `munshiji` while
-  the service runs fails with "address in use" (both want port 7070). Stop one first.
-- **Uninstall.** `brew uninstall munshiji`. Your data folder stays; see Uninstall above for where it
-  is and why to keep it.
-
 You can also download an archive from the Releases page, check it against `checksums.txt`, unpack it
 and run `./munshiji`.
 
 Other commands:
 
 ```
+munshiji demo                           # sample data on its own database (see above)
 munshiji version                        # version, commit and build time
 munshiji reset-password <login>         # set a new password for any login (see Security)
 ```
+
+### Try it with sample data
+
+```
+munshiji demo
+```
+
+This starts Munshiji on http://127.0.0.1:7071 with a made-up household (two people, ten accounts,
+six months of check-ins, a home loan, an SIP and two goals). Sign in as `demo` / `demo1234`. It
+uses its own database in a `demo` folder inside your data folder and starts from fresh sample data
+every time, so anything you change there is lost on the next start. Your real data is never opened.
 
 ### Docker
 
@@ -330,8 +327,6 @@ catalogue/                the embedded bank, brokerage and fund lists
 tools/catalogue/          the program that builds those lists from AMFI data
 tests/e2egoserver/        end-to-end tests of the real binary over HTTP
 tests/install/            tests of install.sh and install.ps1 against a locally built release
-tests/homebrew/           tests of the Homebrew formula renderer and a local brew install
-packaging/homebrew/       formula template and render script (the tap holds only the output)
 ```
 
 ## Development
@@ -344,7 +339,6 @@ make release-local    # the release archives and checksums.txt in dist/, as a dr
 make gen              # regenerate the database code with sqlc
 make catalogue        # rebuild the catalogue lists from AMFI's live NAV file
 make install-test     # install.sh against a locally built release
-make brew-test         # the Homebrew formula, installed from a local tap (needs brew)
 make e2e              # the Playwright browser tests, when tests/e2e exists
 make up / make down   # Docker compose
 ```

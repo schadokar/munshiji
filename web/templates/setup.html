@@ -1,6 +1,7 @@
 {{define "title"}}Set up{{end}}
 {{define "body"}}<main class="page">
 <div class="screen"><div class="authbox">
+  <img class="mascot" src="/static/img/mascot.webp" alt="" width="96" height="96">
   {{template "brand" "Set up your household"}}
   <div class="steps"><i class="on"></i><i{{if eq .Step 2}} class="on"{{end}}></i></div>
   {{if eq .Step 1}}

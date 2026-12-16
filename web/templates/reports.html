@@ -62,7 +62,7 @@
 </form>
 {{if .Missing}}<p class="warning" data-testid="account-missing" role="alert">{{.Missing}}</p>{{end}}
 {{with .Sel}}
-{{if not .Rows}}<p class="card" data-testid="no-checkins">No check-ins yet for {{.Name}}. It appears here after the first one.</p>
+{{if not .Rows}}<div class="card" data-testid="no-checkins"><img class="mascot" src="/static/img/mascot.webp" alt="" width="96" height="96"><p>No check-ins yet for {{.Name}}. It appears here after the first one.</p></div>
 {{else}}
 <div class="card panel"><div id="line" role="img" aria-label="Value at each check-in"></div>
   <script type="application/json" id="line-data">{{.Chart}}</script></div>
