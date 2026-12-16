@@ -11,18 +11,18 @@
     clearTimeout(timer);
     timer = setTimeout(() => toast.classList.remove('on'), 3000);
   };
-  // htmx writes (drawer saves, the live panel's preview) never leave the page
+  // live previews are reads in disguise: drop them quietly. Other writes, and pages only the real app can make, get the notice.
+  const SKIPPED = /\/(logout|scope|settings\/backup\/|checkins\/rows\/)/;
   document.addEventListener('htmx:beforeRequest', (e) => {
-    if (e.detail.requestConfig.verb !== 'get') {
-      e.preventDefault();
-      say();
-    }
+    const { verb, path } = e.detail.requestConfig;
+    if (verb !== 'get' && /\/preview$/.test(path)) e.preventDefault();
+    else if (verb !== 'get' || SKIPPED.test(path)) { e.preventDefault(); say(); }
   });
   // capture phase: stops plain form posts before htmx or the browser sees them
   document.addEventListener('submit', (e) => { e.preventDefault(); e.stopImmediatePropagation(); say(); }, true);
   // links to files only the real app can make
   document.addEventListener('click', (e) => {
-    const a = e.target.closest && e.target.closest('a[href*="/settings/backup/"], a[href$="/logout"]');
+    const a = e.target.closest && e.target.closest('a[href*="/settings/backup/"], a[href*="/logout"], a[href*="/scope?"], a[href*="/checkins/rows/"]');
     if (a) { e.preventDefault(); say(); }
   }, true);
 })();

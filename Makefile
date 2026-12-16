@@ -69,7 +69,7 @@ e2e:
 e2e-fast:
 	cd tests/e2e && { [ -d node_modules ] || npm ci; } && npx playwright install chromium >/dev/null && npx playwright test $(SPEC) --project=chromium --reporter=line -x
 
-# Static /demo copy of the real app (D-105): seeds the docs household, crawls it, writes build/docs/demo/, then checks it.
+# Static /demo copy of the app running as `munshiji demo` (D-107): crawls it, writes build/docs/demo/, then checks it.
 demo-export:
 	cd tests/e2e && { [ -d node_modules ] || npm ci; } && npx playwright install chromium >/dev/null && npx playwright test -c docs/docs.config.ts export.spec.ts verify.spec.ts
 
