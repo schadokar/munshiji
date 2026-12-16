@@ -14,7 +14,7 @@ import (
 
 // Funcs are the template funcs available to every page.
 var Funcs = template.FuncMap{"inr": inr, "inrShort": inrShort, "inrWhole": inrWhole, "pct": pct, "date": date, "abs": abs, "sub100": func(n int) int { return 100 - n }, "lower": strings.ToLower,
-	"add": func(a, b int64) int64 { return a + b }, "hx": hx, "hasprefix": strings.HasPrefix, "has": has, "dict": dict, "icon": icon}
+	"add": func(a, b int64) int64 { return a + b }, "hx": hx, "hasprefix": strings.HasPrefix, "has": has, "dict": dict, "icon": icon, "demo": func() bool { return false }}
 
 // inr formats paise as ₹12,34,567 (models.FormatINR) with a typographic minus.
 func inr(paise int64) string { return minus(models.FormatINR(paise)) }
@@ -76,9 +76,10 @@ func pct(p float64) string { return trim(p) + "%" }
 func date(t time.Time) string { return t.Format("2 Jan 2006") }
 
 // Render executes layout "base" with the named page merged in. shell.html defines the default
-// "body" (sidebar + top bar around "content"); auth pages override "body".
-func Render(w io.Writer, fsys fs.FS, page string, data any) error {
-	t, err := template.New("").Funcs(Funcs).ParseFS(fsys, "templates/base.html", "templates/shell.html", "templates/partials/*.html", "templates/"+page)
+// "body" (sidebar + top bar around "content"); auth pages override "body". demo turns on the
+// demo banner and sign-in hint (the "demo" template func).
+func Render(w io.Writer, fsys fs.FS, page string, data any, demo bool) error {
+	t, err := template.New("").Funcs(Funcs).Funcs(template.FuncMap{"demo": func() bool { return demo }}).ParseFS(fsys, "templates/base.html", "templates/shell.html", "templates/partials/*.html", "templates/"+page)
 	if err != nil {
 		return err
 	}

@@ -56,21 +56,23 @@ func main() {
 
 func run(ctx context.Context, args []string, in io.Reader, out io.Writer) error {
 	if len(args) == 0 { // double-click or plain "munshiji"
-		return serve(ctx)
+		return serve(ctx, false)
 	}
 	switch args[0] {
 	case "version":
 		_, err := fmt.Fprintln(out, version.Info())
 		return err
 	case "serve":
-		return serve(ctx)
+		return serve(ctx, false)
+	case "demo":
+		return serve(ctx, true)
 	case "reset-password":
 		if len(args) != 2 {
 			return errors.New("usage: munshiji reset-password <login>")
 		}
 		return resetPassword(ctx, args[1], in, out)
 	}
-	return fmt.Errorf("unknown command %q\nusage: munshiji [serve] | version | reset-password <login>", args[0])
+	return fmt.Errorf("unknown command %q\nusage: munshiji [serve] | demo | version | reset-password <login>", args[0])
 }
 
 // app is the wired-up core: DB, market pack, catalogue and auth.
@@ -82,11 +84,7 @@ type app struct {
 	web    handlers.Deps
 }
 
-func newApp(ctx context.Context) (*app, error) {
-	cfg, err := config.Load()
-	if err != nil {
-		return nil, err
-	}
+func newApp(ctx context.Context, cfg config.Config) (*app, error) {
 	db, err := sqlite.Open(filepath.Join(cfg.DataDir, "munshiji.db"))
 	if err != nil {
 		return nil, err
@@ -121,7 +119,11 @@ func newApp(ctx context.Context) (*app, error) {
 }
 
 func resetPassword(ctx context.Context, login string, in io.Reader, out io.Writer) error {
-	a, err := newApp(ctx)
+	cfg, err := config.Load()
+	if err != nil {
+		return err
+	}
+	a, err := newApp(ctx, cfg)
 	if err != nil {
 		return err
 	}
@@ -227,21 +229,38 @@ func recovery(ctx context.Context, bk *backup.Service, dataDir string) string {
 	return fmt.Sprintf("munshiji will not start on a damaged database; %s. Stop munshiji, unzip it, replace munshiji.db in %s with the zip's db.sqlite, then start again.", newest, dataDir)
 }
 
-func serve(ctx context.Context) error {
+// serve runs the app. demo = `munshiji demo`: a throwaway database in <data dir>/demo, filled from
+// demo.sql, on port 7071 unless MUNSHIJI_ADDR is set.
+func serve(ctx context.Context, demo bool) error {
 	cfg, err := config.Load()
 	if err != nil {
 		return err
+	}
+	if demo {
+		if cfg, err = demoConfig(cfg); err != nil {
+			return err
+		}
 	}
 	lock, err := datalock.Acquire(cfg.DataDir)
 	if err != nil {
 		return err
 	}
 	defer lock.Release()
-	a, err := newApp(ctx)
+	if demo {
+		if err := wipeDemo(cfg.DataDir); err != nil {
+			return err
+		}
+	}
+	a, err := newApp(ctx, cfg)
 	if err != nil {
 		return err
 	}
 	defer a.db.Close()
+	if demo {
+		if err := seedDemo(ctx, a.db, ""); err != nil {
+			return err
+		}
+	}
 	if err := sqlite.QuickCheck(ctx, a.db); err != nil {
 		return fmt.Errorf("%w\n%s", err, recovery(ctx, a.backup, cfg.DataDir))
 	}
@@ -256,6 +275,7 @@ func serve(ctx context.Context) error {
 
 	a.backup.Start(ctx, func(msg string, err error) { slog.Error(msg, "err", err) })
 
+	a.web.Demo = demo
 	srv := &http.Server{Addr: cfg.Addr, Handler: handlers.NewServer(a.web).Handler(), ReadHeaderTimeout: 10 * time.Second}
 	ln, err := net.Listen("tcp", cfg.Addr) // listen first, so the browser never finds a closed port
 	if err != nil {
@@ -264,6 +284,9 @@ func serve(ctx context.Context) error {
 	errc := make(chan error, 1)
 	go func() { errc <- srv.Serve(ln) }()
 	slog.Info("listening", "addr", cfg.Addr, "version", version.Version)
+	if demo {
+		fmt.Printf("Demo at %s: sign in as demo / demo1234; data resets on next start\n", browserURL(cfg.Addr))
+	}
 	openInBrowser(cfg.Addr, os.Getenv, openBrowser)
 
 	select {

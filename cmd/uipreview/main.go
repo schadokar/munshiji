@@ -158,7 +158,7 @@ func (a *app) handler() http.Handler {
 func (a *app) render(w http.ResponseWriter, status int, page string, data any) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(status)
-	if err := view.Render(w, web.FS, page, data); err != nil {
+	if err := view.Render(w, web.FS, page, data, false); err != nil {
 		log.Println(err)
 	}
 }

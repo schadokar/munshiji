@@ -71,9 +71,21 @@ and run `./munshiji`.
 Other commands:
 
 ```
+munshiji demo                           # sample data on its own database (see above)
 munshiji version                        # version, commit and build time
 munshiji reset-password <login>         # set a new password for any login (see Security)
 ```
+
+### Try it with sample data
+
+```
+munshiji demo
+```
+
+This starts Munshiji on http://127.0.0.1:7071 with a made-up household (two people, ten accounts,
+six months of check-ins, a home loan, an SIP and two goals). Sign in as `demo` / `demo1234`. It
+uses its own database in a `demo` folder inside your data folder and starts from fresh sample data
+every time, so anything you change there is lost on the next start. Your real data is never opened.
 
 ### Docker
 
