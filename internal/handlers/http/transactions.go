@@ -48,7 +48,7 @@ func iconOf(category string) string {
 }
 
 // kindIcons map account kind ids to Lucide symbols (D-076); an unknown kind gets tag.
-var kindIcons = map[string]string{"savings": "landmark", "current_account": "building-2", "cash_in_hand": "wallet", "prepaid_wallet": "gift", "credit_card": "credit-card",
+var kindIcons = map[string]string{"savings": "landmark", "current_account": "building-2", "cash_in_hand": "wallet", "prepaid_wallet": "wallet-cards", "credit_card": "credit-card",
 	"brokerage": "chart-line", "mutual_fund": "chart-pie", "stock": "chart-candlestick", "fixed_deposit": "vault", "recurring_deposit": "calendar-sync",
 	"ppf": "shield", "epf": "briefcase-business", "nps": "umbrella", "gold": "coins", "home_loan": "house", "car_loan": "car",
 	"personal_loan": "user-round", "education_loan": "graduation-cap", "money_lent": "hand-coins"}
