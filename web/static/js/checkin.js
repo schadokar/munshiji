@@ -90,6 +90,9 @@
   });
   // the server already left the row out of the Live panel; now take it off the page
   document.addEventListener("htmx:afterRequest", (e) => {
-    if (e.detail.successful && e.target.hasAttribute("data-remove")) e.target.closest(".xrow, .row").remove();
+    if (!e.detail.successful || !e.target.hasAttribute("data-remove")) return;
+    const box = e.target.closest(".row.con");
+    e.target.closest(".conentry, .xrow, .row").remove();
+    if (box) resum(box);
   });
 })();
