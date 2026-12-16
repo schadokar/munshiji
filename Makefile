@@ -3,7 +3,7 @@ export VERSION
 PKG := github.com/schadokar/munshiji
 LDFLAGS := -X $(PKG)/internal/version.Version=$(VERSION)
 
-.PHONY: up down test gen build cross release-local e2e e2e-fast catalogue demo clean-db
+.PHONY: up down test gen build cross release-local install-test e2e e2e-fast catalogue demo clean-db
 
 up:
 	docker compose up -d --build
@@ -47,6 +47,11 @@ release-local: cross
 	done
 	rm -rf dist/stage
 	cd dist && shasum -a 256 *.tar.gz *.zip > checksums.txt
+
+# Install script check (D-096) on macOS/Linux; CI runs tests/install/test.ps1 on Windows.
+install-test:
+	$(MAKE) release-local VERSION=v0.0.0-ci
+	sh tests/install/test.sh
 
 # Browser and visual tests (D-056): Playwright in Chromium, Firefox and WebKit against the real binary.
 # Node is a dev-only tool; nothing under tests/e2e is embedded. "make e2e UPDATE=1" rewrites the screenshot baselines.

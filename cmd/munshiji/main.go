@@ -55,8 +55,8 @@ func main() {
 }
 
 func run(ctx context.Context, args []string, in io.Reader, out io.Writer) error {
-	if len(args) == 0 {
-		return errors.New("usage: munshiji serve|version|reset-password <login>")
+	if len(args) == 0 { // double-click or plain "munshiji"
+		return serve(ctx)
 	}
 	switch args[0] {
 	case "version":
@@ -70,7 +70,7 @@ func run(ctx context.Context, args []string, in io.Reader, out io.Writer) error 
 		}
 		return resetPassword(ctx, args[1], in, out)
 	}
-	return fmt.Errorf("unknown command %q", args[0])
+	return fmt.Errorf("unknown command %q\nusage: munshiji [serve] | version | reset-password <login>", args[0])
 }
 
 // app is the wired-up core: DB, market pack, catalogue and auth.
