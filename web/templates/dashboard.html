@@ -50,6 +50,7 @@
 </div>
 {{else}}
 <div class="card" data-testid="dash-empty">
+  <img class="mascot" src="/static/img/mascot.webp" alt="" width="96" height="96">
   <h3>No check-in for {{.Month}}</h3>
   <p class="muted">The funnel appears once someone checks in for this month.</p>
   <p><a class="btn" href="{{.CheckinHref}}">Start check-in</a></p>
