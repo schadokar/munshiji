@@ -50,7 +50,7 @@ func TestMascot_T50_03_AuthPages(t *testing.T) {
 	e, fresh := newSeeded(t), newEnv(t)
 	for p, env := range map[string]*env{"/login": newAnon(e), "/setup": fresh} {
 		d, _ := env.page(p)
-		if alt, ok := d.Find(`.authbox img.mascot`).Attr("alt"); !ok || alt != "" {
+		if alt, ok := d.Find(`.screen img.mascot[aria-hidden=true]`).Attr("alt"); !ok || alt != "" {
 			t.Errorf("%s: mascot missing or alt = %q", p, alt)
 		}
 	}
