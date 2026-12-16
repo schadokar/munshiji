@@ -32,6 +32,21 @@ func TestAccountDrawer_KindsAndBlocks(t *testing.T) {
 	if d.Find(`select[name=kind] optgroup`).Length() < 5 {
 		t.Error("kind select not grouped")
 	}
+	// a prepaid wallet is offered under Cash & bank and can be created
+	if d.Find(`select[name=kind] optgroup[label="Cash & bank"] option[value=prepaid_wallet]`).Length() != 1 {
+		t.Error("prepaid wallet not offered under Cash & bank")
+	}
+	e.post("/accounts", url.Values{"name": {"Sodexo card"}, "kind": {"prepaid_wallet"}, "owner": {sir}})
+	rows, _ := e.deps.Ledger.ListAccounts(t.Context(), e.sirScope(), false)
+	found := false
+	for _, r := range rows {
+		if r.Name == "Sodexo card" {
+			found = r.Kind == "prepaid_wallet" && r.Nature == "asset" && r.Class == "cash"
+		}
+	}
+	if !found {
+		t.Error("prepaid wallet account not created as a cash asset")
+	}
 	// the EMI hint follows the loan fields
 	_, body := e.get("/accounts/emi?principal=30,00,000&rate=8.5&tenure=240")
 	if !strings.Contains(body, "Formula gives ₹26,035") || !strings.Contains(body, `hx-swap-oob`) {
