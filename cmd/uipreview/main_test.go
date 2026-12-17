@@ -356,14 +356,18 @@ func TestScopeChangesData(t *testing.T) { // X-05 (as H), X-06
 	}
 }
 
-func TestCheckinButton(t *testing.T) { // UT-2.3, X-07
+func TestCheckinButton(t *testing.T) { // UT-2.3, X-07; the button is on the Dashboard only
 	e := newEnv(t, true)
 	c := signedIn(e, "shubham")
 	for _, p := range append(navPaths, "/checkins/new") {
-		if got := page(e, p, c).Find(`a[data-testid="checkin-btn"]`).AttrOr("href", ""); got != "/checkins/new" {
+		want, wantSpouse := "", ""
+		if p == "/" {
+			want, wantSpouse = "/checkins/new", "/checkins/new?profile=spouse"
+		}
+		if got := page(e, p, c).Find(`a[data-testid="checkin-btn"]`).AttrOr("href", ""); got != want {
 			t.Errorf("%s household: href %q", p, got)
 		}
-		if got := page(e, p, c, scopeCookie("spouse")).Find(`a[data-testid="checkin-btn"]`).AttrOr("href", ""); got != "/checkins/new?profile=spouse" {
+		if got := page(e, p, c, scopeCookie("spouse")).Find(`a[data-testid="checkin-btn"]`).AttrOr("href", ""); got != wantSpouse {
 			t.Errorf("%s spouse: href %q", p, got)
 		}
 	}

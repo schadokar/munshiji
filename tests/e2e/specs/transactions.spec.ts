@@ -5,7 +5,7 @@ import { expectDrawerOpen, htmxIdle, profileId } from '../lib/ui';
 // the specs share one household, so the row added here is deleted again at the end.
 test('T-45.8 "+ Add transaction" saves a dated expense that shows as Pending, and the next check-in form lists it', async ({ page }) => {
   await page.goto('/transactions');
-  await page.locator('#new').click();
+  await page.locator('[data-testid=add-tx-btn]').click();
   await expectDrawerOpen(page);
   const today = new Date().toISOString().slice(0, 10);
   await expect(page.locator('#drawer input[name=on]')).toHaveValue(today);

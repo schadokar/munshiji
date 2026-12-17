@@ -100,3 +100,31 @@ func TestTransactions_T45_08_AddPendingAndCheckinForm(t *testing.T) {
 		t.Errorf("transactions in March after removing one row = %d", march)
 	}
 }
+
+// Final touches: the top-bar "+ Add transaction" is on every page, the drawer lives in the shell,
+// and a save returns to the page it was opened from (only to a local path).
+func TestTopBarAddTransaction(t *testing.T) {
+	e := newSeeded(t)
+	for _, path := range []string{"/", "/accounts", "/loans", "/goals", "/reports", "/checkins", "/settings"} {
+		d, _ := e.page(path)
+		if got := d.Find(`[data-testid=add-tx-btn]`).AttrOr("hx-get", ""); !strings.HasPrefix(got, "/transactions/drawer?next="+url.QueryEscape(path)) {
+			t.Errorf("%s: add button hx-get = %q", path, got)
+		}
+		if d.Find(`#drawer #drawer-body`).Length() != 1 || d.Find(`#scrim`).Length() != 1 {
+			t.Errorf("%s: no drawer in the shell", path)
+		}
+	}
+	if d, _ := e.page("/transactions/drawer?next=/loans"); d.Find(`input[name=next]`).AttrOr("value", "") != "/loans" {
+		t.Error("drawer drops next")
+	}
+	add := url.Values{"owner": {string(e.sir.ID)}, "kind": {"expense"}, "on": {"2027-03-10"}, "from": {string(e.acc["HDFC Salary"])}, "cat": {"Groceries"}, "amount": {"1,200"}}
+	for next, want := range map[string]string{"/accounts": "/accounts?saved=tx", "/loans?x=1": "/loans?x=1&saved=tx", "//evil.com": "/transactions?saved=tx", `/\\evil.com`: "/transactions?saved=tx", "https://evil.com": "/transactions?saved=tx", "/\t/evil.com": "/transactions?saved=tx", "": "/transactions?saved=tx"} {
+		add.Set("next", next)
+		if resp, _ := e.post("/transactions", add); resp.Header.Get("Location") != want {
+			t.Errorf("next %q -> %q, want %q", next, resp.Header.Get("Location"), want)
+		}
+	}
+	if d, _ := e.page("/accounts?saved=tx"); text(d, `[data-testid=flash]`) != "Transaction saved." {
+		t.Error("no flash on the page the save returned to")
+	}
+}

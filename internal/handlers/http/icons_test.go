@@ -8,15 +8,15 @@ import (
 	"github.com/PuerkitoBio/goquery"
 )
 
-// T-39.1: the sprite has one 24x24 symbol per D-075, D-076 and D-077 icon, is served as SVG and stays small.
+// T-39.1: the sprite has one 24x24 symbol per D-075, D-076 and D-077 icon (plus the menu burger), is served as SVG and stays small.
 func TestIcons_T39_01_Sprite(t *testing.T) {
 	e := newSeeded(t)
 	resp, body := e.get("/static/icons.svg")
 	if resp.StatusCode != 200 || !strings.HasPrefix(resp.Header.Get("Content-Type"), "image/svg+xml") || len(body) > 24*1024 {
 		t.Errorf("sprite: %d %q, %d bytes", resp.StatusCode, resp.Header.Get("Content-Type"), len(body))
 	}
-	if n := len(regexp.MustCompile(`<symbol id="i-[a-z0-9-]+" viewBox="0 0 24 24"`).FindAllString(body, -1)); n != 58 || strings.Count(body, "<symbol") != 58 {
-		t.Errorf("symbols = %d, want 58", n)
+	if n := len(regexp.MustCompile(`<symbol id="i-[a-z0-9-]+" viewBox="0 0 24 24"`).FindAllString(body, -1)); n != 59 || strings.Count(body, "<symbol") != 59 {
+		t.Errorf("symbols = %d, want 59", n)
 	}
 }
 
@@ -156,7 +156,7 @@ func TestIcons_T41_01_AllUsedExist(t *testing.T) {
 	}
 }
 
-// T-41.2: each sidebar link holds its D-077 icon before the label.
+// T-41.2: each sidebar link holds its D-077 icon (plus the menu burger) before the label.
 func TestIcons_T41_02_Nav(t *testing.T) {
 	d, _ := newSeeded(t).page("/")
 	want := map[string]string{"/": "layout-dashboard", "/checkins": "clipboard-check", "/accounts": "landmark", "/transactions": "arrow-left-right",

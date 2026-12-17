@@ -247,8 +247,12 @@ func TestScope_Cookie(t *testing.T) {
 	if !strings.Contains(text(d, `[data-testid=scope-current]`), "Priya") || d.Find(`[data-testid=acct-row]`).Length() != 1 {
 		t.Fatalf("Priya's scope: %s, %d rows", text(d, `[data-testid=scope-current]`), d.Find(`[data-testid=acct-row]`).Length())
 	}
-	if href, _ := d.Find(`[data-testid=checkin-btn]`).Attr("href"); href != "/checkins/new?profile="+string(e.priya.ID) {
+	dash, _ := e.page("/")
+	if href, _ := dash.Find(`[data-testid=checkin-btn]`).Attr("href"); href != "/checkins/new?profile="+string(e.priya.ID) {
 		t.Errorf("check-in button = %q", href)
+	}
+	if d.Find(`[data-testid=checkin-btn]`).Length() != 0 {
+		t.Error("check-in button outside the Dashboard")
 	}
 	// an archived or unknown profile means the Household (D-042)
 	e.deps.Household.ArchiveProfile(t.Context(), e.priya.ID)

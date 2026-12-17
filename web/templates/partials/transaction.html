@@ -2,6 +2,7 @@
 <header class="dhead"><h2>{{.Title}}</h2><button type="button" class="x" data-close aria-label="Close">×</button></header>
 <form id="txform" class="dbody" method="post" action="/transactions" hx-post="/transactions" hx-target="#drawer-body">
   <input type="hidden" name="id" value="{{.ID}}">
+  <input type="hidden" name="next" value="{{.Next}}">
   {{template "err" dict "E" .Errors "K" "form"}}
   {{if or .Solo .ID}}<input type="hidden" name="owner" value="{{.Owner}}">{{else}}<label class="field"><span>Owner</span>
     <select name="owner" aria-label="Owner" hx-get="/transactions/drawer" hx-trigger="change" hx-include="#txform" hx-target="#drawer-body">
