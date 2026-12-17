@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS household (
   market        TEXT NOT NULL,              -- pack id, 'in'
   base_currency TEXT NOT NULL,              -- 'INR'
   backup_dir    TEXT,                       -- NULL = <data dir>/backups
-  backup_keep   INTEGER NOT NULL DEFAULT 7 CHECK (backup_keep > 0),
+  backup_keep   INTEGER NOT NULL DEFAULT 3 CHECK (backup_keep > 0),
   catalogue_version TEXT,                   -- last imported catalogue snapshot (D-055)
   created_at    TEXT NOT NULL,
   updated_at    TEXT NOT NULL

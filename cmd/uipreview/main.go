@@ -82,7 +82,7 @@ func newApp(setupDone bool, now func() time.Time) *app {
 		log.Fatal(err)
 	}
 	a := &app{now: now, setupDone: setupDone, failed: map[string][]time.Time{}, sessions: map[string]sess{}, users: map[string]*account{}, catVer: snap.Version,
-		autoDir: "~/Library/Application Support/munshiji/backups", autoKeep: 7,
+		autoDir: "~/Library/Application Support/munshiji/backups", autoKeep: 3,
 		accts: fixtures.SeedAccounts(), loans: fixtures.SeedLoans(), goals: fixtures.SeedGoals(), kindList: pack.Kinds, kinds: map[string]models.Kind{}, catalogue: snap.Items}
 	for _, k := range pack.Kinds {
 		a.kinds[k.ID] = k

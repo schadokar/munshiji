@@ -32,7 +32,7 @@ const (
 
 	maxAge        = 24 * time.Hour // C-3: a backup is due when the newest is older than this
 	checkInterval = time.Hour
-	defaultKeep   = 7
+	defaultKeep   = 3
 
 	// Fault-injection stages (see Service.Fault).
 	StageAfterSnapshot = "after-snapshot"

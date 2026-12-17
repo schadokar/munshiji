@@ -345,7 +345,7 @@ func TestSettings_BackupAndExport(t *testing.T) {
 	if d.Find(`[data-testid=backup-item]`).Length() != 1 || !strings.Contains(text(d, `[data-testid=backup-item]`), "munshiji-20270310-090000.zip") {
 		t.Errorf("recent = %q", text(d, `[data-testid=backup-item]`))
 	}
-	if d.Find(`input[name=keep]`).AttrOr("value", "") != "7" || !strings.HasSuffix(d.Find(`input[name=folder]`).AttrOr("value", ""), "backups") {
+	if d.Find(`input[name=keep]`).AttrOr("value", "") != "3" || !strings.HasSuffix(d.Find(`input[name=folder]`).AttrOr("value", ""), "backups") {
 		t.Errorf("settings = %q %q", d.Find(`input[name=keep]`).AttrOr("value", ""), d.Find(`input[name=folder]`).AttrOr("value", ""))
 	}
 	// auto-backup settings
