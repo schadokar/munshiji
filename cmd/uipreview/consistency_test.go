@@ -5,13 +5,12 @@ import (
 	"testing"
 )
 
-// One fixture source: for each profile and month, the Dashboard, Reports, Transactions and (where
+// One fixture source: for each profile and month, the Dashboard, Transactions and (where
 // there is a form) the check-in's Live panel show the same Spent figure.
 func TestOneFixtureSource(t *testing.T) {
 	e := newEnv(t, true)
 	c := signedIn(e, "shubham")
 	mon := map[string]string{"2026-09": "Sep", "2026-10": "Oct", "2026-11": "Nov"}
-	label := map[string]string{"2026-09": "Sep 2026", "2026-10": "Oct 2026", "2026-11": "Nov 2026"}
 	cases := []struct{ slug, name, key string }{
 		{"self", "Self", "2026-09"}, {"self", "Self", "2026-10"}, {"self", "Self", "2026-11"},
 		{"spouse", "Spouse", "2026-09"}, {"spouse", "Spouse", "2026-10"}, {"spouse", "Spouse", "2026-11"},
@@ -20,12 +19,10 @@ func TestOneFixtureSource(t *testing.T) {
 	for _, tc := range cases {
 		sc := scopeCookie(tc.slug)
 		dashSpent := page(e, "/?month="+tc.key, c, sc).Find(`[data-testid="kpi-spent"]`).AttrOr("title", "")
-		rep := page(e, "/reports?from="+tc.key+"&to="+tc.key, c, sc)
-		repSpent := strings.Fields(txt(sumRow(rep, label[tc.key]).Find(`[data-col="spent"]`)))[0]
 		tx := page(e, "/transactions?from="+tc.key+"&to="+tc.key, c, sc)
 		txSpent := txt(tx.Find(`[data-testid="tx-block"] .txfoot b`).First())
-		if dashSpent == "" || dashSpent != repSpent || dashSpent != txSpent {
-			t.Errorf("%s %s: dashboard %q, reports %q, transactions %q", tc.name, tc.key, dashSpent, repSpent, txSpent)
+		if dashSpent == "" || dashSpent != txSpent {
+			t.Errorf("%s %s: dashboard %q, transactions %q", tc.name, tc.key, dashSpent, txSpent)
 		}
 		id := "ci-" + tc.slug + "-" + strings.ToLower(mon[tc.key])
 		if (tc.slug != "mom" || tc.key == "2026-10") && e.do("GET", "/checkins/"+id, nil, c).StatusCode != 200 {

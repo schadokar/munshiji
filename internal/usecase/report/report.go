@@ -64,6 +64,10 @@ type Month struct {
 	Month           string // YYYY-MM
 	Income          models.Money
 	Spent           models.Money // includes loan interest
+	Expenses        models.Money // tracked + untracked, excludes loan interest (D-113)
+	EMIPaid         models.Money
+	CardOwed        models.Money // card balances owed at the check-ins; a balance, not a payment
+	Bills           models.Money // EMI paid + card owed
 	Tracked         models.Money
 	LoanInterest    models.Money
 	Untracked       models.Money
@@ -73,6 +77,8 @@ type Month struct {
 	Withdrawals     models.Money
 	MoneyLent       models.Money // closing total of receivable accounts
 	SpentBP         int64
+	ExpensesBP      int64
+	BillsBP         int64
 	InvestedBP      int64
 	PrincipalBP     int64
 	SavingsRateBP   int64 // (invested + principal repaid + added to cash) / income
@@ -121,7 +127,7 @@ func bp(part, whole int64) (int64, error) {
 
 func (s *Service) newMonth(label string) Month {
 	z := models.Money{Currency: s.packs.Pack().BaseCurrency}
-	return Month{Month: label, Income: z, Spent: z, Tracked: z, LoanInterest: z, Untracked: z, Invested: z,
+	return Month{Month: label, Income: z, Spent: z, Expenses: z, EMIPaid: z, CardOwed: z, Bills: z, Tracked: z, LoanInterest: z, Untracked: z, Invested: z,
 		PrincipalRepaid: z, AddedToCash: z, Withdrawals: z, MoneyLent: z}
 }
 
@@ -134,6 +140,12 @@ func addFlows(acc *sums, m *Month, f checkin.Figures) {
 	acc.add(&m.Income, f.Income)
 	acc.add(&m.Spent, f.Spending)
 	acc.add(&m.Tracked, f.Tracked)
+	acc.add(&m.Expenses, f.Tracked)
+	acc.add(&m.Expenses, f.Untracked)
+	acc.add(&m.EMIPaid, f.EMIPaid)
+	acc.add(&m.CardOwed, f.CardOwed)
+	acc.add(&m.Bills, f.EMIPaid)
+	acc.add(&m.Bills, f.CardOwed)
 	acc.add(&m.LoanInterest, f.LoanInterest)
 	acc.add(&m.Untracked, f.Untracked)
 	acc.add(&m.Invested, f.Invested)
@@ -163,7 +175,7 @@ func percentages(m *Month) error {
 	for _, p := range []struct {
 		dst *int64
 		v   int64
-	}{{&m.SpentBP, m.Spent.Minor}, {&m.InvestedBP, m.Invested.Minor}, {&m.PrincipalBP, m.PrincipalRepaid.Minor}, {&m.SavingsRateBP, cash.Minor}} {
+	}{{&m.SpentBP, m.Spent.Minor}, {&m.ExpensesBP, m.Expenses.Minor}, {&m.BillsBP, m.Bills.Minor}, {&m.InvestedBP, m.Invested.Minor}, {&m.PrincipalBP, m.PrincipalRepaid.Minor}, {&m.SavingsRateBP, cash.Minor}} {
 		if *p.dst, err = bp(p.v, m.Income.Minor); err != nil {
 			return err
 		}
@@ -241,7 +253,8 @@ func (s *Service) MonthlySummary(ctx context.Context, scope models.Scope, fromMo
 			dst *models.Money
 			v   models.Money
 		}{
-			{&out.Total.Income, m.Income}, {&out.Total.Spent, m.Spent}, {&out.Total.Tracked, m.Tracked},
+			{&out.Total.Income, m.Income}, {&out.Total.Spent, m.Spent}, {&out.Total.Expenses, m.Expenses}, {&out.Total.EMIPaid, m.EMIPaid},
+			{&out.Total.CardOwed, m.CardOwed}, {&out.Total.Bills, m.Bills}, {&out.Total.Tracked, m.Tracked},
 			{&out.Total.LoanInterest, m.LoanInterest}, {&out.Total.Untracked, m.Untracked}, {&out.Total.Invested, m.Invested},
 			{&out.Total.PrincipalRepaid, m.PrincipalRepaid}, {&out.Total.AddedToCash, m.AddedToCash}, {&out.Total.Withdrawals, m.Withdrawals},
 		} {

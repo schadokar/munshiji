@@ -15,40 +15,39 @@
 {{with .Summary}}
 <div class="card panel">
   <div class="legend">{{range .Chart.Series}}<span><i class="sq" style="background:{{.Colour}}"></i>{{.Name}}</span>{{end}}</div>
-  <div id="bars" role="img" aria-label="Income, spent, invested and loan principal repaid per month"></div>
+  <div id="bars" role="img" aria-label="Income, expenses, invested and bills per month"></div>
   <script type="application/json" id="bars-data">{{.Chart}}</script>
 </div>
 <div class="card tablecard">
   <table class="rtable">
-    <thead data-testid="sum-head"><tr><th>Month</th><th>Income</th><th>Spent<span class="sub">tracked / untracked (excl. interest)</span></th><th>Loan interest<span class="sub">part of spent</span></th><th>Invested</th><th>Loan principal repaid</th><th>Added to cash</th><th>Spent % of income</th><th>Invested % of income</th><th>Principal % of income</th></tr></thead>
+    <thead data-testid="sum-head"><tr><th>Month</th><th>Income</th><th>Expenses<span class="sub">tracked / untracked</span></th><th>Bills<span class="sub">EMI / card</span></th><th>Invested</th><th>Cash left</th><th>Expenses % of income</th><th>Invested % of income</th><th>Bills % of income</th></tr></thead>
     <tbody>
     {{range .Rows}}<tr data-testid="sum-row">
       <td>{{.Month}}{{if .MissingText}}<span class="missing">no check-in: {{.MissingText}}</span>{{end}}</td>
       {{if .HasData}}
       <td data-col="income">{{inr .Income}}</td>
-      <td data-col="spent">{{inr .Spent}} <span class="sub">{{inrShort .Tracked}} / {{inrShort .Untracked}}</span></td>
-      <td data-col="interest">{{if .Interest}}{{inr .Interest}}{{else}}—{{end}}</td>
+      <td data-col="expenses">{{inr .Expenses}} <span class="sub">{{inrShort .Tracked}} / {{inrShort .Untracked}}</span></td>
+      <td data-col="bills">{{if .Bills}}{{inr .Bills}} <span class="sub">{{inrShort .EMI}} / {{inrShort .Card}}</span>{{else}}—{{end}}</td>
       <td data-col="invested">{{inr .Invested}}</td>
-      <td data-col="principal">{{if .Principal}}{{inr .Principal}}{{else}}—{{end}}</td>
       <td data-col="cash"{{if lt .Cash 0}} class="down"{{end}}>{{inr .Cash}}</td>
-      <td data-col="spent-pct">{{.SpentPct}}%<span class="pctbar"><i style="width:{{.SpentPct}}%;background:var(--spending)"></i></span></td>
+      <td data-col="exp-pct">{{.ExpPct}}%<span class="pctbar"><i style="width:{{.ExpPct}}%;background:var(--spending)"></i></span></td>
       <td data-col="inv-pct">{{.InvPct}}%<span class="pctbar"><i style="width:{{.InvPct}}%;background:var(--invested)"></i></span></td>
-      <td data-col="prin-pct">{{.PrinPct}}%<span class="pctbar"><i style="width:{{.PrinPct}}%;background:var(--loans)"></i></span></td>
+      <td data-col="bills-pct">{{.BillsPct}}%<span class="pctbar"><i style="width:{{.BillsPct}}%;background:var(--loans)"></i></span></td>
       {{else}}
-      <td data-col="income">—</td><td data-col="spent">—</td><td data-col="interest">—</td><td data-col="invested">—</td><td data-col="principal">—</td><td data-col="cash">—</td><td data-col="spent-pct">—</td><td data-col="inv-pct">—</td><td data-col="prin-pct">—</td>
+      <td data-col="income">—</td><td data-col="expenses">—</td><td data-col="bills">—</td><td data-col="invested">—</td><td data-col="cash">—</td><td data-col="exp-pct">—</td><td data-col="inv-pct">—</td><td data-col="bills-pct">—</td>
       {{end}}
     </tr>{{end}}
     </tbody>
     {{with .Total}}<tfoot><tr data-testid="sum-total">
       <td>{{$.Summary.TotalLabel}}</td>
-      <td data-col="income">{{inr .Income}}</td><td data-col="spent">{{inr .Spent}}</td>
-      <td data-col="interest">{{inr .Interest}}</td><td data-col="invested">{{inr .Invested}}</td><td data-col="principal">{{inr .Principal}}</td>
+      <td data-col="income">{{inr .Income}}</td><td data-col="expenses">{{inr .Expenses}}</td>
+      <td data-col="bills">{{inr .Bills}}</td><td data-col="invested">{{inr .Invested}}</td>
       <td data-col="cash"{{if lt .Cash 0}} class="down"{{end}}>{{inr .Cash}}</td>
-      <td data-col="spent-pct">{{.SpentPct}}%</td><td data-col="inv-pct">{{.InvPct}}%</td><td data-col="prin-pct">{{.PrinPct}}%</td>
+      <td data-col="exp-pct">{{.ExpPct}}%</td><td data-col="inv-pct">{{.InvPct}}%</td><td data-col="bills-pct">{{.BillsPct}}%</td>
     </tr></tfoot>{{end}}
   </table>
 </div>
-<p class="muted note2">Every month: income + withdrawals = spent (incl. loan interest) + invested + loan principal repaid + added to cash. Months without a check-in are marked and left out of the totals.</p>
+<p class="muted note2">Every month: income + withdrawals = expenses + loan EMI + invested + cash left. The card amount in Bills is already part of expenses. Months without a check-in are marked and left out of the totals.</p>
 {{end}}
 
 {{else}}

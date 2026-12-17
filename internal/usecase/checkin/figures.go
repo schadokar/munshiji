@@ -23,6 +23,8 @@ type Figures struct {
 	LoanInterest    models.Money
 	PrincipalRepaid models.Money // contributions to loans - interest
 	Withdrawals     models.Money
+	EMIPaid         models.Money // loan EMIs paid, base currency (D-113)
+	CardOwed        models.Money // credit card balances owed at this check-in, positive (D-113)
 	Spending        models.Money // includes loan interest
 	Tracked         models.Money // expense transactions
 	Untracked       models.Money // spending - loan interest - tracked (D-058)
@@ -130,6 +132,10 @@ func Compute(base models.Currency, accounts map[models.ID]models.Account, prev *
 	if err != nil {
 		return f, err
 	}
+	cards, err := balances(&cur, func(a models.Account) bool { return a.Nature == "liability" && a.Class == "cash" })
+	if err != nil {
+		return f, err
+	}
 	f.OpeningNetWorth = models.Money{Minor: pa.Minor - pl.Minor, Currency: base}
 	f.PrevOn = prev.CheckedOn
 
@@ -224,6 +230,8 @@ func Compute(base models.Currency, accounts map[models.ID]models.Account, prev *
 		}
 	}
 	f.Income, f.Invested, f.LoanInterest, f.Withdrawals = income.m, invested.m, interest.m, withdrawn.m
+	f.EMIPaid = loanPaid.m
+	f.CardOwed = models.Money{Minor: -cards.Minor, Currency: base}
 	f.Spending, f.Tracked, f.Untracked = spending.m, tracked.m, untracked.m
 	f.PrincipalRepaid, f.AddedToCash = principal.m, added.m
 	f.Warning = f.Spending.Minor < 0 || f.Untracked.Minor < 0

@@ -14,7 +14,7 @@ async function ready(page: any, url: string) {
   await page.evaluate(() => document.fonts.ready);
 }
 
-test('R-01 Monthly summary: bars for income, spent, invested and loan principal, then the table', async ({ page }) => {
+test('R-01 Monthly summary: bars for income, expenses, invested and bills, then the table', async ({ page }) => {
   await ready(page, '/reports?from=2026-10&to=2026-11'); // a fixed range: the default moves with the calendar
   await shot(page, 'r01-reports-summary');
 });
