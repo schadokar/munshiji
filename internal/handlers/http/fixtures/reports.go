@@ -17,19 +17,20 @@ func addTo(r *view.SummaryRow, x fig) {
 	r.Income += paise(x.inc)
 	r.Tracked += paise(x.tr)
 	r.Untracked += paise(x.un)
-	r.Interest += paise(x.li)
-	r.Principal += paise(x.pr)
+	r.EMI += paise(x.li + x.pr)
 	r.Invested += paise(x.inv)
 	r.Withdrawals += paise(x.wd)
 }
 
-// finish works out spent, added to cash and the % of income (D-057: income = spent + invested + principal + cash).
+// finish works out expenses, bills, cash left and the % of income (D-113: income + withdrawals = expenses + EMI + invested + cash).
+// Card owed is 0 here: the fixtures carry no per-month card balances.
 func finish(r *view.SummaryRow) {
-	r.Spent = r.Tracked + r.Untracked + r.Interest
-	r.Cash = r.Income + r.Withdrawals - r.Spent - r.Invested - r.Principal
+	r.Expenses = r.Tracked + r.Untracked
+	r.Bills = r.EMI + r.Card
+	r.Cash = r.Income + r.Withdrawals - r.Expenses - r.EMI - r.Invested
 	if r.Income > 0 {
 		pct := func(n int64) int { return int(math.Round(float64(n) * 100 / float64(r.Income))) }
-		r.SpentPct, r.InvPct, r.PrinPct = pct(r.Spent), pct(r.Invested), pct(r.Principal)
+		r.ExpPct, r.InvPct, r.BillsPct = pct(r.Expenses), pct(r.Invested), pct(r.Bills)
 	}
 }
 
@@ -58,8 +59,8 @@ func ReportsSummary(scope string, from, to time.Time) view.SummaryPage {
 		chronological = append(chronological, row)
 	}
 	months := 0
-	chart := view.ChartBars{Series: []view.ChartSeries{{Name: "Income", Colour: view.FlowColour("income")}, {Name: "Spent", Colour: view.FlowColour("spending")},
-		{Name: "Invested", Colour: view.FlowColour("invested")}, {Name: "Loan principal repaid", Colour: view.FlowColour("loans")}}}
+	chart := view.ChartBars{Series: []view.ChartSeries{{Name: "Income", Colour: view.FlowColour("income")}, {Name: "Expenses", Colour: view.FlowColour("spending")},
+		{Name: "Invested", Colour: view.FlowColour("invested")}, {Name: "Bills", Colour: view.FlowColour("loans")}}}
 	var top int64
 	for _, r := range chronological {
 		pg.Rows = append([]view.SummaryRow{r}, pg.Rows...)
@@ -70,12 +71,12 @@ func ReportsSummary(scope string, from, to time.Time) view.SummaryPage {
 		pg.Total.Income += r.Income
 		pg.Total.Tracked += r.Tracked
 		pg.Total.Untracked += r.Untracked
-		pg.Total.Interest += r.Interest
+		pg.Total.EMI += r.EMI
+		pg.Total.Card += r.Card
 		pg.Total.Invested += r.Invested
-		pg.Total.Principal += r.Principal
 		pg.Total.Withdrawals += r.Withdrawals
 		chart.Labels = append(chart.Labels, strings.Fields(r.Month)[0])
-		for i, v := range []int64{r.Income, r.Spent, r.Invested, r.Principal} {
+		for i, v := range []int64{r.Income, r.Expenses, r.Invested, r.Bills} {
 			chart.Series[i].Data = append(chart.Series[i].Data, v)
 			top = max(top, v)
 		}

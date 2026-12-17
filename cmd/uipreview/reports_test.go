@@ -28,32 +28,32 @@ func TestSummaryTable(t *testing.T) { // R-02, UT-9.1, R-04
 	if rows.Length() != 6 || !strings.HasPrefix(txt(rows.First()), "Nov 2026") || !strings.HasPrefix(txt(rows.Last()), "Jun 2026") {
 		t.Fatalf("%d rows, newest first expected", rows.Length())
 	}
-	for _, h := range []string{"Month", "Income", "Spent", "Loan interest", "Invested", "Loan principal repaid", "Added to cash", "Spent % of income", "Invested % of income", "Principal % of income"} {
+	for _, h := range []string{"Month", "Income", "Expenses", "Bills", "Invested", "Cash left", "Expenses % of income", "Invested % of income", "Bills % of income"} {
 		if !strings.Contains(txt(d.Find(`[data-testid="sum-head"]`)), h) {
 			t.Errorf("column %q missing", h)
 		}
 	}
 	nov := sumRow(d, "Nov 2026")
-	for col, want := range map[string]string{"income": "₹3,31,200", "spent": "₹1,67,159 ₹85,500 / ₹63,900", "interest": "₹17,759", "invested": "₹87,500", "principal": "₹24,341",
-		"cash": "₹52,200", "spent-pct": "50%", "inv-pct": "26%", "prin-pct": "7%"} {
+	for col, want := range map[string]string{"income": "₹3,31,200", "expenses": "₹1,49,400 ₹85,500 / ₹63,900", "bills": "₹42,100 ₹42,100 / ₹0", "invested": "₹87,500",
+		"cash": "₹52,200", "exp-pct": "45%", "inv-pct": "26%", "bills-pct": "13%"} {
 		if got := cell(nov, col); got != want {
 			t.Errorf("Nov %s = %q, want %q", col, got, want)
 		}
 	}
-	if got := cell(sumRow(d, "Jun 2026"), "interest"); got != "—" { // the loan's baseline month
-		t.Errorf("Jun interest %q", got)
+	if got := cell(sumRow(d, "Jun 2026"), "bills"); got != "—" { // no EMI and no card
+		t.Errorf("Jun bills %q", got)
 	}
-	// D-057: the Aug prepayment is principal repaid, not invested; and cash went negative
+	// D-057: the Aug prepayment is part of bills, not invested; and cash went negative
 	aug := sumRow(d, "Aug 2026")
-	if cell(aug, "principal") != "₹2,22,424" || cell(aug, "invested") != "₹72,500" || cell(aug, "cash") != "−₹1,49,500" || !aug.Find(`[data-col="cash"]`).HasClass("down") {
-		t.Errorf("Aug: principal %q invested %q cash %q", cell(aug, "principal"), cell(aug, "invested"), cell(aug, "cash"))
+	if cell(aug, "bills") != "₹2,42,100 ₹2.4 L / ₹0" || cell(aug, "invested") != "₹72,500" || cell(aug, "cash") != "−₹1,49,500" || !aug.Find(`[data-col="cash"]`).HasClass("down") {
+		t.Errorf("Aug: bills %q invested %q cash %q", cell(aug, "bills"), cell(aug, "invested"), cell(aug, "cash"))
 	}
-	if aug.Find(`[data-col="spent-pct"] .pctbar i`).AttrOr("style", "") == "" {
+	if aug.Find(`[data-col="exp-pct"] .pctbar i`).AttrOr("style", "") == "" {
 		t.Error("percent mini bar missing")
 	}
 	tot := d.Find(`[data-testid="sum-total"]`)
-	for col, want := range map[string]string{"income": "₹19,57,200", "spent": "₹10,82,598", "interest": "₹93,298", "invested": "₹4,50,000", "principal": "₹3,17,202", "cash": "₹2,57,400",
-		"spent-pct": "55%", "inv-pct": "23%", "prin-pct": "16%"} {
+	for col, want := range map[string]string{"income": "₹19,57,200", "expenses": "₹9,89,300", "bills": "₹4,10,500", "invested": "₹4,50,000", "cash": "₹2,57,400",
+		"exp-pct": "51%", "inv-pct": "23%", "bills-pct": "21%"} {
 		if got := cell(tot, col); got != want {
 			t.Errorf("total %s = %q, want %q", col, got, want)
 		}
@@ -104,11 +104,11 @@ func TestSummaryRangeAndScope(t *testing.T) { // R-05, R-06
 	}
 	d = reportsPage(t, e, "", scopeCookie("self"))
 	nov := sumRow(d, "Nov 2026")
-	if cell(nov, "income") != "₹2,13,200" || cell(nov, "invested") != "₹52,500" || nov.Find(".missing").Length() != 0 || cell(nov, "principal") != "₹24,341" {
+	if cell(nov, "income") != "₹2,13,200" || cell(nov, "invested") != "₹52,500" || nov.Find(".missing").Length() != 0 || cell(nov, "bills") != "₹42,100 ₹42,100 / ₹0" {
 		t.Errorf("Self Nov: income %q invested %q", cell(nov, "income"), cell(nov, "invested"))
 	}
 	d = reportsPage(t, e, "", scopeCookie("spouse"))
-	if got := cell(sumRow(d, "Nov 2026"), "income"); got != "₹1,18,000" || cell(sumRow(d, "Nov 2026"), "principal") != "—" {
+	if got := cell(sumRow(d, "Nov 2026"), "income"); got != "₹1,18,000" || cell(sumRow(d, "Nov 2026"), "bills") != "—" {
 		t.Errorf("Spouse Nov income %q", got)
 	}
 }
@@ -133,8 +133,8 @@ func TestSummaryChartJSON(t *testing.T) {
 	for _, s := range c.Series {
 		names = append(names, s.Name)
 	}
-	if strings.Join(names, ",") != "Income,Spent,Invested,Loan principal repaid" || c.Series[0].Data[5] != 33120000 || c.Series[3].Data[2] != 22242400 {
-		t.Errorf("series %v, Nov income %d, Aug principal %d", names, c.Series[0].Data[5], c.Series[3].Data[2])
+	if strings.Join(names, ",") != "Income,Expenses,Invested,Bills" || c.Series[0].Data[5] != 33120000 || c.Series[3].Data[2] != 24210000 {
+		t.Errorf("series %v, Nov income %d, Aug bills %d", names, c.Series[0].Data[5], c.Series[3].Data[2])
 	}
 	if c.Max != 40000000 || c.Interval != 10000000 {
 		t.Errorf("axis max %d interval %d (round lakh ticks)", c.Max, c.Interval)

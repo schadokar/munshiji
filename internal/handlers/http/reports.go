@@ -21,9 +21,9 @@ type reportsView struct {
 func pctOf(bp int64) int { return int((bp + 50) / 100) }
 
 func summaryRow(m report.Month, label string) view.SummaryRow {
-	return view.SummaryRow{Month: label, HasData: m.Checkins > 0, Income: m.Income.Minor, Spent: m.Spent.Minor, Tracked: m.Tracked.Minor,
-		Untracked: m.Untracked.Minor, Interest: m.LoanInterest.Minor, Invested: m.Invested.Minor, Principal: m.PrincipalRepaid.Minor,
-		Cash: m.AddedToCash.Minor, SpentPct: pctOf(m.SpentBP), InvPct: pctOf(m.InvestedBP), PrinPct: pctOf(m.PrincipalBP)}
+	return view.SummaryRow{Month: label, HasData: m.Checkins > 0, Income: m.Income.Minor, Expenses: m.Expenses.Minor, Tracked: m.Tracked.Minor,
+		Untracked: m.Untracked.Minor, Bills: m.Bills.Minor, EMI: m.EMIPaid.Minor, Card: m.CardOwed.Minor, Invested: m.Invested.Minor,
+		Cash: m.AddedToCash.Minor, ExpPct: pctOf(m.ExpensesBP), InvPct: pctOf(m.InvestedBP), BillsPct: pctOf(m.BillsBP)}
 }
 
 // reportsPage shows the two tabs (D-053): ?tab=summary with ?from=&to=, or ?tab=timeline with ?account=.
@@ -69,8 +69,8 @@ func (s *Server) summaryPage(r *http.Request, c *reqCtx, fromText, toText string
 	if err != nil {
 		return pg, err
 	}
-	chart := view.ChartBars{Series: []view.ChartSeries{{Name: "Income", Colour: view.FlowColour("income")}, {Name: "Spent", Colour: view.FlowColour("spending")},
-		{Name: "Invested", Colour: view.FlowColour("invested")}, {Name: "Loan principal repaid", Colour: view.FlowColour("loans")}}}
+	chart := view.ChartBars{Series: []view.ChartSeries{{Name: "Income", Colour: view.FlowColour("income")}, {Name: "Expenses", Colour: view.FlowColour("spending")},
+		{Name: "Invested", Colour: view.FlowColour("invested")}, {Name: "Bills", Colour: view.FlowColour("loans")}}}
 	var top int64
 	months := 0
 	for _, m := range sum.Months { // oldest first; rows are shown newest first
@@ -87,7 +87,7 @@ func (s *Server) summaryPage(r *http.Request, c *reqCtx, fromText, toText string
 		}
 		months++
 		chart.Labels = append(chart.Labels, t.Format("Jan"))
-		for i, v := range []int64{row.Income, row.Spent, row.Invested, row.Principal} {
+		for i, v := range []int64{row.Income, row.Expenses, row.Invested, row.Bills} {
 			chart.Series[i].Data = append(chart.Series[i].Data, v)
 			top = max(top, v)
 		}
