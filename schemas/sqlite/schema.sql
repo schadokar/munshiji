@@ -244,7 +244,7 @@ CREATE TABLE IF NOT EXISTS goal_allocations (
   share_bp    INTEGER NOT NULL CHECK (share_bp BETWEEN 1 AND 10000),
   PRIMARY KEY (goal_id, account_id)
 ) STRICT;
--- ===== Group 7: monthly commitments (D-068) =====
+-- ===== Group 7: commitments (D-068) =====
 -- A plan, not what was paid. Only active sip (investment account) and debt (loan account) commitments feed the check-in's Contributions.
 -- Due in a check-in's month: one-time = due_on; else monthly = always, yearly = due_month. Amount is in the linked account's currency.
 

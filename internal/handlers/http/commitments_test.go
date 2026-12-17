@@ -22,10 +22,18 @@ func commitForm(e *env, name, typ, amount, account string, more url.Values) url.
 func TestCommitments_T32_01_to_04_Page(t *testing.T) {
 	e := newSeeded(t)
 	d, _ := e.page("/")
-	if href, _ := d.Find(`nav a:contains("Monthly commitments")`).Attr("href"); href != "/commitments" {
-		t.Errorf("menu link = %q", href)
+	link := d.Find(`nav a[href="/commitments"]`)
+	if got := strings.TrimSpace(link.Text()); got != "Commitments" {
+		t.Errorf("menu label = %q", got)
 	}
-	if d, _ = e.page("/commitments"); d.Find(`[data-testid=commitments-empty]`).Length() != 1 {
+	if strings.Contains(d.Find("nav").Text(), "Monthly") {
+		t.Error("nav still says Monthly")
+	}
+	d, _ = e.page("/commitments")
+	if got := strings.TrimSpace(d.Find("h1").Text()); got != "Commitments" {
+		t.Errorf("heading = %q", got)
+	}
+	if d.Find(`[data-testid=commitments-empty]`).Length() != 1 {
 		t.Error("empty page")
 	}
 	save := func(f url.Values) (*http.Response, string) { return e.post("/commitments", f) }
