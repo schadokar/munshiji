@@ -82,7 +82,7 @@ func newApp(setupDone bool, now func() time.Time) *app {
 		log.Fatal(err)
 	}
 	a := &app{now: now, setupDone: setupDone, failed: map[string][]time.Time{}, sessions: map[string]sess{}, users: map[string]*account{}, catVer: snap.Version,
-		autoDir: "~/Library/Application Support/munshiji/backups", autoKeep: 7,
+		autoDir: "~/Library/Application Support/munshiji/backups", autoKeep: 3,
 		accts: fixtures.SeedAccounts(), loans: fixtures.SeedLoans(), goals: fixtures.SeedGoals(), kindList: pack.Kinds, kinds: map[string]models.Kind{}, catalogue: snap.Items}
 	for _, k := range pack.Kinds {
 		a.kinds[k.ID] = k
@@ -243,11 +243,11 @@ type scopeOpt struct{ Slug, Name string }
 
 // shellPage is what every signed-in page renders with; later pages add their own fields.
 type shellPage struct {
-	Solo                                                                    bool // single-profile Scope (templates hide owners)
-	Title, Path, ScopeName, CheckinHref, Initials, For, Version, LastBackup string
-	Nav                                                                     []navItem
-	Scopes                                                                  []scopeOpt
-	Profiles                                                                []fixtures.Profile
+	Solo                                                                                 bool // single-profile Scope (templates hide owners)
+	Title, Path, Here, Flash, ScopeName, CheckinHref, Initials, For, Version, LastBackup string
+	Nav                                                                                  []navItem
+	Scopes                                                                               []scopeOpt
+	Profiles                                                                             []fixtures.Profile
 }
 
 // currentScope reads the scope cookie; anything unknown or archived means Household.
@@ -262,7 +262,7 @@ func currentScope(r *http.Request) (slug, name string) {
 
 func newShell(r *http.Request, user string) shellPage {
 	slug, name := currentScope(r)
-	sp := shellPage{Path: r.URL.Path, ScopeName: name, Nav: nav, Initials: strings.ToUpper(user[:min(2, len(user))]),
+	sp := shellPage{Path: r.URL.Path, Here: r.URL.Path, ScopeName: name, Nav: nav, Initials: strings.ToUpper(user[:min(2, len(user))]),
 		CheckinHref: "/checkins/new", Version: versionLabel(), LastBackup: "today 09:12", Profiles: fixtures.ActiveProfiles()}
 	if slug != "household" {
 		sp.Solo = true

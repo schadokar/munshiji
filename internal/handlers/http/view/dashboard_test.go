@@ -82,6 +82,13 @@ func TestBalanceKPIs(t *testing.T) {
 	if k[2].Delta != "▼ ₹20,000 this month" || k[0].Note != "incl. new Car loan" || k[1].Note != "" {
 		t.Errorf("delta %q note %q", k[2].Delta, k[0].Note)
 	}
+	if k[0].Tone != "pos" || k[1].Tone != "" {
+		t.Errorf("tones %q %q", k[0].Tone, k[1].Tone)
+	}
+	s.Values[1] = r(-700000) // net worth falls below zero
+	if BalanceKPIs(s, "")[0].Tone != "neg" {
+		t.Error("negative net worth should be tone neg")
+	}
 	s.Values[1] = r(700000) // net worth falls
 	if BalanceKPIs(s, "")[0].DeltaClass != "bad" {
 		t.Error("a fall in net worth should be bad")

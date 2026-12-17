@@ -408,13 +408,41 @@ func TestCheckin_T46_06_DatedEntries(t *testing.T) {
 		t.Errorf("subtotal = %q", got)
 	}
 
-	// a new entry row, and an account with no entry shows one empty dated entry
+	// every entry has a remove control; posting without the removed entry leaves it out
+	if n := d.Find(`[data-testid="con-` + ppfas + `"] .conentry [data-remove]`).Length(); n != 2 {
+		t.Errorf("remove controls on entries = %d", n)
+	}
+	sumC := func(remove string) string {
+		f := e.febForm()
+		f.Set("con."+ppfas+".0.val", "5,000")
+		f.Set("con."+ppfas+".1.val", "20,000")
+		f.Set("remove", remove)
+		_, body := e.post("/checkins/preview", f)
+		return text(doc(t, body), "#sumC")
+	}
+	if with, without := sumC(""), sumC("con."+ppfas+".1"); with == without {
+		t.Errorf("contributions %q unchanged by removing an entry", with)
+	}
 	_, body := e.get("/checkins/rows/contribution?profile=" + string(e.sir.ID) + "&acc=" + ppfas + "&date=2027-03-31&k=7")
+	if !strings.Contains(body, `data-remove`) || !strings.Contains(body, `"remove":"con.`+ppfas+`.7"`) {
+		t.Errorf("new entry has no remove control = %s", body)
+	}
+
+	// a new entry row, and an account with no entry shows one empty dated entry
+	_, body = e.get("/checkins/rows/contribution?profile=" + string(e.sir.ID) + "&acc=" + ppfas + "&date=2027-03-31&k=7")
 	if !strings.Contains(body, `name="con.`+ppfas+`.7.on" value="2027-03-31"`) || !strings.Contains(body, `name="con.`+ppfas+`.7.val"`) {
 		t.Errorf("new entry = %s", body)
 	}
 	d, _ = e.page("/checkins/new?profile=" + string(e.sir.ID) + "&date=2027-03-31")
 	if got := d.Find(`input[name="con.`+ppfas+`.0.on"]`).AttrOr("value", "?"); got != "2027-03-31" {
 		t.Errorf("empty entry date = %q", got)
+	}
+	// a lone empty entry has no visible ×; an entry with an amount does
+	if d.Find(`[data-testid="con-`+ppfas+`"] .conentry[data-lone]`).Length() != 1 {
+		t.Error("lone empty entry should be data-lone")
+	}
+	d, _ = e.page("/checkins/" + string(e.feb.ID))
+	if d.Find(`[data-testid="con-`+ppfas+`"] .conentry[data-lone]`).Length() != 0 {
+		t.Error("entries with amounts must not be data-lone")
 	}
 }

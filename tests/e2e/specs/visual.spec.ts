@@ -14,7 +14,7 @@ async function ready(page: any, url: string) {
   await page.evaluate(() => document.fonts.ready);
 }
 
-test('R-01 Monthly summary: bars for income, spent, invested and loan principal, then the table', async ({ page }) => {
+test('R-01 Monthly summary: bars for income, expenses, invested and bills, then the table', async ({ page }) => {
   await ready(page, '/reports?from=2026-10&to=2026-11'); // a fixed range: the default moves with the calendar
   await shot(page, 'r01-reports-summary');
 });
@@ -42,7 +42,7 @@ test('X-10 flow colours: the KPI strip and the funnel share one palette', async 
   await shot(page, 'x10-flow-colours', page.locator('.kpis'));
   const dots = await page.locator('.kpi .sq').evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor));
   // net worth (accent), assets (income), liabilities (spending), income, spent, savings rate (cash)
-  expect(dots).toEqual(['rgb(79, 70, 229)', 'rgb(22, 163, 74)', 'rgb(225, 29, 72)', 'rgb(22, 163, 74)', 'rgb(225, 29, 72)', 'rgb(13, 148, 136)']);
+  expect(dots).toEqual(['rgb(79, 70, 229)', 'rgb(52, 211, 153)', 'rgb(251, 113, 133)', 'rgb(52, 211, 153)', 'rgb(251, 113, 133)', 'rgb(45, 212, 191)']);
 });
 
 test('X-04 amount columns are right-aligned in every table', async ({ page }) => {

@@ -22,10 +22,18 @@ func commitForm(e *env, name, typ, amount, account string, more url.Values) url.
 func TestCommitments_T32_01_to_04_Page(t *testing.T) {
 	e := newSeeded(t)
 	d, _ := e.page("/")
-	if href, _ := d.Find(`nav a:contains("Monthly commitments")`).Attr("href"); href != "/commitments" {
-		t.Errorf("menu link = %q", href)
+	link := d.Find(`nav a[href="/commitments"]`)
+	if got := strings.TrimSpace(link.Text()); got != "Commitments" {
+		t.Errorf("menu label = %q", got)
 	}
-	if d, _ = e.page("/commitments"); d.Find(`[data-testid=commitments-empty]`).Length() != 1 {
+	if strings.Contains(d.Find("nav").Text(), "Monthly") {
+		t.Error("nav still says Monthly")
+	}
+	d, _ = e.page("/commitments")
+	if got := strings.TrimSpace(d.Find("h1").Text()); got != "Commitments" {
+		t.Errorf("heading = %q", got)
+	}
+	if d.Find(`[data-testid=commitments-empty]`).Length() != 1 {
 		t.Error("empty page")
 	}
 	save := func(f url.Values) (*http.Response, string) { return e.post("/commitments", f) }
@@ -154,5 +162,64 @@ func TestCommitments_T32_12_SaveKeepsPrefill(t *testing.T) {
 	}
 	if len(got) != 2 || got[ppfas] != rupees(5000) || got[loan] != rupees(8000) {
 		t.Errorf("stored contributions = %v", got)
+	}
+}
+
+// T-59.3 to T-59.6: the KPI row counts active fixed commitments in base currency, ignores the type filter and follows the Scope.
+func TestCommitments_T59_KPIs(t *testing.T) {
+	e := newSeeded(t)
+	kpi := func(d *goquery.Document, id string) string {
+		return d.Find(`[data-testid=`+id+`]`).AttrOr("data-paise", "none")
+	}
+	// T-59.5: no commitments, no row
+	if d, _ := e.page("/commitments"); d.Find(`.kpis`).Length() != 0 {
+		t.Error("KPI row on an empty page")
+	}
+	e.post("/commitments", commitForm(e, "PPFAS SIP", "sip", "8,000", string(e.acc["PPFAS Flexi Cap"]), nil))
+	e.post("/commitments", commitForm(e, "Insurance", "bills", "12,000", "", url.Values{"frequency": {"yearly"}, "due_month": {"6"}}))
+	e.post("/commitments", commitForm(e, "Old EMI", "debt", "5,000", string(e.acc["Home loan"]), url.Values{"active": nil}))
+	// T-59.5: only inactive / one-time -> still no row for a profile that has none (Priya)
+	for _, path := range []string{"/commitments", "/commitments?type=sip"} { // T-59.4
+		d, _ := e.page(path)
+		got := []string{kpi(d, "kpi-commit-monthly"), kpi(d, "kpi-commit-sip"), kpi(d, "kpi-commit-bills"), kpi(d, "kpi-commit-debt"), kpi(d, "kpi-commit-subscription")}
+		if want := []string{"900000", "800000", "100000", "0", "0"}; strings.Join(got, ",") != strings.Join(want, ",") {
+			t.Errorf("%s KPIs = %v", path, got)
+		}
+		if y := text(d, "[data-testid=kpi-commit-yearly]"); y != "₹1,08,000 a year" {
+			t.Errorf("%s yearly = %q", path, y)
+		}
+	}
+
+	// T-59.3: USD 100 on a USD account at 84 -> ₹8,400; a USD account with no check-in is left out
+	us := e.addAccount("US Brokerage", "brokerage", e.priya.ID, "", "USD")
+	f := url.Values{"profile": {string(e.priya.ID)}, "date": {"2027-03-31"}, "acc." + string(e.acc["SBI Savings"]): {"1,00,000"}, "acc." + string(us): {"1,000"}, "fx.USD": {"84"}}
+	if resp, _ := e.post("/checkins", f); resp.StatusCode != http.StatusSeeOther {
+		t.Fatalf("check-in = %d", resp.StatusCode)
+	}
+	pf := func(name string, acc models.ID) url.Values {
+		f := commitForm(e, name, "subscription", "100", string(acc), nil)
+		f.Set("owner", string(e.priya.ID))
+		return f
+	}
+	if resp, body := e.post("/commitments", pf("US tool", us)); resp.StatusCode != http.StatusSeeOther {
+		t.Fatalf("save usd = %d %s", resp.StatusCode, body)
+	}
+	// T-59.6: Priya alone sees only her own
+	e.get("/scope?to=" + string(e.priya.ID))
+	d, _ := e.page("/commitments")
+	if kpi(d, "kpi-commit-monthly") != "840000" || kpi(d, "kpi-commit-subscription") != "840000" || kpi(d, "kpi-commit-sip") != "0" {
+		t.Errorf("priya KPIs = %q", d.Find(".kpis").Text())
+	}
+	e.get("/scope?to=household")
+	d, _ = e.page("/commitments")
+	if kpi(d, "kpi-commit-monthly") != "1740000" {
+		t.Errorf("household monthly = %s", kpi(d, "kpi-commit-monthly"))
+	}
+	// an EUR account with no check-in: left out with a note
+	sav := e.addAccount("EU Cash", "brokerage", e.priya.ID, "", "EUR")
+	e.post("/commitments", pf("EU tool", sav))
+	d, _ = e.page("/commitments")
+	if kpi(d, "kpi-commit-monthly") != "1740000" || !strings.Contains(d.Find(".kpis").Text(), "1 left out: no rate yet") {
+		t.Errorf("left out = %q", d.Find(".kpis").Text())
 	}
 }

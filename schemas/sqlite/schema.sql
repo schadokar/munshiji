@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS household (
   market        TEXT NOT NULL,              -- pack id, 'in'
   base_currency TEXT NOT NULL,              -- 'INR'
   backup_dir    TEXT,                       -- NULL = <data dir>/backups
-  backup_keep   INTEGER NOT NULL DEFAULT 7 CHECK (backup_keep > 0),
+  backup_keep   INTEGER NOT NULL DEFAULT 3 CHECK (backup_keep > 0),
   catalogue_version TEXT,                   -- last imported catalogue snapshot (D-055)
   created_at    TEXT NOT NULL,
   updated_at    TEXT NOT NULL
@@ -244,7 +244,7 @@ CREATE TABLE IF NOT EXISTS goal_allocations (
   share_bp    INTEGER NOT NULL CHECK (share_bp BETWEEN 1 AND 10000),
   PRIMARY KEY (goal_id, account_id)
 ) STRICT;
--- ===== Group 7: monthly commitments (D-068) =====
+-- ===== Group 7: commitments (D-068) =====
 -- A plan, not what was paid. Only active sip (investment account) and debt (loan account) commitments feed the check-in's Contributions.
 -- Due in a check-in's month: one-time = due_on; else monthly = always, yearly = due_month. Amount is in the linked account's currency.
 

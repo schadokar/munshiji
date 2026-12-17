@@ -520,3 +520,38 @@ func TestBackup_T22_07_RestoreKeepsInvestedAndLimit(t *testing.T) {
 		t.Errorf("after restore: limit %d, invested %d", limit, invested)
 	}
 }
+
+// runBackups makes n automatic backups 25 h apart and returns how many backup files remain.
+func runBackups(t *testing.T, e *backupEnv, n int) int {
+	t.Helper()
+	for i := 0; i < n; i++ {
+		e.clk.Advance(25 * time.Hour)
+		if made, err := e.svc.RunDue(context.Background()); err != nil || !made {
+			t.Fatalf("backup %d: made=%v err=%v", i+1, made, err)
+		}
+	}
+	var backups int
+	for _, name := range e.listDir(t) {
+		if strings.HasPrefix(name, "munshiji-2") {
+			backups++
+		}
+	}
+	return backups
+}
+
+// T-60.2: a new household keeps the newest 3.
+func TestBackup_T60_02_DefaultKeepsThree(t *testing.T) {
+	e := newBackupEnv(t)
+	if got := runBackups(t, e, 5); got != 3 {
+		t.Errorf("backups kept = %d, want 3", got)
+	}
+}
+
+// T-60.3: a stored keep of 7 is not lowered to the new default.
+func TestBackup_T60_03_StoredKeepStays(t *testing.T) {
+	e := newBackupEnv(t)
+	e.db.Exec(`UPDATE household SET backup_keep = 7`)
+	if got := runBackups(t, e, 5); got != 5 {
+		t.Errorf("backups kept = %d, want 5", got)
+	}
+}

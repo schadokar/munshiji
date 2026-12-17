@@ -48,7 +48,7 @@ func iconOf(category string) string {
 }
 
 // kindIcons map account kind ids to Lucide symbols (D-076); an unknown kind gets tag.
-var kindIcons = map[string]string{"savings": "landmark", "current_account": "building-2", "cash_in_hand": "wallet", "credit_card": "credit-card",
+var kindIcons = map[string]string{"savings": "landmark", "current_account": "building-2", "cash_in_hand": "wallet", "prepaid_wallet": "wallet-cards", "credit_card": "credit-card",
 	"brokerage": "chart-line", "mutual_fund": "chart-pie", "stock": "chart-candlestick", "fixed_deposit": "vault", "recurring_deposit": "calendar-sync",
 	"ppf": "shield", "epf": "briefcase-business", "nps": "umbrella", "gold": "coins", "home_loan": "house", "car_loan": "car",
 	"personal_loan": "user-round", "education_loan": "graduation-cap", "money_lent": "hand-coins"}
@@ -250,7 +250,7 @@ func (s *Server) txValues(ctx context.Context, c *reqCtx, q url.Values) (url.Val
 	if _, ok := s.activeProfile(c, who); !ok && len(c.Profiles) > 0 {
 		who = string(c.Profiles[0].ID)
 	}
-	return url.Values{"owner": {who}, "kind": {"expense"}, "on": {s.Clock.Now().UTC().Format("2006-01-02")}}, nil
+	return url.Values{"owner": {who}, "kind": {"expense"}, "on": {s.Clock.Now().UTC().Format("2006-01-02")}, "next": {q.Get("next")}}, nil
 }
 
 func (s *Server) expenseName(ctx context.Context, id models.ID) string {
@@ -266,7 +266,7 @@ func (s *Server) expenseName(ctx context.Context, id models.ID) string {
 // txDrawer lists the owner's accounts that fit the kind (the same rules as the check-in rows).
 func (s *Server) txDrawer(ctx context.Context, c *reqCtx, v url.Values, errs map[string]string) (view.TxDrawer, error) {
 	d := view.TxDrawer{ID: v.Get("id"), Title: "Add transaction", Owner: v.Get("owner"), Kind: v.Get("kind"), On: v.Get("on"), From: v.Get("from"), To: v.Get("to"),
-		Amount: v.Get("amount"), ToVal: v.Get("to_val"), Category: v.Get("cat"), Note: v.Get("note"), Solo: c.ScopeID != "household", Errors: errs}
+		Amount: v.Get("amount"), ToVal: v.Get("to_val"), Category: v.Get("cat"), Note: v.Get("note"), Next: v.Get("next"), Solo: c.ScopeID != "household", Errors: errs}
 	if d.ID != "" {
 		d.Title = "Edit transaction"
 	}
@@ -304,6 +304,18 @@ func (s *Server) txDrawerGet(w http.ResponseWriter, r *http.Request, c *reqCtx) 
 		return err
 	}
 	return s.block(w, http.StatusOK, "txdrawer", d)
+}
+
+// afterSave is where a saved transaction returns to: the page the drawer was opened from, if that is a local path.
+func afterSave(next string) string {
+	unsafe := strings.ContainsFunc(next, func(r rune) bool { return r < 0x20 || r == 0x7f || r == '\\' }) // browsers drop tabs: "/\t/x" is "//x"
+	if unsafe || !strings.HasPrefix(next, "/") || strings.HasPrefix(next, "//") {
+		return "/transactions?saved=tx"
+	}
+	if strings.Contains(next, "?") {
+		return next + "&saved=tx"
+	}
+	return next + "?saved=tx"
 }
 
 func (s *Server) txSave(w http.ResponseWriter, r *http.Request, c *reqCtx) error {
@@ -350,7 +362,7 @@ func (s *Server) txSave(w http.ResponseWriter, r *http.Request, c *reqCtx) error
 		}
 		switch {
 		case err == nil:
-			return redirect(w, r, "/transactions?saved=tx")
+			return redirect(w, r, afterSave(v.Get("next")))
 		case errors.Is(err, models.ErrInvalid):
 			errs["form"] = cleanMessage(err)
 		default:

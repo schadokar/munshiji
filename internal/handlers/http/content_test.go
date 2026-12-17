@@ -49,6 +49,9 @@ func TestDashboard_T13_03(t *testing.T) {
 	if v, _ := d.Find(`[data-testid=nw-value]`).Attr("data-paise"); v != "-256900000" {
 		t.Errorf("net worth = %q", v)
 	}
+	if !d.Find(`[data-testid=nw-value]`).Closest(".kpi").HasClass("tone-neg") {
+		t.Error("negative net worth card is not tinted red")
+	}
 	// an empty month shows the empty state with a link to start the check-in (UT-3.3)
 	d, _ = e.page("/?month=2026-06")
 	if d.Find(`[data-testid=dash-empty]`).Length() != 1 {

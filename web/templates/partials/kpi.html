@@ -1,0 +1,6 @@
+{{define "kpi"}}
+  <div class="card kpi{{with .Tone}} tone-{{.}}{{end}}"><div class="label"><i class="sq" style="background:var(--{{.Colour}})"></i>{{icon .Icon}}{{.Label}}</div>
+    <div class="value" data-testid="{{.ID}}" data-paise="{{.Paise}}" title="{{inr .Paise}}">{{inr .Paise}}{{if ne (inr .Paise) (inrShort .Paise)}} <small class="short" data-testid="{{.ID}}-short">{{inrShort .Paise}}</small>{{end}}</div>
+    <div class="delta {{.DeltaClass}}" data-testid="{{.DeltaID}}">{{.Delta}}</div>
+    {{if .Note}}<div class="delta muted" data-testid="nw-note">{{.Note}}</div>{{end}}</div>
+{{end}}

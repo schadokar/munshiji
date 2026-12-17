@@ -397,7 +397,7 @@ func TestBackupDownloadAndAuto(t *testing.T) { // S-15, S-16
 	}
 
 	d := settings(t, e, "/settings/backup", c)
-	if d.Find(`input[name=folder]`).AttrOr("value", "") == "" || d.Find(`input[name=keep]`).AttrOr("value", "") != "7" || d.Find(`[data-testid="backup-item"]`).Length() != 4 {
+	if d.Find(`input[name=folder]`).AttrOr("value", "") == "" || d.Find(`input[name=keep]`).AttrOr("value", "") != "3" || d.Find(`[data-testid="backup-item"]`).Length() != 4 {
 		t.Error("auto-backup settings")
 	}
 	if res := e.do("POST", "/settings/backup/auto", url.Values{"folder": {"/Users/me/Drive/munshiji"}, "keep": {"2"}}, c); res.StatusCode != 303 || loc(res) != "/settings/backup" {

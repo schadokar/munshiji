@@ -159,7 +159,11 @@ func TestInvested_T22_05_Drawer(t *testing.T) {
 func TestInvested_T22_04_LoansPageShowsSanctioned(t *testing.T) {
 	e := newSeeded(t)
 	d, _ := e.page("/loans")
-	if !strings.Contains(text(d, `[data-testid=loan-item]`), "of ₹30.0 L") || !strings.Contains(text(d, `[data-testid=stat-outstanding]`), "₹30,00,000 sanctioned") {
-		t.Errorf("loans page: %q / %q", text(d, `[data-testid=loan-item]`), text(d, `[data-testid=stat-outstanding]`))
+	if !strings.Contains(text(d, `[data-testid=loan-item]`), "of ₹30.0 L") || text(d, `[data-testid=stat-sanctioned] .v`) != "₹30,00,000" {
+		t.Errorf("loans page: %q / %q", text(d, `[data-testid=loan-item]`), text(d, `[data-testid=stat-sanctioned]`))
+	}
+	// Expected by schedule is hidden until phase 3 decides on it
+	if d.Find(`[data-testid=stat-expected]`).Length() != 0 {
+		t.Error("Expected by schedule should be hidden")
 	}
 }

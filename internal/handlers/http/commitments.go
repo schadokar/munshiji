@@ -35,17 +35,37 @@ func typeLabel(id string) string {
 func (s *Server) commitmentsPage(w http.ResponseWriter, r *http.Request, c *reqCtx) error {
 	ctx := r.Context()
 	typ := r.URL.Query().Get("type")
-	list, err := s.Commitments.List(ctx, c.Scope, typ)
+	all, err := s.Commitments.List(ctx, c.Scope, "")
 	if err != nil {
 		return err
+	}
+	list := all
+	if typ != "" {
+		if list, err = s.Commitments.List(ctx, c.Scope, typ); err != nil {
+			return err
+		}
 	}
 	accounts, err := s.Ledger.ListAccounts(ctx, c.Scope, true)
 	if err != nil {
 		return err
 	}
-	accName := map[models.ID]string{}
+	accName, accCur := map[models.ID]string{}, map[models.ID]models.Currency{}
 	for _, a := range accounts {
-		accName[a.ID] = a.Name
+		accName[a.ID], accCur[a.ID] = a.Name, a.Currency
+	}
+	vals, err := s.Report.AccountValues(ctx, c.Scope)
+	if err != nil {
+		return err
+	}
+	base := s.Market.Pack().BaseCurrency
+	// the account's latest check-in rate, as the Accounts page does; no account = base currency
+	toBase := func(m models.Commitment) (int64, bool) {
+		cur := accCur[m.AccountID]
+		if cur == "" || cur == base {
+			return m.Amount, true
+		}
+		conv, err := (models.Money{Minor: m.Amount, Currency: cur}).Convert(base, vals.ByAccount[m.AccountID].RateMicros)
+		return conv.Minor, err == nil
 	}
 	profiles, err := s.Household.ListProfiles(ctx, true)
 	if err != nil {
@@ -64,7 +84,26 @@ func (s *Server) commitmentsPage(w http.ResponseWriter, r *http.Request, c *reqC
 		pg.Rows = append(pg.Rows, view.CommitmentRow{ID: string(m.ID), Name: m.Name, Owner: c.ownerLabel(owners[m.ProfileID]), Type: typeLabel(m.Type),
 			Account: accName[m.AccountID], Due: due, Amount: m.Amount, Autopay: m.Autopay, Active: m.Active})
 	}
-	return s.render(w, http.StatusOK, "commitments.html", commitmentsView{s.shell(r, c, "Monthly commitments"), pg})
+	pg.KPIs = commitmentKPIs(commitment.Outflow(all, toBase))
+	return s.render(w, http.StatusOK, "commitments.html", commitmentsView{s.shell(r, c, "Commitments"), pg})
+}
+
+// commitmentKPIs is the outflow headline and one tile per type; nothing counted, no tiles (D-119).
+func commitmentKPIs(o commitment.OutflowTotals) []view.KPI {
+	if o.Monthly == 0 && o.LeftOut == 0 {
+		return nil
+	}
+	head := view.KPI{Label: "Monthly outflow", Colour: "spending", Icon: "repeat", Paise: o.Monthly, ID: "kpi-commit-monthly",
+		Delta: models.FormatINR(o.Yearly) + " a year", DeltaClass: "muted", DeltaID: "kpi-commit-yearly"}
+	if o.LeftOut > 0 {
+		head.Note = strconv.Itoa(o.LeftOut) + " left out: no rate yet"
+	}
+	kpis := []view.KPI{head}
+	for i, t := range commitmentTypes {
+		kpis = append(kpis, view.KPI{Label: t.Name, Colour: []string{"loans", "invested", "spending", "cash"}[i], Icon: []string{"landmark", "trending-up", "receipt", "zap"}[i],
+			Paise: o.ByType[t.ID], ID: "kpi-commit-" + t.ID})
+	}
+	return kpis
 }
 
 // commitmentValues is what the drawer starts from: a saved commitment, a blank one, or the form as sent (a reload).

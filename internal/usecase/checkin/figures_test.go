@@ -126,6 +126,19 @@ func TestCompute_T7_03_to_05_February(t *testing.T) {
 	}
 }
 
+func TestCompute_T53_01_EMIPaidAndCardOwed(t *testing.T) {
+	cur := ck2()
+	cur.Contributions = contrib("ppfas", rs(10000), "loan", rs(50000))
+	cur.Balances = bal("hdfc", rs(290000), "card", rs(12000), "fd1", rs(100000), "zer", rs(0), "ppfas", rs(61000), "loan", rs(2995000), "lent", rs(0))
+	f := compute(t, ck1(), cur)
+	if f.EMIPaid != inr(rs(50000)) || f.CardOwed != inr(rs(12000)) {
+		t.Errorf("EMIPaid %v, CardOwed %v", f.EMIPaid, f.CardOwed)
+	}
+	if b := compute(t, nil, *ck1()); b.EMIPaid != (models.Money{}) || b.CardOwed != (models.Money{}) {
+		t.Errorf("baseline EMIPaid %v, CardOwed %v", b.EMIPaid, b.CardOwed)
+	}
+}
+
 func march(withWithdrawal bool) models.Checkin {
 	c := models.Checkin{
 		CheckedOn:     "2027-03-31",

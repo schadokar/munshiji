@@ -18,7 +18,7 @@ type navItem struct {
 var nav = []navItem{
 	{"/", "Dashboard", "layout-dashboard", false}, {"/checkins", "Check-ins", "clipboard-check", false}, {"/accounts", "Accounts", "landmark", false},
 	{"/transactions", "Transactions", "arrow-left-right", false}, {"/loans", "Loans", "badge-indian-rupee", false}, {"/goals", "Goals", "target", false},
-	{"/commitments", "Monthly commitments", "repeat", false},
+	{"/commitments", "Commitments", "repeat", false},
 	{"/reports", "Reports", "chart-column", false}, {"/settings", "Settings", "settings", true},
 }
 
@@ -27,17 +27,26 @@ type scopeOpt struct{ Slug, Name string } // Slug is the profile ID, or "househo
 // shellPage is what every signed-in page renders with: sidebar, top bar and Scope switcher.
 // Pages embed it next to their own view model.
 type shellPage struct {
-	Solo                                                                    bool // the Scope is one profile: pages hide owner names
-	Title, Path, ScopeName, CheckinHref, Initials, For, Version, LastBackup string
-	Nav                                                                     []navItem
-	Scopes                                                                  []scopeOpt // Household, then the active profiles
-	Profiles                                                                []scopeOpt
+	Solo                                                                                 bool   // the Scope is one profile: pages hide owner names
+	Title, Path, Here, Flash, ScopeName, CheckinHref, Initials, For, Version, LastBackup string // Here: this page's URL without ?saved, for the top bar's "next"
+	Nav                                                                                  []navItem
+	Scopes                                                                               []scopeOpt // Household, then the active profiles
+	Profiles                                                                             []scopeOpt
 }
 
 func (s *Server) shell(r *http.Request, c *reqCtx, title string) shellPage {
 	sp := shellPage{Title: title, Path: r.URL.Path, ScopeName: c.ScopeName, Nav: nav, CheckinHref: "/checkins/new",
 		Version: s.versionLabel(), LastBackup: s.lastBackupText(r.Context()),
 		Initials: strings.ToUpper(c.Login.Username[:min(2, len(c.Login.Username))]), Scopes: []scopeOpt{{"household", "Household"}}}
+	q := r.URL.Query()
+	if q.Get("saved") == "tx" && r.URL.Path != "/transactions" { // /transactions shows its own notices
+		sp.Flash = transactionNotices["tx"]
+	}
+	q.Del("saved")
+	sp.Here = r.URL.Path
+	if len(q) > 0 {
+		sp.Here += "?" + q.Encode()
+	}
 	if c.ScopeID != "household" {
 		sp.Solo = true
 		sp.CheckinHref += "?profile=" + c.ScopeID

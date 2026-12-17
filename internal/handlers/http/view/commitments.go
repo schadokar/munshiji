@@ -1,6 +1,6 @@
 package view
 
-// CommitmentRow is one line of the Monthly commitments page. Money is in paise.
+// CommitmentRow is one line of the Commitments page. Money is in paise.
 type CommitmentRow struct {
 	ID, Name, Owner, Type, Account, Due string
 	Amount                              int64
@@ -11,6 +11,7 @@ type CommitmentsPage struct {
 	Rows   []CommitmentRow
 	Filter string // "" = all
 	Types  []Opt  // ID is the type, Name its label
+	KPIs   []KPI  // outflow tiles, ignoring Filter; none = no row
 }
 
 // CommitmentDrawer holds the form as typed, so a reload or an error keeps every value.

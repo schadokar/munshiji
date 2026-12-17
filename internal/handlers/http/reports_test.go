@@ -22,17 +22,28 @@ func TestReports_Summary(t *testing.T) {
 	col := func(row *goquery.Selection, name string) string {
 		return strings.TrimSpace(row.Find(`[data-col=` + name + `]`).First().Text())
 	}
+	// every money and % column has an (i) with its formula; Expenses says card spends are in it
+	head := d.Find(`[data-testid=sum-head]`)
+	if n := head.Find(`button.info`).Length(); n != 8 {
+		t.Errorf("info buttons = %d, want 8", n)
+	}
+	if tip := head.Find(`#tip-rep-expenses`).Text(); !strings.Contains(tip, "credit card") || !strings.Contains(tip, "=") {
+		t.Errorf("expenses tip = %q", tip)
+	}
 	feb := rows.First()
-	for col_, want := range map[string]string{"income": "₹1,50,000", "interest": "₹25,000", "invested": "₹10,000", "principal": "₹5,000", "cash": "₹85,000"} {
+	for col_, want := range map[string]string{"income": "₹1,50,000", "invested": "₹10,000", "cash": "₹85,000"} {
 		if got := col(feb, col_); got != want {
 			t.Errorf("Feb %s = %q, want %q", col_, got, want)
 		}
 	}
-	if !strings.HasPrefix(col(feb, "spent"), "₹50,000") || !strings.Contains(col(feb, "spent"), "₹17 K") && !strings.Contains(col(feb, "spent"), "₹17,000") && !strings.Contains(col(feb, "spent"), "17") {
-		t.Errorf("Feb spent = %q", col(feb, "spent"))
+	if !strings.HasPrefix(col(feb, "expenses"), "₹25,000") || !strings.HasPrefix(col(feb, "bills"), "₹55,000") {
+		t.Errorf("Feb expenses = %q, bills = %q", col(feb, "expenses"), col(feb, "bills"))
 	}
-	if col(feb, "spent-pct") != "33%" || col(feb, "inv-pct") != "7%" || col(feb, "prin-pct") != "3%" {
-		t.Errorf("percentages = %q %q %q", col(feb, "spent-pct"), col(feb, "inv-pct"), col(feb, "prin-pct"))
+	if col(feb, "exp-pct") != "17%" || col(feb, "inv-pct") != "7%" || col(feb, "bills-pct") != "37%" {
+		t.Errorf("percentages = %q %q %q", col(feb, "exp-pct"), col(feb, "inv-pct"), col(feb, "bills-pct"))
+	}
+	if d.Find(`[data-col=interest], [data-col=principal]`).Length() != 0 {
+		t.Error("interest/principal columns still shown")
 	}
 	// Priya never checked in: marked in every month, never shown as zero; before January both are missing
 	if !strings.Contains(feb.Find(".missing").Text(), "no check-in: Priya") {
@@ -47,11 +58,11 @@ func TestReports_Summary(t *testing.T) {
 		t.Errorf("Jan income = %q", col(jan, "income"))
 	}
 	total := d.Find(`[data-testid=sum-total]`)
-	if !strings.Contains(total.Text(), "2 months") || col(total, "spent") != "₹50,000" || col(total, "income") != "₹1,50,000" {
+	if !strings.Contains(total.Text(), "2 months") || col(total, "expenses") != "₹25,000" || col(total, "bills") != "₹55,000" || col(total, "income") != "₹1,50,000" {
 		t.Errorf("total = %q", total.Text())
 	}
 	// the chart has the months with data
-	if data := d.Find(`#bars-data`).Text(); !strings.Contains(data, `"labels":["Jan","Feb"]`) || !strings.Contains(data, "Loan principal repaid") {
+	if data := d.Find(`#bars-data`).Text(); !strings.Contains(data, `"labels":["Jan","Feb"]`) || !strings.Contains(data, "Expenses") || !strings.Contains(data, "Bills") || strings.Contains(data, "Loan principal repaid") {
 		t.Errorf("chart data = %s", data)
 	}
 	// a range form

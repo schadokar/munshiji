@@ -1,13 +1,13 @@
 package view
 
-// SummaryRow is one month of the monthly summary, in paise. Untracked excludes loan interest
-// (D-058), and spent includes it. A month with no check-in in the Scope has HasData false.
+// SummaryRow is one month of the monthly summary, in paise (D-113). Expenses = tracked + untracked,
+// without loan interest; Bills = loan EMI + card owed. A month with no check-in in the Scope has HasData false.
 type SummaryRow struct {
-	Month, MissingText                                       string
-	HasData                                                  bool
-	Income, Spent, Tracked, Untracked, Interest, Withdrawals int64
-	Invested, Principal, Cash                                int64
-	SpentPct, InvPct, PrinPct                                int
+	Month, MissingText                                string
+	HasData                                           bool
+	Income, Expenses, Tracked, Untracked, Withdrawals int64
+	Bills, EMI, Card, Invested, Cash                  int64
+	ExpPct, InvPct, BillsPct                          int
 }
 
 type ChartSeries struct {

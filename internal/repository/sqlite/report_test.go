@@ -83,6 +83,10 @@ func TestSummary_T10_01_T10_05_T10_07_FebruaryForShubham(t *testing.T) {
 		"cash":      {feb.AddedToCash, inrMoney(rupees(85000))},
 		"invested":  {feb.Invested, inrMoney(rupees(10000))}, // T-10.5
 		"principal": {feb.PrincipalRepaid, inrMoney(rupees(5000))},
+		"expenses":  {feb.Expenses, inrMoney(rupees(25000))}, // T-53.2: tracked + untracked
+		"emi":       {feb.EMIPaid, inrMoney(rupees(30000))},
+		"card":      {feb.CardOwed, inrMoney(rupees(25000))},
+		"bills":     {feb.Bills, inrMoney(rupees(55000))},
 	}
 	for name, w := range want {
 		if w.got != w.want {
@@ -93,6 +97,10 @@ func TestSummary_T10_01_T10_05_T10_07_FebruaryForShubham(t *testing.T) {
 	// 50,000 / 1,50,000 = 33.33%; (10,000 + 5,000 + 85,000) / 1,50,000 = 66.67% (T-10.7)
 	if feb.SpentBP != 3333 || feb.InvestedBP != 667 || feb.PrincipalBP != 333 || feb.SavingsRateBP != 6667 {
 		t.Errorf("percentages = spent %d invested %d principal %d savings %d", feb.SpentBP, feb.InvestedBP, feb.PrincipalBP, feb.SavingsRateBP)
+	}
+	// 25,000 / 1,50,000 = 16.67%; 55,000 / 1,50,000 = 36.67%
+	if feb.ExpensesBP != 1667 || feb.BillsBP != 3667 || s.Total.Bills != feb.Bills || s.Total.ExpensesBP != 1667 || s.Total.BillsBP != 3667 {
+		t.Errorf("expenses %d bills %d, total bills %v", feb.ExpensesBP, feb.BillsBP, s.Total.Bills)
 	}
 	if s.Total.Income != feb.Income || s.Total.Spent != feb.Spent { // January adds nothing
 		t.Errorf("total = %+v", s.Total)
