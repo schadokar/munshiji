@@ -11,6 +11,7 @@ type CommitmentsPage struct {
 	Rows   []CommitmentRow
 	Filter string // "" = all
 	Types  []Opt  // ID is the type, Name its label
+	KPIs   []KPI  // outflow tiles, ignoring Filter; none = no row
 }
 
 // CommitmentDrawer holds the form as typed, so a reload or an error keeps every value.
