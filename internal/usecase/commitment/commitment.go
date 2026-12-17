@@ -250,3 +250,36 @@ func clampDate(year int, month time.Month, day int) string {
 	last := time.Date(year, month+1, 0, 0, 0, 0, 0, time.UTC) // normalises month 0 and 13
 	return time.Date(last.Year(), last.Month(), min(max(day, 1), last.Day()), 0, 0, 0, 0, time.UTC).Format("2006-01-02")
 }
+
+// OutflowTotals is the fixed monthly outflow in base currency (D-119). ByType is monthly-equivalent.
+type OutflowTotals struct {
+	Monthly, Yearly int64
+	ByType          map[string]int64
+	LeftOut         int // counted commitments with no rate to base yet
+}
+
+// Outflow adds up active fixed commitments: a yearly amount counts a twelfth a month, rounded to the paisa.
+// toBase gives the amount in base currency; false leaves the commitment out.
+func Outflow(list []models.Commitment, toBase func(models.Commitment) (int64, bool)) OutflowTotals {
+	o := OutflowTotals{ByType: map[string]int64{}}
+	for _, c := range list {
+		if !c.Active || c.Payment != "fixed" {
+			continue
+		}
+		amt, ok := toBase(c)
+		if !ok {
+			o.LeftOut++
+			continue
+		}
+		monthly := amt
+		if c.Frequency == "yearly" {
+			monthly = (amt + 6) / 12
+			o.Yearly += amt
+		} else {
+			o.Yearly += amt * 12
+		}
+		o.Monthly += monthly
+		o.ByType[c.Type] += monthly
+	}
+	return o
+}

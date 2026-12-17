@@ -2,6 +2,7 @@
 {{define "title"}}Commitments{{end}}
 {{define "actions"}}<button type="button" id="new" hx-get="/commitments/drawer" hx-target="#drawer-body">+ New commitment</button>{{end}}
 {{define "content"}}
+{{if .KPIs}}<div class="kpis">{{range .KPIs}}{{template "kpi" .}}{{end}}</div>{{end}}
 <nav class="subtabs" aria-label="Type">
   <a href="/commitments"{{if not .Filter}} class="on"{{end}} data-testid="filter-all">All</a>
   {{range .Types}}<a href="/commitments?type={{.ID}}"{{if eq .ID $.Filter}} class="on"{{end}} data-testid="filter-{{.ID}}">{{.Name}}</a>{{end}}
