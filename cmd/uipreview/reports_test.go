@@ -139,7 +139,7 @@ func TestSummaryChartJSON(t *testing.T) {
 	if c.Max != 40000000 || c.Interval != 10000000 {
 		t.Errorf("axis max %d interval %d (round lakh ticks)", c.Max, c.Interval)
 	}
-	if c.Series[3].Colour != "#d97706" {
+	if c.Series[3].Colour != "#fbbf24" {
 		t.Errorf("principal colour %q", c.Series[3].Colour)
 	}
 }

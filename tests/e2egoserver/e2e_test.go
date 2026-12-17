@@ -275,7 +275,7 @@ func TestE2E_T14_01_WholeProduct(t *testing.T) {
 		return txt(d, `[data-testid=sum-total]`) + " | " + txt(d, `[data-testid=sum-row]`)
 	}
 	before := summary()
-	if !strings.Contains(before, "₹1,50,000") || !strings.Contains(before, "₹50,000") {
+	if !strings.Contains(before, "₹1,50,000") || !strings.Contains(before, "₹25,000 ₹55,000") {
 		t.Fatalf("summary = %q", before)
 	}
 	resp, backupZip := a.get("/settings/backup/download")

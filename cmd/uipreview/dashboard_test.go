@@ -113,7 +113,7 @@ func TestDashHouseholdNumbers(t *testing.T) { // D-01, UT-3.1, UT-3.1b, UT-3.2
 		t.Error("identity broken")
 	}
 	for _, n := range s.Nodes {
-		if n.Name == "Loan principal repaid" && n.Colour != "#d97706" {
+		if n.Name == "Loan principal repaid" && n.Colour != "#fbbf24" {
 			t.Errorf("principal node colour %q", n.Colour)
 		}
 	}
