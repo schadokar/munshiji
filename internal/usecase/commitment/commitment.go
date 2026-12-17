@@ -1,4 +1,4 @@
-// Package commitment manages monthly commitments and says which of them a check-in month prefills (D-068).
+// Package commitment manages commitments and says which of them a check-in month prefills (D-068).
 package commitment
 
 import (

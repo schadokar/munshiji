@@ -1,6 +1,6 @@
 package view
 
-// CommitmentRow is one line of the Monthly commitments page. Money is in paise.
+// CommitmentRow is one line of the Commitments page. Money is in paise.
 type CommitmentRow struct {
 	ID, Name, Owner, Type, Account, Due string
 	Amount                              int64

@@ -64,7 +64,7 @@ func (s *Server) commitmentsPage(w http.ResponseWriter, r *http.Request, c *reqC
 		pg.Rows = append(pg.Rows, view.CommitmentRow{ID: string(m.ID), Name: m.Name, Owner: c.ownerLabel(owners[m.ProfileID]), Type: typeLabel(m.Type),
 			Account: accName[m.AccountID], Due: due, Amount: m.Amount, Autopay: m.Autopay, Active: m.Active})
 	}
-	return s.render(w, http.StatusOK, "commitments.html", commitmentsView{s.shell(r, c, "Monthly commitments"), pg})
+	return s.render(w, http.StatusOK, "commitments.html", commitmentsView{s.shell(r, c, "Commitments"), pg})
 }
 
 // commitmentValues is what the drawer starts from: a saved commitment, a blank one, or the form as sent (a reload).
