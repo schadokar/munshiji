@@ -36,5 +36,14 @@
     window.addEventListener("resize", () => c.resize());
   }
 
+  // (i) popovers: a click pins one open; a second click, a click elsewhere or Esc closes it
+  const closeInfo = (except) => document.querySelectorAll('.info[aria-expanded="true"]').forEach((b) => b !== except && b.setAttribute("aria-expanded", "false"));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeInfo(); document.activeElement.closest?.(".info")?.blur(); } });
+  document.addEventListener("click", (e) => {
+    const info = e.target.closest(".info");
+    closeInfo(info);
+    if (info) info.setAttribute("aria-expanded", String(info.getAttribute("aria-expanded") !== "true"));
+  });
+
   document.addEventListener("change", (e) => { if (e.target.matches("[data-autosubmit]")) e.target.form.submit(); });
 })();

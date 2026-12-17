@@ -414,6 +414,9 @@ button[disabled]{opacity:.5;cursor:not-allowed}
 .chg .good{color:var(--income)}.chg .bad{color:var(--spending)}
 .rtable th{white-space:normal;max-width:96px}
 .rtable th:first-child{max-width:none}
+.rtable th{position:relative}.rtable th .info{margin-left:2px;vertical-align:-3px}
+.rtable th .tip{left:auto;right:0;top:100%;width:320px;text-transform:none;letter-spacing:0}
+.rtable th:nth-child(-n+3) .tip{left:0;right:auto} /* Income, Expenses: open rightward, or the card clips them */
 .rtable .sub{white-space:normal}
 .rtable tbody tr:hover{background:var(--surface-2)}
 
