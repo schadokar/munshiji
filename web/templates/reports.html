@@ -20,7 +20,13 @@
 </div>
 <div class="card tablecard">
   <table class="rtable">
-    <thead data-testid="sum-head"><tr><th>Month</th><th>Income</th><th>Expenses<span class="sub">tracked / untracked</span></th><th>Bills<span class="sub">EMI / card</span></th><th>Invested</th><th>Cash left</th><th>Expenses % of income</th><th>Invested % of income</th><th>Bills % of income</th></tr></thead>
+    <thead data-testid="sum-head"><tr><th>Month</th><th>Income{{template "info" dict "ID" "rep-income" "Label" "Income" "Text" "Money that came in: salary, interest, other income."}}</th><th>Expenses{{template "info" dict "ID" "rep-expenses" "Label" "Expenses" "Text" `Everything spent, credit card spends included. Loan interest is not: it is part of the EMI.
+Expenses = tracked + untracked
+untracked = income + withdrawals − EMI − invested − cash left − tracked`}}<span class="sub">tracked / untracked</span></th><th>Bills{{template "info" dict "ID" "rep-bills" "Label" "Bills" "Text" `What you must pay.
+Bills = loan EMI paid + credit card owed at the check-in
+The card part is already in Expenses.`}}<span class="sub">EMI / card</span></th><th>Invested{{template "info" dict "ID" "rep-invested" "Label" "Invested" "Text" "Invested = money put into investments (SIPs, deposits)."}}</th><th>Cash left{{template "info" dict "ID" "rep-cash" "Label" "Cash left" "Text" `Cash left = income + withdrawals − expenses − EMI − invested
+= cash now − cash at the last check-in
+cash = bank + cash in hand + money lent − credit card owed`}}</th><th>Expenses % of income{{template "info" dict "ID" "rep-exp-pct" "Label" "Expenses % of income" "Text" "Expenses ÷ income"}}</th><th>Invested % of income{{template "info" dict "ID" "rep-inv-pct" "Label" "Invested % of income" "Text" "Invested ÷ income"}}</th><th>Bills % of income{{template "info" dict "ID" "rep-bills-pct" "Label" "Bills % of income" "Text" "Bills ÷ income"}}</th></tr></thead>
     <tbody>
     {{range .Rows}}<tr data-testid="sum-row">
       <td>{{.Month}}{{if .MissingText}}<span class="missing">no check-in: {{.MissingText}}</span>{{end}}</td>

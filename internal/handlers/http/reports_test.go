@@ -22,6 +22,14 @@ func TestReports_Summary(t *testing.T) {
 	col := func(row *goquery.Selection, name string) string {
 		return strings.TrimSpace(row.Find(`[data-col=` + name + `]`).First().Text())
 	}
+	// every money and % column has an (i) with its formula; Expenses says card spends are in it
+	head := d.Find(`[data-testid=sum-head]`)
+	if n := head.Find(`button.info`).Length(); n != 8 {
+		t.Errorf("info buttons = %d, want 8", n)
+	}
+	if tip := head.Find(`#tip-rep-expenses`).Text(); !strings.Contains(tip, "credit card") || !strings.Contains(tip, "=") {
+		t.Errorf("expenses tip = %q", tip)
+	}
 	feb := rows.First()
 	for col_, want := range map[string]string{"income": "₹1,50,000", "invested": "₹10,000", "cash": "₹85,000"} {
 		if got := col(feb, col_); got != want {
