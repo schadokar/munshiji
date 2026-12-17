@@ -40,9 +40,9 @@ type TransactionsPage struct {
 
 // TxDrawer is the add/edit form of a transaction (D-083). Kind is "expense" or "withdrawal".
 type TxDrawer struct {
-	ID, Title, Owner, Kind, On, From, To, Amount, ToVal, Category, Note string
-	Solo                                                                bool
-	Owners, FromOpts, ToOpts                                            []Opt
-	Cats                                                                []string
-	Errors                                                              map[string]string
+	ID, Title, Owner, Kind, On, From, To, Amount, ToVal, Category, Note, Next string
+	Solo                                                                      bool
+	Owners, FromOpts, ToOpts                                                  []Opt
+	Cats                                                                      []string
+	Errors                                                                    map[string]string
 }

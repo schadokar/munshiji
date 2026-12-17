@@ -83,15 +83,29 @@ button.wide{width:100%}
 .dd.right .menu{left:auto;right:0}
 .menu a,.menu .link{height:auto;padding:6px 10px;border-radius:6px;color:var(--ink);text-decoration:none;text-align:left;background:none;border:0;box-shadow:none;font:inherit;cursor:pointer}
 .menu a:hover,.menu .link:hover{background:var(--surface-2)}
+.burger{width:36px;padding:0}
+.burger .ic{margin:0}
+/* sidebar toggle (shell.js): wide screens collapse to an icon rail */
+.collapsed .app{grid-template-columns:56px 1fr}
+.collapsed .lbl,.collapsed .brand>div,.collapsed .foot{display:none}
+.collapsed .nav a{justify-content:center;padding:0}
+.collapsed .nav .ic{margin:0}
 @media (max-width:1023px){
-  .app{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+  .app,.collapsed .app{grid-template-columns:1fr;grid-template-rows:auto 1fr}
   .side{border-right:0;border-bottom:1px solid var(--line);flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 12px}
   .side .brand{margin:0}
   .side .brand .muted,.foot{display:none}
   .nav{flex-direction:row;flex-wrap:wrap}
   .nav hr{display:none}
   .nav .ic{display:none}
+  .nav{display:none}
+  .nav-open .nav{display:flex}
+  .collapsed .lbl,.collapsed .brand>div{display:inline}
+  .collapsed .nav a{padding:0 10px}
 }
+
+.kpi.tone-pos{background:var(--income-soft)}
+.kpi.tone-neg{background:var(--spending-soft)}
 
 /* transactions */
 .filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 16px}

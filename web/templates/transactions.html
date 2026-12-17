@@ -1,6 +1,6 @@
+{{define "drawerlabel"}}Transaction{{end}}
 {{define "title"}}Transactions{{end}}
 {{define "subtitle"}}<p>add one any day · a check-in counts the ones up to its date</p>{{end}}
-{{define "actions"}}<button type="button" id="new" hx-get="/transactions/drawer" hx-target="#drawer-body">+ Add transaction</button>{{end}}
 {{define "content"}}
 {{if .Notice}}<p class="notice" data-testid="flash">{{.Notice}}</p>{{end}}
 <form method="get" action="/transactions" class="filters">
@@ -35,7 +35,4 @@
 {{else}}
 <p class="card empty" data-testid="tx-empty">No transactions match these filters.</p>
 {{end}}
-<div class="scrim" id="scrim"></div>
-<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Transaction"><div id="drawer-body"></div></aside>
-<script src="/static/js/accounts.js" defer></script>
 {{end}}

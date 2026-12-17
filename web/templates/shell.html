@@ -3,13 +3,14 @@
   <aside class="side">
     {{template "brand" "Household ledger"}}
     <nav class="nav">
-      {{range .Nav}}{{if .Divider}}<hr>{{end}}<a href="{{.Href}}"{{if or (eq .Href $.Path) (and (ne .Href "/") (hasprefix $.Path (print .Href "/")))}} class="on" aria-current="page"{{end}}>{{icon .Icon}}{{.Label}}</a>
+      {{range .Nav}}{{if .Divider}}<hr>{{end}}<a href="{{.Href}}" title="{{.Label}}"{{if or (eq .Href $.Path) (and (ne .Href "/") (hasprefix $.Path (print .Href "/")))}} class="on" aria-current="page"{{end}}>{{icon .Icon}}<span class="lbl">{{.Label}}</span></a>
       {{end}}
     </nav>
     <div class="foot"><span data-testid="backup">Last backup: {{.LastBackup}}</span><br><span data-testid="version" title="app version from the git tag, short commit (C-10)">{{.Version}}</span></div>
   </aside>
   <div class="main">
     <header class="top">
+      <button type="button" class="burger secondary" data-testid="nav-toggle" aria-label="Toggle menu" aria-expanded="true">{{icon "menu"}}</button>
       <details class="dd">
         <summary class="select" data-testid="scope-current"><span class="dot"></span>{{.ScopeName}} ▾</summary>
         <div class="menu" data-testid="scope-menu">
@@ -17,7 +18,8 @@
         </div>
       </details>
       <span class="spacer"></span>
-      <a class="btn" data-testid="checkin-btn" href="{{.CheckinHref}}">+ Check-in</a>
+      {{if eq .Path "/"}}<a class="btn" data-testid="checkin-btn" href="{{.CheckinHref}}">+ Check-in</a>{{end}}
+      <button type="button" data-testid="add-tx-btn" hx-get="/transactions/drawer?next={{.Here | urlquery}}" hx-target="#drawer-body">+ Add transaction</button>
       <details class="dd right">
         <summary class="avatar" data-testid="avatar">{{.Initials}}</summary>
         <div class="menu"><form method="post" action="/logout"><button type="submit" class="link">Sign out</button></form></div>
@@ -25,8 +27,12 @@
     </header>
     <main class="content">
       <div class="phead"><div><h1>{{template "title" .}}</h1>{{block "subtitle" .}}{{end}}</div>{{block "actions" .}}{{end}}</div>
+      {{with .Flash}}<p class="notice" data-testid="flash">{{.}}</p>{{end}}
       {{template "content" .}}
     </main>
   </div>
 </div>
+<div class="scrim" id="scrim"></div>
+<aside class="drawer{{block "drawerclass" .}}{{end}}" id="drawer" role="dialog" aria-modal="true" aria-label="{{block "drawerlabel" .}}Form{{end}}"><div id="drawer-body"></div></aside>
+<script src="/static/js/accounts.js" defer></script>
 {{end}}

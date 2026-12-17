@@ -108,6 +108,7 @@ var KPIIcons = map[string]string{"Net worth": "scale", "Assets": "wallet", "Liab
 
 type KPI struct {
 	Label, Colour, Icon string
+	Tone                string // "pos"/"neg": tints the Net worth card
 	Paise               int64
 	Delta, DeltaClass   string
 	ID, DeltaID, Note   string // test ids of the value and the delta; Note sits under the delta
@@ -160,6 +161,7 @@ func BalanceKPIs(s NetWorthSeries, note string) []KPI {
 	}
 	nw := card("Net worth", "accent", "nw-value", "nw-delta", s.Values, true)
 	nw.Note = note
+	nw.Tone = map[bool]string{true: "pos", false: "neg"}[nw.Paise >= 0]
 	as := card("Assets", "income", "nw-assets", "kpi-assets-delta", s.Assets, true)
 	li := card("Liabilities", "spending", "nw-liabilities", "kpi-liabilities-delta", s.Liabilities, false)
 	return []KPI{nw, as, li}
