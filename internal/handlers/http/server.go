@@ -352,7 +352,7 @@ func (s *Server) render(w http.ResponseWriter, status int, page string, data any
 
 func (s *Server) block(w http.ResponseWriter, status int, name string, data any) error {
 	var buf bytes.Buffer
-	if err := view.RenderBlock(&buf, web.FS, name, data); err != nil {
+	if err := view.RenderBlock(&buf, web.FS, name, data, transactionsEnabled); err != nil {
 		return err
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")

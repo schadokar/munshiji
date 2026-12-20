@@ -121,7 +121,7 @@ func (a *app) preview(w http.ResponseWriter, r *http.Request, _ string) {
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	view.RenderBlock(w, web.FS, "preview", p)
+	view.RenderBlock(w, web.FS, "preview", p, transactionsEnabled)
 }
 
 // rows returns one empty row for htmx to append; k is a unique key chosen by the browser.
@@ -146,7 +146,7 @@ func (a *app) rows(w http.ResponseWriter, r *http.Request, _ string) {
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	view.RenderBlock(w, web.FS, block, data)
+	view.RenderBlock(w, web.FS, block, data, transactionsEnabled)
 }
 
 // save checks the form and goes to Transactions (the preview stores nothing). On an error the

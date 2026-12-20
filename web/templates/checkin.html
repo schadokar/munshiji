@@ -19,7 +19,7 @@
     <div class="body">
       {{range .Assets}}<div class="group"><b>{{icon .Icon}}{{.Title}}</b>{{if eq .Title "Brokerages"}} <span>(cash = unused funds; holdings sit underneath)</span>{{end}}</div>
       {{range .Rows}}{{template "acctrow" .}}{{end}}{{end}}
-      <div class="hint">Missing an account? <a href="/accounts">Add it in Accounts</a>.</div>
+      <div class="hint">Missing an account? <a href="/accounts">Add it in Snapshot</a>.</div>
     </div>
   </section>
 
@@ -28,7 +28,7 @@
     <div class="body">
       {{range .Liabilities}}<div class="group"><b>{{icon .Icon}}{{.Title}}</b></div>
       {{range .Rows}}{{template "acctrow" .}}{{end}}{{end}}
-      <div class="hint">Enter what you owe as a positive number. Missing one? <a href="/accounts">Add it in Accounts</a>.</div>
+      <div class="hint">Enter what you owe as a positive number. Missing one? <a href="/accounts">Add it in Snapshot</a>.</div>
     </div>
   </section>
 

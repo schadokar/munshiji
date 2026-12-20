@@ -80,7 +80,7 @@ func TestCheckinSectionsAndGroups(t *testing.T) { // C-01, C-03, C-04, UT-4.1-4.
 	// C-18: no add-account control, only the hint linking to Accounts
 	for _, s := range []string{"#s1", "#s2"} {
 		if d.Find(s+` .hint a[href="/accounts"]`).Length() != 1 {
-			t.Errorf("%s: missing 'Add it in Accounts' hint", s)
+			t.Errorf("%s: missing 'Add it in Snapshot' hint", s)
 		}
 	}
 	// FX section only for a profile with a USD account

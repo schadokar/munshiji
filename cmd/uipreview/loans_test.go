@@ -215,7 +215,7 @@ func TestLoansScope(t *testing.T) { // N-10, X-05
 	}
 	d = loansPage(t, e, "", scopeCookie("mom"))
 	empty := d.Find(`[data-testid="loans-empty"]`)
-	if !strings.Contains(txt(empty), "No loans. Add one in Accounts.") || empty.Find(`a[href="/accounts"]`).Length() != 1 {
+	if !strings.Contains(txt(empty), "No loans. Add one in Snapshot.") || empty.Find(`a[href="/accounts"]`).Length() != 1 {
 		t.Errorf("empty state %q", txt(empty))
 	}
 	if d.Find(`[data-testid="loan-item"]`).Length() != 0 {

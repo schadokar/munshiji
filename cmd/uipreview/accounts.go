@@ -44,7 +44,7 @@ func (a *app) accountsPage(w http.ResponseWriter, r *http.Request, user string) 
 func (a *app) block(w http.ResponseWriter, status int, name string, data any) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(status)
-	view.RenderBlock(w, web.FS, name, data)
+	view.RenderBlock(w, web.FS, name, data, transactionsEnabled)
 }
 
 func plain(paise int64) string { return strings.TrimPrefix(models.FormatINR(paise), "₹") }

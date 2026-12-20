@@ -87,8 +87,8 @@ func Render(w io.Writer, fsys fs.FS, page string, data any, demo, tx bool) error
 }
 
 // RenderBlock executes one named block from templates/partials (htmx fragments).
-func RenderBlock(w io.Writer, fsys fs.FS, block string, data any) error {
-	t, err := template.New("").Funcs(Funcs).ParseFS(fsys, "templates/partials/*.html")
+func RenderBlock(w io.Writer, fsys fs.FS, block string, data any, tx bool) error {
+	t, err := template.New("").Funcs(Funcs).Funcs(template.FuncMap{"txOn": func() bool { return tx }}).ParseFS(fsys, "templates/partials/*.html")
 	if err != nil {
 		return err
 	}

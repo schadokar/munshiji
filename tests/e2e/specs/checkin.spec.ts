@@ -11,7 +11,6 @@ test('C-06 changing a balance updates the Live panel after ~300 ms', async ({ pa
     assets: rupees(await live(page, 'assets').innerText()),
     networth: rupees(await live(page, 'networth').innerText()),
     spent: rupees(await live(page, 'spent').innerText()),
-    untracked: rupees(await live(page, 'untracked').innerText()),
   };
   const hdfc = page.getByLabel('HDFC Savings', { exact: true });
   const current = rupees(await hdfc.inputValue());
@@ -20,7 +19,7 @@ test('C-06 changing a balance updates the Live panel after ~300 ms', async ({ pa
   await expect.poll(async () => rupees(await live(page, 'assets').innerText())).toBe(before.assets + 10000);
   expect(rupees(await live(page, 'networth').innerText())).toBe(before.networth + 10000);
   expect(rupees(await live(page, 'spent').innerText())).toBe(before.spent - 10000);
-  expect(rupees(await live(page, 'untracked').innerText())).toBe(before.untracked - 10000);
+  // the untracked line is hidden while transactions are off (D-121)
 });
 
 test('C-06 section totals in the headers follow the panel', async ({ page }) => {
