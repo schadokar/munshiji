@@ -334,7 +334,7 @@ tests/install/            tests of install.sh and install.ps1 against a locally 
 ```
 make test             # go test ./... and go vet ./...
 make build            # bin/munshiji with the version taken from the git tag
-make cross            # build all five release targets (macOS arm64/amd64, Windows amd64, Linux amd64/arm64)
+make cross            # build all six release targets (macOS arm64/amd64, Windows amd64/arm64, Linux amd64/arm64)
 make release-local    # the release archives and checksums.txt in dist/, as a dry run
 make gen              # regenerate the database code with sqlc
 make catalogue        # rebuild the catalogue lists from AMFI's live NAV file
@@ -355,7 +355,7 @@ make up / make down   # Docker compose
 - **UI preview.** `go run ./cmd/uipreview` serves every page from dummy data on
   http://127.0.0.1:7071 with a fake sign-in (add `-fresh` to see the setup flow). It is how the pages
   were designed and styled without a database.
-- **Releases.** Pushing a tag like `v0.1.0` builds the five binaries with `CGO_ENABLED=0`, packs
+- **Releases.** Pushing a tag like `v0.1.0` builds the six binaries with `CGO_ENABLED=0`, packs
   them with a checksums file and attaches them to a GitHub Release. The version comes from the git
   tag.
 
