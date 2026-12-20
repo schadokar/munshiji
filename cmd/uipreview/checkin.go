@@ -166,6 +166,10 @@ func (a *app) saveCheckin(w http.ResponseWriter, r *http.Request, user string) {
 		a.formWithError(w, r, user, http.StatusUnprocessableEntity, "Some amounts are not valid numbers. Fix the fields marked red and save again.", "")
 		return
 	}
+	if !transactionsEnabled {
+		http.Redirect(w, r, "/accounts?saved=1", http.StatusSeeOther)
+		return
+	}
 	http.Redirect(w, r, "/transactions?saved=1", http.StatusSeeOther)
 }
 

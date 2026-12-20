@@ -20,9 +20,9 @@
 </div>
 <div class="card tablecard">
   <table class="rtable">
-    <thead data-testid="sum-head"><tr><th>Month</th><th>Income{{template "info" dict "ID" "rep-income" "Label" "Income" "Text" "Money that came in: salary, interest, other income."}}</th><th>Expenses{{template "info" dict "ID" "rep-expenses" "Label" "Expenses" "Text" `Everything spent, credit card spends included. Loan interest is not: it is part of the EMI.
+    <thead data-testid="sum-head"><tr><th>Month</th><th>Income{{template "info" dict "ID" "rep-income" "Label" "Income" "Text" "Money that came in: salary, interest, other income."}}</th><th>Expenses{{if txOn}}{{template "info" dict "ID" "rep-expenses" "Label" "Expenses" "Text" `Everything spent, credit card spends included. Loan interest is not: it is part of the EMI.
 Expenses = tracked + untracked
-untracked = income + withdrawals − EMI − invested − cash left − tracked`}}<span class="sub">tracked / untracked</span></th><th>Bills{{template "info" dict "ID" "rep-bills" "Label" "Bills" "Text" `What you must pay.
+untracked = income + withdrawals − EMI − invested − cash left − tracked`}}{{else}}{{template "info" dict "ID" "rep-expenses" "Label" "Expenses" "Text" "Everything spent, credit card spends included. Loan interest is not: it is part of the EMI."}}{{end}}{{if txOn}}<span class="sub">tracked / untracked</span>{{end}}</th><th>Bills{{template "info" dict "ID" "rep-bills" "Label" "Bills" "Text" `What you must pay.
 Bills = loan EMI paid + credit card owed at the check-in
 The card part is already in Expenses.`}}<span class="sub">EMI / card</span></th><th>Invested{{template "info" dict "ID" "rep-invested" "Label" "Invested" "Text" "Invested = money put into investments (SIPs, deposits)."}}</th><th>Cash left{{template "info" dict "ID" "rep-cash" "Label" "Cash left" "Text" `Cash left = income + withdrawals − expenses − EMI − invested
 = cash now − cash at the last check-in
@@ -32,7 +32,7 @@ cash = bank + cash in hand + money lent − credit card owed`}}</th><th>Expenses
       <td>{{.Month}}{{if .MissingText}}<span class="missing">no check-in: {{.MissingText}}</span>{{end}}</td>
       {{if .HasData}}
       <td data-col="income">{{inr .Income}}</td>
-      <td data-col="expenses">{{inr .Expenses}} <span class="sub">{{inrShort .Tracked}} / {{inrShort .Untracked}}</span></td>
+      <td data-col="expenses">{{inr .Expenses}}{{if txOn}} <span class="sub">{{inrShort .Tracked}} / {{inrShort .Untracked}}</span>{{end}}</td>
       <td data-col="bills">{{if .Bills}}{{inr .Bills}} <span class="sub">{{inrShort .EMI}} / {{inrShort .Card}}</span>{{else}}—{{end}}</td>
       <td data-col="invested">{{inr .Invested}}</td>
       <td data-col="cash"{{if lt .Cash 0}} class="down"{{end}}>{{inr .Cash}}</td>

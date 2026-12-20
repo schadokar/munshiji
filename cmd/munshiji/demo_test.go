@@ -153,7 +153,7 @@ func TestDemo_T52_3_SignIn(t *testing.T) {
 func TestDemo_T52_4_EveryPageAndTotals(t *testing.T) {
 	a := demoApp(t, "2027-03-15")
 	c, base := signedIn(t, a, true)
-	pages := []string{"/", "/checkins", "/checkins/ck-m-6", "/checkins/ck-a-3", "/checkins/new", "/accounts", "/transactions", "/loans", "/goals",
+	pages := []string{"/", "/checkins", "/checkins/ck-m-6", "/checkins/ck-a-3", "/checkins/new", "/accounts", "/loans", "/goals",
 		"/reports", "/reports?tab=timeline", "/commitments", "/settings", "/settings/profiles", "/settings/logins"}
 	var dash string
 	for _, p := range pages {

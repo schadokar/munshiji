@@ -111,7 +111,7 @@ test.describe('T-51.4 served as a plain static site under /demo/', () => {
     expect(methods.filter((m) => m !== 'GET')).toEqual([]);
   });
 
-  test('typing in a balance is silent; "add expense" shows the notice; neither sends a request', async ({ page }) => {
+  test('typing in a balance is silent; "add income line" shows the notice; neither sends a request', async ({ page }) => {
     await page.goto(base + '/demo/checkins/new/');
     await page.locator('main a[href*="profile="]').first().click();
     await page.waitForLoadState('networkidle');
@@ -120,7 +120,7 @@ test.describe('T-51.4 served as a plain static site under /demo/', () => {
     await page.locator('input[name^="acc."]').first().pressSequentially('1,23,000');
     await page.waitForTimeout(800); // longer than the 300 ms the preview waits
     await expect(page.locator('.demo-toast.on')).toHaveCount(0);
-    await page.locator('#addx').click();
+    await page.locator('#addi').click();
     await expect(page.locator('.demo-toast.on')).toBeVisible();
     expect(sent).toEqual([]);
   });

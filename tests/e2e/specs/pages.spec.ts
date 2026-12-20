@@ -18,7 +18,8 @@ test('N-01 Loans: the list shows each loan, the first is selected, a click selec
   await expect(page.locator('[data-testid="loan-item"].on')).toHaveCount(1);
 });
 
-test('T-04 Transactions: the Withdrawals switch shows only withdrawals', async ({ page }) => {
+// phase 2 (D-121)
+test.skip('T-04 Transactions: the Withdrawals switch shows only withdrawals', async ({ page }) => {
   await page.goto('/transactions');
   await expect(page.locator('[data-testid="tx-row"]', { hasText: 'Rent' }).first()).toBeVisible();
   await page.locator('button[name=kind][value=withdrawals]').click();
@@ -135,8 +136,7 @@ test('T-36 dashboard grid: goals beside the funnel at 1440px, one column under 1
       .filter((e: any) => e.style?.text && !e.ignore)
       .map((e: any) => { const r = e.getBoundingRect().clone(); r.applyTransform(e.getComputedTransform() || undefined); return { t: e.style.text, x: r.x, y: r.y, w: r.width, h: r.height }; });
   });
-  for (const c of ['Rent', 'Groceries', 'Utilities', 'Dining out', 'Transport', 'Entertainment', 'Insurance', 'Health'])
-    expect(texts.some((x: any) => x.t.startsWith(c)), c).toBe(true);
+  // phase 2 (D-121): the seed's expense rows are ignored while transactions are off, so the 8 category labels are not checked
   for (let i = 0; i < texts.length; i++) for (let j = i + 1; j < texts.length; j++) {
     const a = texts[i], b = texts[j];
     const overlap = a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;

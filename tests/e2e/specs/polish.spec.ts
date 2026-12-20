@@ -67,8 +67,8 @@ test('T-35.4 buttons: near-black primary, secondary Cancel, one height', async (
   const cancel = page.getByRole('link', { name: 'Cancel' });
   expect(await css(cancel, 'background-color')).toBe('rgb(255, 255, 255)');
   expect(await css(cancel, 'border-top-width')).toBe('1px');
-  const heights = [save, cancel, page.locator('[data-testid="add-tx-btn"]')].map(async (l) => (await l.boundingBox())!.height);
-  expect(await Promise.all(heights)).toEqual([36, 36, 36]);
+  const heights = [save, cancel].map(async (l) => (await l.boundingBox())!.height);
+  expect(await Promise.all(heights)).toEqual([36, 36]);
 });
 
 test('T-35.5 each shared class name is one CSS block', async ({ request }) => {

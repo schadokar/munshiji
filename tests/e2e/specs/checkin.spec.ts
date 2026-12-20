@@ -97,8 +97,9 @@ test.describe('C-25 leaving the form with unsaved changes', () => {
   test('adding a row counts as a change', async ({ page }) => {
     await page.goto(form());
     await htmxIdle(page);
-    await page.locator('#addx').click();
-    await expect(page.locator('#exp-rows .xrow')).toHaveCount(1);
+    const rows = await page.locator('#inc-rows .row').count();
+    await page.locator('#addi').click();
+    await expect(page.locator('#inc-rows .row')).toHaveCount(rows + 1);
     const seen: string[] = [];
     page.on('dialog', async (d) => { seen.push(d.type()); await d.dismiss(); });
     await leave(page);
@@ -109,15 +110,16 @@ test.describe('C-25 leaving the form with unsaved changes', () => {
     await page.goto('/checkins');
     await page.locator('[data-testid="ci-row"]', { hasText: 'Priya' }).filter({ hasText: '28 Nov' }).locator('a[data-testid="edit"]').click();
     await htmxIdle(page);
-    const note = page.locator('input[name$=".note"]').first();
-    await note.fill('Groceries (checked)');
+    const balance = page.locator('input[name^="acc."]').first();
+    await balance.fill(await balance.inputValue()); // an edit with the same figure
     page.on('dialog', () => { throw new Error('asked while saving'); });
     await page.locator('button[type=submit]', { hasText: 'Save check-in' }).click();
-    await expect(page).toHaveURL(/\/transactions/);
+    await expect(page).toHaveURL(/\/accounts\?saved=1/);
   });
 });
 
-test('C-12 a withdrawal row with accounts in the same currency needs one amount', async ({ page }) => {
+// phase 2 (D-121): the check-in has no Expenses or Withdrawals while transactions are off
+test.skip('C-12 a withdrawal row with accounts in the same currency needs one amount', async ({ page }) => {
   await page.goto(form());
   await page.locator('[data-tab="wd"]').click();
   await htmxIdle(page);
@@ -128,7 +130,8 @@ test('C-12 a withdrawal row with accounts in the same currency needs one amount'
   await expect(row.locator('input[aria-label="Amount received"]')).toBeHidden();
 });
 
-test('adding and removing an expense row updates the panel', async ({ page }) => {
+// phase 2 (D-121)
+test.skip('adding and removing an expense row updates the panel', async ({ page }) => {
   await page.goto(form());
   await htmxIdle(page);
   const tracked = rupees(await live(page, 'tracked').innerText());

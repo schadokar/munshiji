@@ -524,6 +524,9 @@ func (s *Server) parseCheckin(r *http.Request, d *ciData) *postedCheckin {
 		}
 		in.Income = append(in.Income, models.IncomeLine{CategoryID: id, Amount: n})
 	}
+	if !transactionsEnabled { // posted tx fields are ignored; saved rows stay (D-121)
+		return p
+	}
 	for _, k := range rowKeys(r, "exp") {
 		if skip == "exp."+k {
 			continue
@@ -856,6 +859,9 @@ func (s *Server) checkinSave(w http.ResponseWriter, r *http.Request, c *reqCtx) 
 		_, saveErr = s.Checkins.Create(ctx, post.in)
 	}
 	if saveErr == nil {
+		if !transactionsEnabled {
+			return redirect(w, r, "/accounts?saved=1")
+		}
 		return redirect(w, r, "/transactions?saved=1")
 	}
 	status, href := http.StatusUnprocessableEntity, ""

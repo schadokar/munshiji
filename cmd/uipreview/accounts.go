@@ -32,6 +32,9 @@ func (a *app) accountsSnapshot() []fixtures.Acct {
 func (a *app) accountsPage(w http.ResponseWriter, r *http.Request, user string) {
 	sp := newShell(r, user)
 	sp.Title = "Accounts"
+	if !transactionsEnabled && r.URL.Query().Get("saved") == "1" {
+		sp.Flash = "Snapshot saved."
+	}
 	slug, _ := currentScope(r)
 	pg := fixtures.AccountsPage(a.accountsSnapshot(), a.kinds, slug, r.URL.Query().Get("archived") == "1")
 	a.render(w, 200, "accounts.html", acctView{sp, pg})

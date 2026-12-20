@@ -108,7 +108,9 @@ func (a *app) handler() http.Handler {
 	mux.HandleFunc("GET /scope", a.guarded(a.setScope))
 	mux.HandleFunc("POST /logout", a.guarded(a.logout))
 	mux.HandleFunc("GET /{$}", a.guarded(a.dashboard))
-	mux.HandleFunc("GET /transactions", a.guarded(a.transactions))
+	if transactionsEnabled {
+		mux.HandleFunc("GET /transactions", a.guarded(a.transactions))
+	}
 	mux.HandleFunc("GET /settings", a.guarded(a.settingsPage))
 	mux.HandleFunc("GET /settings/{section}", a.guarded(a.settingsPage))
 	mux.HandleFunc("GET /settings/drawer", a.guarded(a.settingsDrawer))
@@ -158,7 +160,7 @@ func (a *app) handler() http.Handler {
 func (a *app) render(w http.ResponseWriter, status int, page string, data any) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(status)
-	if err := view.Render(w, web.FS, page, data, false); err != nil {
+	if err := view.Render(w, web.FS, page, data, false, transactionsEnabled); err != nil {
 		log.Println(err)
 	}
 }
@@ -238,6 +240,9 @@ var nav = []navItem{
 	{"/transactions", "Transactions", "arrow-left-right", false}, {"/loans", "Loans", "badge-indian-rupee", false}, {"/goals", "Goals", "target", false},
 	{"/reports", "Reports", "chart-column", false}, {"/settings", "Settings", "settings", true},
 }
+
+// transactionsEnabled mirrors the app's switch (D-121).
+var transactionsEnabled = false
 
 type scopeOpt struct{ Slug, Name string }
 

@@ -242,22 +242,15 @@ func TestE2E_T14_01_WholeProduct(t *testing.T) {
 	feb.Set("exp.1.val", "5,000")
 	_, panel := a.post("/checkins/preview", feb)
 	pd, _ := goquery.NewDocumentFromReader(strings.NewReader(panel))
-	if txt(pd, `[data-testid=live-spent]`) != "₹50,000" || !strings.HasPrefix(txt(pd, `[data-testid=live-untracked]`), "₹8,000") {
-		t.Errorf("live panel: spent %q untracked %q", txt(pd, `[data-testid=live-spent]`), txt(pd, `[data-testid=live-untracked]`))
+	if txt(pd, `[data-testid=live-spent]`) != "₹50,000" { // transactions are off (D-121): the typed expenses are ignored
+		t.Errorf("live panel: spent %q", txt(pd, `[data-testid=live-spent]`))
 	}
 	a.must("/checkins", feb, http.StatusSeeOther)
 
-	// the dashboard and Transactions show spent 50,000 and untracked 8,000
+	// the dashboard shows spent 50,000
 	d := a.page("/")
 	if got := d.Find(`[data-testid=kpi-spent]`).AttrOr("data-paise", ""); got != "5000000" {
 		t.Errorf("dashboard spent = %q paise", got)
-	}
-	d = a.page("/transactions?from=2027-01&to=2027-02")
-	foot := txt(d, `[data-testid=tx-block] .txfoot`)
-	for _, want := range []string{"Spent ₹50,000", "tracked ₹17,000", "loan interest ₹25,000", "untracked ₹8,000"} {
-		if !strings.Contains(foot, want) {
-			t.Errorf("Transactions footer %q lacks %q", foot, want)
-		}
 	}
 	if d = a.page("/loans"); txt(d, `[data-testid=stat-outstanding] .v`) != "₹29,95,000" {
 		t.Errorf("loan outstanding = %q", txt(d, `[data-testid=stat-outstanding] .v`))

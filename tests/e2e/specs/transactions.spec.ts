@@ -1,6 +1,8 @@
 import { test, expect } from '../fixtures';
 import { expectDrawerOpen, htmxIdle, profileId } from '../lib/ui';
 
+// phase 2 (D-121): transactions are switched off in phase 1B; flip transactionsEnabled and drop the skip to bring this back.
+test.describe.skip('transactions', () => {
 // D-083: transactions are dated rows of their own. The check-in's date rule is covered by the Go tests;
 // the specs share one household, so the row added here is deleted again at the end.
 test('T-45.8 "+ Add transaction" saves a dated expense that shows as Pending, and the next check-in form lists it', async ({ page }) => {
@@ -34,4 +36,5 @@ test('T-45.8 "+ Add transaction" saves a dated expense that shows as Pending, an
     await expect(page).toHaveURL(/saved=txdel/);
     await expect(row).toHaveCount(0);
   }
+});
 });

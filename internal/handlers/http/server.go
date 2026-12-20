@@ -91,10 +91,12 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /logout", s.guarded(s.logout))
 
 	mux.HandleFunc("GET /{$}", s.guarded(s.dashboard))
-	mux.HandleFunc("GET /transactions", s.guarded(s.transactions))
-	mux.HandleFunc("GET /transactions/drawer", s.guarded(s.txDrawerGet))
-	mux.HandleFunc("POST /transactions", s.guarded(s.txSave))
-	mux.HandleFunc("POST /transactions/{id}/delete", s.guarded(s.txDelete))
+	if transactionsEnabled {
+		mux.HandleFunc("GET /transactions", s.guarded(s.transactions))
+		mux.HandleFunc("GET /transactions/drawer", s.guarded(s.txDrawerGet))
+		mux.HandleFunc("POST /transactions", s.guarded(s.txSave))
+		mux.HandleFunc("POST /transactions/{id}/delete", s.guarded(s.txDelete))
+	}
 
 	mux.HandleFunc("GET /checkins/new", s.guarded(s.checkinNew))
 	mux.HandleFunc("GET /checkins/rows/{kind}", s.guarded(s.checkinRows))
@@ -339,7 +341,7 @@ func (s *Server) requestContext(r *http.Request, login models.Login, token strin
 
 func (s *Server) render(w http.ResponseWriter, status int, page string, data any) error {
 	var buf bytes.Buffer
-	if err := view.Render(&buf, web.FS, page, data, s.Demo); err != nil {
+	if err := view.Render(&buf, web.FS, page, data, s.Demo, transactionsEnabled); err != nil {
 		return err
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")

@@ -22,6 +22,9 @@ var nav = []navItem{
 	{"/reports", "Reports", "chart-column", false}, {"/settings", "Settings", "settings", true},
 }
 
+// transactionsEnabled is the one switch for the transactions UI (D-121). A var so tests can turn it on.
+var transactionsEnabled = false
+
 type scopeOpt struct{ Slug, Name string } // Slug is the profile ID, or "household"
 
 // shellPage is what every signed-in page renders with: sidebar, top bar and Scope switcher.
@@ -39,8 +42,11 @@ func (s *Server) shell(r *http.Request, c *reqCtx, title string) shellPage {
 		Version: s.versionLabel(), LastBackup: s.lastBackupText(r.Context()),
 		Initials: strings.ToUpper(c.Login.Username[:min(2, len(c.Login.Username))]), Scopes: []scopeOpt{{"household", "Household"}}}
 	q := r.URL.Query()
-	if q.Get("saved") == "tx" && r.URL.Path != "/transactions" { // /transactions shows its own notices
+	switch {
+	case transactionsEnabled && q.Get("saved") == "tx" && r.URL.Path != "/transactions": // /transactions shows its own notices
 		sp.Flash = transactionNotices["tx"]
+	case !transactionsEnabled && q.Get("saved") == "1" && r.URL.Path == "/accounts":
+		sp.Flash = "Snapshot saved."
 	}
 	q.Del("saved")
 	sp.Here = r.URL.Path

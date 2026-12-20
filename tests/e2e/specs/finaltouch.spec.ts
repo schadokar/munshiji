@@ -2,7 +2,8 @@ import { test, expect } from '../fixtures';
 import { expectDrawerOpen, htmxIdle } from '../lib/ui';
 
 // Phase 1 final touches: the top-bar "+ Add transaction" and the collapsible sidebar.
-test('Add transaction from the Dashboard saves and returns to the Dashboard with a flash', async ({ page }) => {
+// phase 2 (D-121): no top-bar "+ Add transaction" while transactions are off
+test.skip('Add transaction from the Dashboard saves and returns to the Dashboard with a flash', async ({ page }) => {
   await page.goto('/');
   await page.locator('[data-testid=add-tx-btn]').click();
   await expectDrawerOpen(page);

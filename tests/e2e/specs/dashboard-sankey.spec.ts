@@ -8,7 +8,8 @@ const centre = (page: any) =>
     return chart.getOption().series[0].data.find((n: any) => n.name === 'Income').label.formatter as string;
   });
 
-test('D-02 a month with a withdrawal labels the centre "Income + withdrawals", shares are of that total', async ({ page }) => {
+// phase 2 (D-121): the seed's withdrawal is ignored while transactions are off
+test.skip('D-02 a month with a withdrawal labels the centre "Income + withdrawals", shares are of that total', async ({ page }) => {
   await page.goto('/?month=2026-11'); // Shubham's FD withdrawal of ₹1,50,000
   expect(await centre(page)).toMatch(/^Income \+ withdrawals ₹/);
   const sinks = await page.evaluate(() => {
