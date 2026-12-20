@@ -11,6 +11,7 @@ type AcctRow struct {
 	// Metric is the gain "+₹36,000 (30%)" or "20% repaid" / "9% used".
 	Basis      int64
 	HasBasis   bool
+	NoBasis    bool // Invested does not apply (cash class): blank, not "—" (D-123)
 	Metric     string
 	MetricGood bool
 	// Kids is set on a brokerage with holdings: its Cash line, then each holding (D-065).

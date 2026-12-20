@@ -133,7 +133,9 @@ func (s *Server) accountsPage(w http.ResponseWriter, r *http.Request, c *reqCtx)
 		}
 		// the basis of the gain / % column, in base currency (D-064)
 		var basis *int64
-		if a.Nature == "asset" {
+		if a.Nature == "asset" && a.Class == "cash" { // no Invested for cash, bank, brokerage balance (D-123)
+			row.NoBasis = true
+		} else if a.Nature == "asset" {
 			basis = v.Invested
 		} else if n := sanctionedOrLimit(a, sanctioned); n > 0 && v.HasValue {
 			if a.Currency == base {
@@ -179,7 +181,7 @@ func (s *Server) accountsPage(w http.ResponseWriter, r *http.Request, c *reqCtx)
 				cash.Name, cash.Kind, cash.Icon, cash.Initials, cash.Child = "Unused funds", "Cash in hand", kindIconOf("cash_in_hand"), "", true // the brokerage's own balance
 				sum := shown
 				sum.ID, sum.Kids = "", []view.AcctRow{cash}
-				sum.Basis, sum.HasBasis, sum.Value, sum.Delta, sum.New = 0, false, 0, 0, true
+				sum.Basis, sum.HasBasis, sum.NoBasis, sum.Value, sum.Delta, sum.New = 0, false, false, 0, 0, true
 				var gainBasis, gainValue int64
 				for _, r := range append([]view.AcctRow{shown}, rowsOf(kids, toRow)...) {
 					sum.Value += r.Value

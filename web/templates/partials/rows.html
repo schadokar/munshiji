@@ -1,10 +1,10 @@
 {{define "amount"}}<input class="amt" name="{{.Name}}" value="{{.Value}}" aria-label="{{.Label}}" inputmode="decimal" pattern="[0-9][0-9, ]*(\.[0-9]{1,2})?" title="Digits only, for example 1,84,200" {{hx}}>{{end}}
 
-{{define "acctrow"}}<div class="row{{if .Child}} child{{end}}{{if .Asset}} hasinv{{end}}">
+{{define "acctrow"}}<div class="row{{if .Child}} child{{end}}{{if .HasInvested}} hasinv{{end}}">
   <div class="name"><b>{{.Name}}</b><span class="tag {{.Tag}}"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#i-{{.Icon}}"/></svg>{{.Kind}}</span>{{if .Currency}}<span class="tag cash">{{.Currency}}</span>{{end}}<small>{{.Note}}{{if .EMI}} · EMI {{inr .EMI}}{{end}}</small></div>
   <div class="prev">{{if .New}}<span class="tag new">new</span>{{if .Baseline}}<small>baseline · interest starts next check-in</small>{{end}}{{else}}{{inr .Prev}}<small>last</small>{{end}}</div>
+  {{if .HasInvested}}<input class="amt" name="inv.{{.ID}}" value="{{.Invested}}" aria-label="Invested in {{.Name}}" placeholder="invested" inputmode="decimal" pattern="[0-9][0-9, ]*(\.[0-9]{1,2})?" title="Optional: what you put in (cost), for the gain on Accounts"{{if .SIP}} data-sip-sum="{{.SIP}}"{{end}}>{{end}}
   {{template "amount" dict "Name" (print "acc." .ID) "Value" .Value "Label" .Name}}
-  {{if .Asset}}<input class="amt" name="inv.{{.ID}}" value="{{.Invested}}" aria-label="Invested in {{.Name}}" placeholder="invested" inputmode="decimal" pattern="[0-9][0-9, ]*(\.[0-9]{1,2})?" title="Optional: what you put in (cost), for the gain on Accounts"{{if .SIP}} data-sip-sum="{{.SIP}}"{{end}}>{{end}}
 </div>{{end}}
 
 {{define "incrow"}}<div class="row rm">

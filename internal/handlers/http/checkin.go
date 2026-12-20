@@ -240,7 +240,7 @@ func (s *Server) buildForm(ctx context.Context, d *ciData, lv lastValues, dateIS
 		}
 		_, had := lv.prevBalances[a.ID]
 		r := view.CheckinRow{ID: string(a.ID), Name: a.Name, Kind: a.KindLabel, Icon: kindIconOf(a.Kind), Tag: tag, Note: note, Value: amountText(lv.balances[a.ID]),
-			Prev: lv.prevBalances[a.ID], Child: a.ParentID != "", New: lv.hasPrev && !had, Asset: a.Nature == "asset"}
+			Prev: lv.prevBalances[a.ID], Child: a.ParentID != "", New: lv.hasPrev && !had, HasInvested: a.Nature == "asset" && a.Class != "cash"}
 		if inv := lv.invested[a.ID]; inv != nil {
 			r.Invested = amountText(*inv + lv.sip[a.ID])
 			if lv.sip[a.ID] != 0 { // what the "Add SIPs" switch adds or takes off

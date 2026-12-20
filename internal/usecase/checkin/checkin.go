@@ -99,8 +99,8 @@ func (s *Service) validate(ctx context.Context, in *models.Checkin) error {
 		if err != nil {
 			return err
 		}
-		if b.Invested != nil && (*b.Invested < 0 || a.Nature != "asset") {
-			return invalid("invested must be zero or more, and only for an asset (%q)", a.Name)
+		if b.Invested != nil && (*b.Invested < 0 || a.Nature != "asset" || a.Class == "cash") {
+			return invalid("invested must be zero or more, and only for a non-cash asset (%q)", a.Name)
 		}
 		if seen[b.AccountID] {
 			return invalid("two balances for one account")
