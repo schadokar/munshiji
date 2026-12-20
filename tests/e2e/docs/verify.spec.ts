@@ -101,7 +101,7 @@ test.describe('T-51.4 served as a plain static site under /demo/', () => {
     methods.length = 0;
     await page.goto(base + '/demo/checkins/new/');
     await page.locator('main a[href*="profile="]').first().click();
-    await page.getByRole('button', { name: 'Save check-in' }).click();
+    await page.getByRole('button', { name: 'Save snapshot' }).click();
     await expect(page.locator('.demo-toast.on')).toHaveText("Demo: changes aren't saved");
     await page.goto(base + '/demo/accounts/');
     await page.locator('[data-testid=acct-row]').first().click();

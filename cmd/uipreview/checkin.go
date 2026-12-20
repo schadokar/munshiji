@@ -21,7 +21,7 @@ type checkinView struct {
 // checkinNew opens the form for ?profile=<slug>, or asks which profile (Household scope).
 func (a *app) checkinNew(w http.ResponseWriter, r *http.Request, user string) {
 	sp := newShell(r, user)
-	sp.Title = "New check-in"
+	sp.Title = "This month's snapshot"
 	p, ok := fixtures.ProfileBySlug(r.URL.Query().Get("profile"))
 	if !ok {
 		a.render(w, 200, "checkin_new.html", checkinView{shellPage: sp})
@@ -42,7 +42,7 @@ func (a *app) checkinNew(w http.ResponseWriter, r *http.Request, user string) {
 		http.NotFound(w, r)
 		return
 	}
-	sp.Title = "Check-in"
+	sp.Title = "This month's snapshot"
 	a.render(w, 200, "checkin.html", checkinView{shellPage: sp, CheckinForm: f})
 }
 
@@ -56,7 +56,7 @@ func (a *app) checkinEdit(w http.ResponseWriter, r *http.Request, user string) {
 	date, _ := fixtures.CheckinDate(r.PathValue("id"))
 	f, _ := fixtures.Checkin(slug, true, date)
 	sp := newShell(r, user)
-	sp.Title = "Check-in"
+	sp.Title = "This month's snapshot"
 	a.render(w, 200, "checkin.html", checkinView{shellPage: sp, CheckinForm: f})
 }
 
@@ -188,7 +188,7 @@ func (a *app) formWithError(w http.ResponseWriter, r *http.Request, user string,
 	f.Panel, _ = fixtures.LivePanel(slug, edit, parseInputs(r))
 	f.Error, f.ErrorHref = msg, href
 	sp := newShell(r, user)
-	sp.Title = "Check-in"
+	sp.Title = "This month's snapshot"
 	a.render(w, status, "checkin.html", checkinView{shellPage: sp, CheckinForm: f})
 }
 
@@ -254,5 +254,5 @@ func keepPosted(f *view.CheckinForm, r *http.Request) {
 }
 
 func (a *app) deleteCheckin(w http.ResponseWriter, r *http.Request, _ string) {
-	http.Redirect(w, r, "/checkins", http.StatusSeeOther)
+	http.Redirect(w, r, "/accounts#past", http.StatusSeeOther)
 }

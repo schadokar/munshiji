@@ -13,7 +13,7 @@ func TestSoloScope_HidesOwners(t *testing.T) {
 	sel := map[string]string{ // page -> where an owner name would appear
 		"/accounts?archived=1": ".arow .owner",
 		"/loans":               ".litem .s",
-		"/checkins":            ".cilist th:contains(Profile), .cilist td",
+		"/accounts":            ".cilist th:contains(Profile), .cilist td",
 		"/transactions":        ".who",
 		"/":                    `[data-testid=funnel-note]`,
 	}

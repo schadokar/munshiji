@@ -44,6 +44,7 @@ type AccountsPage struct {
 	Archived                      []AcctRow
 	ShowArchived                  bool
 	ArchivedCount                 int
+	Past                          CheckinsPage // past snapshots (D-122)
 }
 
 type KindGroup struct {

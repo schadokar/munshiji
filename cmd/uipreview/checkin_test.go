@@ -308,7 +308,7 @@ func TestCheckinSaveRefuseDelete(t *testing.T) { // C-20, C-21, C-23
 	if res = e.do("POST", "/checkins/ci-self-nov/delete", url.Values{}, c); res.StatusCode != 303 {
 		t.Errorf("delete: %d", res.StatusCode)
 	}
-	if d := page(e, "/checkins/new?profile=self", c); d.Find(`a[href="/checkins"]`).Length() < 1 {
+	if d := page(e, "/checkins/new?profile=self", c); d.Find(`a[href="/accounts"]`).Length() < 1 {
 		t.Error("Cancel link missing")
 	}
 }

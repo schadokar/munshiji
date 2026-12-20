@@ -27,7 +27,7 @@ async function shotCard(page: Page, name: string) {
 const shot = (page: Page, name: string) => page.screenshot({ path: path.join(mediaDir, name + '.png') });
 
 const pages: [string, string][] = [
-  ['dashboard', '/'], ['checkins', '/checkins'], ['accounts', '/accounts'],
+  ['dashboard', '/'], ['accounts', '/accounts'],
   ['loans', '/loans'], ['goals', '/goals'], ['reports-summary', '/reports'], ['settings', '/settings'],
 ];
 for (const [name, url] of pages) {

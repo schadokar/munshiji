@@ -1,9 +1,9 @@
-{{define "title"}}New check-in{{end}}
+{{define "title"}}This month's snapshot{{end}}
 {{define "content"}}
 {{if .ExistsID}}<p class="warning" role="alert" data-testid="exists">{{.For}} already has a check-in for {{.Month}}. <a href="/checkins/{{.ExistsID}}">Edit it →</a></p>
 {{else}}
 <section class="card" data-testid="pick-profile">
-  <h2>Whose check-in?</h2>
+  <h2>Whose snapshot?</h2>
   <p>{{range .Profiles}}<a href="/checkins/new?profile={{.Slug}}">{{.Name}}</a> {{end}}</p>
 </section>
 {{end}}

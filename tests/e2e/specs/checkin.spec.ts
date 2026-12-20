@@ -107,13 +107,13 @@ test.describe('C-25 leaving the form with unsaved changes', () => {
   });
 
   test('saving is not leaving: no question, and the check-in is saved', async ({ page }) => {
-    await page.goto('/checkins');
+    await page.goto('/accounts');
     await page.locator('[data-testid="ci-row"]', { hasText: 'Priya' }).filter({ hasText: '28 Nov' }).locator('a[data-testid="edit"]').click();
     await htmxIdle(page);
     const balance = page.locator('input[name^="acc."]').first();
     await balance.fill(await balance.inputValue()); // an edit with the same figure
     page.on('dialog', () => { throw new Error('asked while saving'); });
-    await page.locator('button[type=submit]', { hasText: 'Save check-in' }).click();
+    await page.locator('button[type=submit]', { hasText: 'Save snapshot' }).click();
     await expect(page).toHaveURL(/\/accounts\?saved=1/);
   });
 });
@@ -266,7 +266,7 @@ test('T-47.5 "Add SIPs" fills Invested and the SIP entry, off restores the last 
 });
 
 test('T-47.6 editing a saved check-in shows stored values and no "Add SIPs" switch', async ({ page }) => {
-  await page.goto('/checkins');
+  await page.goto('/accounts');
   await page.locator('[data-testid="edit"]').first().click();
   await expect(page.getByText('Editing the check-in')).toBeVisible();
   await expect(page.getByLabel('Add SIPs')).toHaveCount(0);

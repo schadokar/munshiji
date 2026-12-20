@@ -61,7 +61,7 @@ test('T-35.3 drawer Cancel is dark on white; Save account and the footer stay on
 
 test('T-35.4 buttons: near-black primary, secondary Cancel, one height', async ({ page }) => {
   await page.goto(form());
-  const save = page.getByRole('button', { name: 'Save check-in' });
+  const save = page.getByRole('button', { name: 'Save snapshot' });
   expect(await css(save, 'background-color')).toBe('rgb(24, 24, 27)');
   expect(await css(save, 'color')).toBe('rgb(255, 255, 255)');
   const cancel = page.getByRole('link', { name: 'Cancel' });
@@ -83,7 +83,7 @@ test('T-35.5 each shared class name is one CSS block', async ({ request }) => {
 });
 
 test('T-35.6 check-ins list and commitments: 14px text, ink links, padded empty state', async ({ page }) => {
-  await page.goto('/checkins');
+  await page.goto('/accounts');
   const cell = page.locator('.cilist tbody td').first();
   expect(await css(cell, 'font-size')).toBe('14px');
   const edit = page.locator('[data-testid="edit"]').first();
@@ -111,7 +111,7 @@ test('T-35.7 Loans: Gap is neutral at 0 and Sanctioned shows whole rupees', asyn
 });
 
 test.describe('T-35.8 the primary action sits on the title line', () => {
-  for (const [url, action] of [['/accounts', '#add'], ['/goals', '#new'], ['/checkins', 'a:has-text("+ New check-in")'], ['/commitments', '#new']] as const) {
+  for (const [url, action] of [['/accounts', '#add'], ['/goals', '#new'], ['/commitments', '#new']] as const) {
     test(url, async ({ page }) => {
       await page.goto(url);
       const [h1, btn] = [await page.locator('h1').boundingBox(), await page.locator(action).first().boundingBox()];
@@ -122,7 +122,7 @@ test.describe('T-35.8 the primary action sits on the title line', () => {
   }
   test.describe('under 1024px', () => {
     test.use({ viewport: { width: 900, height: 800 } });
-    for (const url of ['/accounts', '/goals', '/checkins', '/commitments', '/settings/profiles']) {
+    for (const url of ['/accounts', '/goals', '/commitments', '/settings/profiles']) {
       test(`${url} does not scroll sideways`, async ({ page }) => {
         await page.goto(url);
         expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
@@ -150,7 +150,7 @@ test('T-41.6 icons across the app', async ({ page }) => {
       await page.goto(p);
       await htmxIdle(page);
       const icons = page.locator('svg.ic');
-      expect(await icons.count(), `${p} has icons`).toBeGreaterThan(8);
+      expect(await icons.count(), `${p} has icons`).toBeGreaterThan(7);
       for (const box of await icons.evaluateAll((els) => els.map((e) => e.getBoundingClientRect()))) {
         if (box.width > 0) expect([box.width, box.height], `${p} icon size`).toEqual([14, 14]);
       }

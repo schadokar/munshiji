@@ -1,29 +1,24 @@
 package handlers
 
 import (
+	"context"
 	"net/http"
 
 	"github.com/schadokar/munshiji/internal/handlers/http/view"
 )
 
-type checkinsView struct {
-	shellPage
-	view.CheckinsPage
-}
-
-// checkinsPage lists the Scope's check-ins, newest first, and who still owes this month's.
-func (s *Server) checkinsPage(w http.ResponseWriter, r *http.Request, c *reqCtx) error {
-	ctx := r.Context()
+// pastSnapshots lists the Scope's check-ins, newest first, and who still owes this month's (D-122).
+func (s *Server) pastSnapshots(ctx context.Context, c *reqCtx) (view.CheckinsPage, error) {
+	var pg view.CheckinsPage
 	views, err := s.Checkins.List(ctx, c.Scope, "", "")
 	if err != nil {
-		return err
+		return pg, err
 	}
 	profiles, err := s.Household.ListProfiles(ctx, true)
 	if err != nil {
-		return err
+		return pg, err
 	}
 	names := profileNames(profiles)
-	var pg view.CheckinsPage
 	thisMonth := s.Clock.Now().UTC().Format("2006-01")
 	done := map[string]bool{}
 	for i := len(views) - 1; i >= 0; i-- {
@@ -50,5 +45,10 @@ func (s *Server) checkinsPage(w http.ResponseWriter, r *http.Request, c *reqCtx)
 			pg.Due = append(pg.Due, view.DueChip{Name: p.Name, Href: "/checkins/new?profile=" + string(p.ID)})
 		}
 	}
-	return s.render(w, http.StatusOK, "checkins.html", checkinsView{s.shell(r, c, "Check-ins"), pg})
+	return pg, nil
+}
+
+// checkinsRedirect keeps the old list URL working (D-122).
+func (s *Server) checkinsRedirect(w http.ResponseWriter, r *http.Request, c *reqCtx) error {
+	return redirect(w, r, "/accounts#past")
 }

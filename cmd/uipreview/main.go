@@ -146,7 +146,7 @@ func (a *app) handler() http.Handler {
 	mux.HandleFunc("POST /accounts", a.guarded(a.saveAccount))
 	mux.HandleFunc("POST /accounts/{id}/archive", a.guarded(a.archiveAccount))
 	mux.HandleFunc("GET /catalogue/search", a.guarded(a.catalogueSearch))
-	mux.HandleFunc("GET /checkins", a.guarded(a.checkinsList))
+	mux.HandleFunc("GET /checkins", a.guarded(a.checkinsRedirect))
 	mux.HandleFunc("GET /checkins/new", a.guarded(a.checkinNew))
 	mux.HandleFunc("GET /checkins/rows/{kind}", a.guarded(a.rows))
 	mux.HandleFunc("GET /checkins/{id}", a.guarded(a.checkinEdit))
@@ -236,7 +236,7 @@ type navItem struct {
 }
 
 var nav = []navItem{
-	{"/", "Dashboard", "layout-dashboard", false}, {"/checkins", "Check-ins", "clipboard-check", false}, {"/accounts", "Accounts", "landmark", false},
+	{"/", "Dashboard", "layout-dashboard", false}, {"/accounts", "Snapshot", "landmark", false},
 	{"/transactions", "Transactions", "arrow-left-right", false}, {"/loans", "Loans", "badge-indian-rupee", false}, {"/goals", "Goals", "target", false},
 	{"/reports", "Reports", "chart-column", false}, {"/settings", "Settings", "settings", true},
 }

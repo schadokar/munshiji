@@ -141,7 +141,7 @@ func TestIcons_T41_01_AllUsedExist(t *testing.T) {
 	_, sprite := e.get("/static/icons.svg")
 	re := regexp.MustCompile(`/static/icons\.svg#i-([a-z0-9-]+)`)
 	used := 0
-	for _, p := range []string{"/", "/checkins", "/accounts", "/transactions", "/loans", "/goals", "/commitments", "/reports", "/settings/profiles",
+	for _, p := range []string{"/", "/accounts", "/transactions", "/loans", "/goals", "/commitments", "/reports", "/settings/profiles",
 		"/settings/tags", "/settings/categories", "/settings/market", "/checkins/new?profile=" + string(e.sir.ID) + "&date=2027-03-31"} {
 		_, body := e.get(p)
 		for _, m := range re.FindAllStringSubmatch(body, -1) {
@@ -159,10 +159,10 @@ func TestIcons_T41_01_AllUsedExist(t *testing.T) {
 // T-41.2: each sidebar link holds its D-077 icon (plus the menu burger) before the label.
 func TestIcons_T41_02_Nav(t *testing.T) {
 	d, _ := newSeeded(t).page("/")
-	want := map[string]string{"/": "layout-dashboard", "/checkins": "clipboard-check", "/accounts": "landmark", "/transactions": "arrow-left-right",
+	want := map[string]string{"/": "layout-dashboard", "/accounts": "landmark", "/transactions": "arrow-left-right",
 		"/loans": "badge-indian-rupee", "/goals": "target", "/commitments": "repeat", "/reports": "chart-column", "/settings": "settings"}
 	links := d.Find("nav.nav a")
-	if links.Length() != 9 {
+	if links.Length() != 8 {
 		t.Fatalf("nav links = %d", links.Length())
 	}
 	for _, a := range links.EachIter() {

@@ -369,7 +369,7 @@ func (e *env) sirScope() models.Scope {
 
 func TestCheckinsList(t *testing.T) {
 	e := newSeeded(t)
-	d, _ := e.page("/checkins")
+	d, _ := e.page("/accounts")
 	rows := d.Find(`[data-testid=ci-row]`)
 	if rows.Length() != 2 {
 		t.Fatalf("rows = %d", rows.Length())
@@ -394,7 +394,7 @@ func TestCheckinsList(t *testing.T) {
 	}
 	// Priya's Scope lists nothing but owes a check-in
 	e.get("/scope?to=" + string(e.priya.ID))
-	d, _ = e.page("/checkins")
+	d, _ = e.page("/accounts")
 	if d.Find(`[data-testid=ci-row]`).Length() != 0 || d.Find(`[data-testid=ci-due]`).Length() != 1 {
 		t.Error("Priya's list wrong")
 	}
@@ -411,7 +411,7 @@ func TestCheckinsList(t *testing.T) {
 	if _, err := e.deps.Checkins.Create(t.Context(), mar); err != nil {
 		t.Fatal(err)
 	}
-	d, _ = e.page("/checkins")
+	d, _ = e.page("/accounts")
 	if d.Find(`[data-testid=warn]`).Length() != 1 || d.Find(`[data-testid=ci-due]`).Length() != 1 { // Shubham has now checked in for March
 		t.Errorf("warnings %d, due %d", d.Find(`[data-testid=warn]`).Length(), d.Find(`[data-testid=ci-due]`).Length())
 	}

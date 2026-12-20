@@ -242,7 +242,10 @@ func (s *Server) accountsPage(w http.ResponseWriter, r *http.Request, c *reqCtx)
 		}
 	}
 	pg.AsOf = strings.Join(asOf, " · ")
-	return s.render(w, http.StatusOK, "accounts.html", acctView{s.shell(r, c, "Accounts"), pg})
+	if pg.Past, err = s.pastSnapshots(ctx, c); err != nil {
+		return err
+	}
+	return s.render(w, http.StatusOK, "accounts.html", acctView{s.shell(r, c, "Snapshot"), pg})
 }
 
 // ---- the drawer ----

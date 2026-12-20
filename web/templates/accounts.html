@@ -1,5 +1,5 @@
 {{define "drawerlabel"}}Account{{end}}
-{{define "title"}}Accounts{{end}}
+{{define "title"}}Snapshot{{end}}
 {{define "sheet"}}
 <section class="card sheet{{if .Solo}} solo{{end}}" data-testid="sheet">
   <h2><span class="sheet-title">{{.Title}}</span><span class="sheet-total">{{inr .Total}}</span></h2>
@@ -26,7 +26,7 @@
   <span class="r chg">{{if .New}}<span class="new">new</span>{{else if eq .Delta 0}}<span class="muted">—</span>{{else}}<span class="{{if .Good}}good{{else}}bad{{end}}">{{if gt .Delta 0}}▲{{else}}▼{{end}} {{inr (abs .Delta)}}</span>{{end}}</span>
 {{end}}
 
-{{define "actions"}}<button type="button" id="add" hx-get="/accounts/drawer" hx-target="#drawer-body">+ Add account</button>{{end}}
+{{define "actions"}}<a class="btn" data-testid="snapshot-btn" href="{{.CheckinHref}}">This month's snapshot</a> <button type="button" id="add" hx-get="/accounts/drawer" hx-target="#drawer-body">+ Add account</button>{{end}}
 {{define "content"}}
 
 <div class="card nwline" data-testid="nw-line">
@@ -49,4 +49,5 @@
 </section>
 {{end}}
 
+{{template "past" .}}
 {{end}}

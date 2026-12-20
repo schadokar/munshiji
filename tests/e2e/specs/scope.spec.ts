@@ -1,7 +1,7 @@
 import { test, expect } from '../fixtures';
 import { profileId } from '../lib/ui';
 
-const pages = ['/', '/checkins', '/accounts', '/loans', '/goals', '/reports', '/settings/profiles'];
+const pages = ['/', '/accounts', '/loans', '/goals', '/reports', '/settings/profiles'];
 const switcher = (page: any) => page.locator('[data-testid="scope-current"]');
 
 // the Scope lives in a cookie the session carries; every test ends on Household

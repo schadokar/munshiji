@@ -1,0 +1,16 @@
+{{define "past"}}
+<h2 id="past" class="past">Past snapshots</h2>
+{{range .Past.Due}}<div class="card due" data-testid="ci-due"><span><i class="dot"></i> Snapshot due{{if .Name}} · {{.Name}}{{end}}</span><a class="btn" href="{{.Href}}">Start snapshot</a></div>{{end}}
+<section class="card sheet">
+  <table class="rtable cilist">
+    <thead><tr><th>Month</th>{{if not .Solo}}<th>Profile</th>{{end}}<th>Date</th><th>Spent</th>{{if txOn}}<th>Untracked</th>{{end}}<th><span class="sr">Flag</span></th><th><span class="sr">Edit</span></th></tr></thead>
+    <tbody>
+    {{range .Past.Rows}}<tr data-testid="ci-row">
+      <td>{{.Month}}</td>{{if not $.Solo}}<td>{{.Profile}}</td>{{end}}<td>{{.Date}}</td><td>{{inr .Spent}}</td>{{if txOn}}<td>{{.UntrackedPct}}%</td>{{end}}
+      <td>{{if .Warning}}<span class="missing" data-testid="warn" title="spending came out negative: an unrecorded withdrawal or income?">⚠ check</span>{{end}}</td>
+      <td><a data-testid="edit" href="{{.EditHref}}">Edit</a></td></tr>
+    {{else}}<tr><td colspan="7" class="empty">No snapshots in this Scope yet.</td></tr>{{end}}
+    </tbody>
+  </table>
+</section>
+{{end}}
