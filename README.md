@@ -30,11 +30,13 @@ macOS and Linux:
 curl -fsSL https://raw.githubusercontent.com/schadokar/munshiji/main/install.sh | sh
 ```
 
-Windows (PowerShell):
+Windows (PowerShell), for both Intel/AMD (x64) and ARM (arm64) PCs:
 
 ```
 irm https://raw.githubusercontent.com/schadokar/munshiji/main/install.ps1 | iex
 ```
+
+The script picks the right build for your PC.
 
 The script downloads the latest release for your system, checks its SHA-256 against
 `checksums.txt`, and puts `munshiji` in `~/.local/bin` (macOS, Linux) or
@@ -66,7 +68,13 @@ does the same.
   hand, that is why.
 
 You can also download an archive from the Releases page, check it against `checksums.txt`, unpack it
-and run `./munshiji`.
+and run `./munshiji`. Pick the file for your system:
+
+| System | File |
+|---|---|
+| macOS, Apple silicon / Intel | `munshiji_<version>_darwin_arm64.tar.gz` / `_darwin_amd64.tar.gz` |
+| Windows, x64 / ARM | `munshiji_<version>_windows_amd64.zip` / `_windows_arm64.zip` |
+| Linux, x64 / ARM | `munshiji_<version>_linux_amd64.tar.gz` / `_linux_arm64.tar.gz` |
 
 Other commands:
 
