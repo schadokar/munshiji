@@ -83,7 +83,7 @@ test('T-35.5 each shared class name is one CSS block', async ({ request }) => {
 });
 
 test('T-35.6 check-ins list and commitments: 14px text, ink links, padded empty state', async ({ page }) => {
-  await page.goto('/accounts');
+  await page.goto('/accounts?tab=history');
   const cell = page.locator('.cilist tbody td').first();
   expect(await css(cell, 'font-size')).toBe('14px');
   const edit = page.locator('[data-testid="edit"]').first();

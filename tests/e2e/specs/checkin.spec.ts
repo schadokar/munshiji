@@ -265,7 +265,7 @@ test('T-47.5 "Add SIPs" fills Invested and the SIP entry, off restores the last 
 });
 
 test('T-47.6 editing a saved check-in shows stored values and no "Add SIPs" switch', async ({ page }) => {
-  await page.goto('/accounts');
+  await page.goto('/accounts?tab=history');
   await page.locator('[data-testid="edit"]').first().click();
   await expect(page.getByText('Editing the check-in')).toBeVisible();
   await expect(page.getByLabel('Add SIPs')).toHaveCount(0);
