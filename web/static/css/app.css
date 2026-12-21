@@ -259,6 +259,7 @@ button.link:hover{background:var(--surface-2);color:var(--ink)}
 .mk::before{content:"▸";display:inline-block;width:14px}
 details[open]>.arow.sum .mk::before{content:"▾"}
 .arow.grp{min-height:36px;background:var(--surface-2);font-size:12px}
+.arow.grp button.link{height:26px;padding:0 6px;font-size:12px}
 .grp b{font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:11px}
 .nm{display:flex;align-items:center;gap:8px;min-width:0}
 .av{width:24px;height:24px;border-radius:50%;border:var(--outline);display:grid;place-items:center;font-size:11px;font-weight:700;background:var(--accent);color:var(--accent-ink);flex:none}

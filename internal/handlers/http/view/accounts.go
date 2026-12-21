@@ -20,6 +20,7 @@ type AcctRow struct {
 
 type AcctGroup struct {
 	Title, Icon string
+	NewKind     string // kind the group's "+ New" opens the drawer with
 	Total       int64
 	Rows        []AcctRow
 	// Subtotals cover only the rows that have a Basis, so gain and % compare like with like.

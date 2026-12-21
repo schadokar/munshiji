@@ -4,6 +4,8 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+
+	"github.com/PuerkitoBio/goquery"
 )
 
 // T-62.1 to T-62.6: the Snapshot tab replaces Accounts and Check-ins (D-122).
@@ -96,5 +98,33 @@ func TestSnapshot_T65(t *testing.T) {
 	}
 	if resp, _ := e.post("/checkins/"+string(e.feb.ID)+"/delete", nil); resp.Header.Get("Location") != "/accounts?tab=history" {
 		t.Errorf("T-65.3 delete -> %s", resp.Header.Get("Location"))
+	}
+}
+
+// T-66.1, T-66.2: "+ New" on each group header opens the drawer with that group's kind (D-124).
+func TestSnapshot_T66(t *testing.T) {
+	e := newSeeded(t)
+	d, _ := e.page("/accounts")
+	want := map[string]string{"Cash & bank": "savings", "Brokerages": "brokerage", "Investments": "fixed_deposit",
+		"Money lent": "money_lent", "Credit cards": "credit_card", "Loans": "home_loan"}
+	n := 0
+	d.Find(".arow.grp").Each(func(_ int, g *goquery.Selection) {
+		n++
+		title := g.Find("b").Text()
+		if got := g.Find(`[data-testid=grp-new]`).AttrOr("hx-get", ""); got != "/accounts/drawer?kind="+want[title] {
+			t.Errorf("T-66.1 %s: %q", title, got)
+		}
+	})
+	if n == 0 {
+		t.Error("T-66.1 no group rows")
+	}
+
+	d, _ = e.page("/accounts/drawer?kind=credit_card")
+	if d.Find(`select[name=kind] option[selected]`).AttrOr("value", "") != "credit_card" || d.Find(`input[name=limit]`).Length() != 1 {
+		t.Error("T-66.2 credit_card: not selected, or no limit field")
+	}
+	d, _ = e.page("/accounts/drawer?kind=home_loan")
+	if d.Find(`[data-testid=loan-terms]`).Length() != 1 {
+		t.Error("T-66.2 home_loan: no loan terms")
 	}
 }

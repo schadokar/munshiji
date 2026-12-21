@@ -62,6 +62,17 @@ test('A-05 + Add account opens with Savings, INR and no loan terms', async ({ pa
   await expect(page.locator('[data-testid="loan-terms"]')).toHaveCount(0);
 });
 
+test('A-05b + New on Cash & bank opens the drawer with Savings selected', async ({ page }, info) => {
+  await page.goto('/accounts');
+  const sheet = page.locator('[data-testid="sheet"]').first();
+  await openDrawerBy(page, sheet.locator('[data-testid="grp-new"]').first());
+  await expect(page.locator('#drawer select[name=kind]')).toHaveValue('savings');
+  const name = `Test Bank ${info.project.name}`;
+  await page.locator('#drawer input[name=name]').fill(name);
+  await page.locator('#drawer button[type=submit]').click();
+  await expect(sheet.locator('[data-testid="acct-row"]', { hasText: name })).toBeVisible(); // under Cash & bank
+});
+
 test('A-06 a loan kind shows the loan terms, A-07 switching back hides and drops them', async ({ page }, info) => {
   await page.goto('/accounts');
   await page.locator('#add').click();

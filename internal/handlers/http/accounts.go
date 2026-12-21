@@ -44,6 +44,10 @@ func rowsOf(as []models.AccountRow, f func(models.AccountRow) view.AcctRow) []vi
 	return out
 }
 
+// groupKind is the kind "+ New" preselects in a group (D-124).
+var groupKind = map[string]string{"Cash & bank": "savings", "Brokerages": "brokerage", "Investments": "fixed_deposit",
+	"Money lent": "money_lent", "Credit cards": "credit_card", "Loans": "home_loan"}
+
 func groupOf(a models.AccountRow) string {
 	switch {
 	case a.ParentID != "" || a.Kind == "brokerage":
@@ -161,7 +165,7 @@ func (s *Server) accountsPage(w http.ResponseWriter, r *http.Request, c *reqCtx)
 	groups := map[string]*view.AcctGroup{}
 	order := []string{"Cash & bank", "Brokerages", "Investments", "Money lent", "Credit cards", "Loans"}
 	for _, t := range order {
-		groups[t] = &view.AcctGroup{Title: t, Icon: groupIcons[t]}
+		groups[t] = &view.AcctGroup{Title: t, Icon: groupIcons[t], NewKind: groupKind[t]}
 	}
 	// add puts a row in its group and counts it in the subtotals; the row shown may differ (a brokerage summary, D-065).
 	add := func(a models.AccountRow, shown view.AcctRow) {
