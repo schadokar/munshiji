@@ -133,7 +133,7 @@ func (s *Server) accountsPage(w http.ResponseWriter, r *http.Request, c *reqCtx)
 		}
 		// the basis of the gain / % column, in base currency (D-064)
 		var basis *int64
-		if a.Nature == "asset" && a.Class == "cash" { // no Invested for cash, bank, brokerage balance (D-123)
+		if a.Nature == "asset" && a.Class != "investment" { // no Invested for cash, bank, brokerage balance, money lent (D-123)
 			row.NoBasis = true
 		} else if a.Nature == "asset" {
 			basis = v.Invested

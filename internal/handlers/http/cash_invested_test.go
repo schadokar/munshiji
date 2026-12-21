@@ -9,7 +9,7 @@ import (
 	"github.com/PuerkitoBio/goquery"
 )
 
-// Step 63 (D-123): Invested exists only for assets whose class is not cash.
+// Step 63 (D-123): Invested exists only for investments.
 
 func TestCashInvested_T63_01_to_03_Accounts(t *testing.T) {
 	e := newSeeded(t)
@@ -18,7 +18,13 @@ func TestCashInvested_T63_01_to_03_Accounts(t *testing.T) {
 	if _, err := e.db.Exec(`UPDATE checkin_balances SET invested = 4000000 WHERE account_id = ? AND checkin_id = ?`, e.acc["HDFC Salary"], e.feb.ID); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := e.db.Exec(`UPDATE checkin_balances SET invested = 4000000 WHERE account_id = ?`, e.acc["Lent to Ramesh"]); err != nil {
+		t.Fatal(err)
+	}
 	d, _ := e.page("/accounts")
+	if r := rowOf(d, "Lent to Ramesh"); strings.TrimSpace(r.Find(".basis").Text()) != "" { // T-63.7
+		t.Errorf("money lent shows invested: %q", r.Text())
+	}
 	if r := rowOf(d, "HDFC Salary"); strings.TrimSpace(r.Find(".basis").Text()) != "" || strings.Contains(r.Find(".metric").Text(), "₹") { // T-63.1
 		t.Errorf("savings shows invested or gain: %q", r.Text())
 	}
@@ -51,7 +57,7 @@ func TestCashInvested_T63_01_to_03_Accounts(t *testing.T) {
 func TestCashInvested_T63_04_Form(t *testing.T) {
 	e := newSeeded(t)
 	d, _ := e.page("/checkins/new?profile=" + string(e.sir.ID) + "&date=2027-03-31")
-	for _, n := range []string{"HDFC Salary", "HDFC Salary", "Zerodha Coin"} {
+	for _, n := range []string{"HDFC Salary", "Zerodha Coin", "Lent to Ramesh"} { // T-63.7
 		if d.Find(`input[name="`+inv(e, n)+`"]`).Length() != 0 {
 			t.Errorf("%s has an invested box", n)
 		}
@@ -71,6 +77,11 @@ func TestCashInvested_T63_05_Usecase(t *testing.T) {
 	f.Set(inv(e, "HDFC Salary"), "10,000")
 	if resp, _ := e.post("/checkins", f); resp.StatusCode == http.StatusSeeOther {
 		t.Error("invested on savings was saved")
+	}
+	f.Set(inv(e, "HDFC Salary"), "")
+	f.Set(inv(e, "Lent to Ramesh"), "10,000") // T-63.7
+	if resp, _ := e.post("/checkins", f); resp.StatusCode == http.StatusSeeOther {
+		t.Error("invested on money lent was saved")
 	}
 	e.editFeb(map[string]string{inv(e, "PPFAS Flexi Cap"): "8,000"}) // fatals unless saved
 }
