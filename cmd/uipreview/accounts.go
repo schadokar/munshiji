@@ -37,7 +37,9 @@ func (a *app) accountsPage(w http.ResponseWriter, r *http.Request, user string) 
 	}
 	slug, _ := currentScope(r)
 	pg := fixtures.AccountsPage(a.accountsSnapshot(), a.kinds, slug, r.URL.Query().Get("archived") == "1")
-	pg.Past = fixtures.CheckinsList(slug, a.now())
+	if r.URL.Query().Get("tab") == "history" {
+		pg = view.AccountsPage{History: true, Past: fixtures.CheckinsList(slug, a.now())}
+	}
 	a.render(w, 200, "accounts.html", acctView{sp, pg})
 }
 

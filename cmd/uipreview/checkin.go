@@ -254,5 +254,5 @@ func keepPosted(f *view.CheckinForm, r *http.Request) {
 }
 
 func (a *app) deleteCheckin(w http.ResponseWriter, r *http.Request, _ string) {
-	http.Redirect(w, r, "/accounts#past", http.StatusSeeOther)
+	http.Redirect(w, r, "/accounts?tab=history", http.StatusSeeOther)
 }

@@ -46,6 +46,7 @@ type AccountsPage struct {
 	ShowArchived                  bool
 	ArchivedCount                 int
 	Past                          CheckinsPage // past snapshots (D-122)
+	History                       bool         // the History tab (D-124)
 }
 
 type KindGroup struct {

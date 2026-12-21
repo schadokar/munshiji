@@ -982,5 +982,5 @@ func (s *Server) checkinDelete(w http.ResponseWriter, r *http.Request, c *reqCtx
 	if err := s.Checkins.Delete(r.Context(), models.ID(r.PathValue("id"))); err != nil {
 		return err
 	}
-	return redirect(w, r, "/accounts#past")
+	return redirect(w, r, "/accounts?tab=history")
 }

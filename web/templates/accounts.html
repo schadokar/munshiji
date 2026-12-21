@@ -28,6 +28,8 @@
 
 {{define "actions"}}<div class="actions"><a class="btn" data-testid="snapshot-btn" href="{{.CheckinHref}}">Take snapshot</a> <button type="button" id="add" hx-get="/accounts/drawer" hx-target="#drawer-body">+ Add account</button></div>{{end}}
 {{define "content"}}
+<span class="seg tabs"><a data-testid="tab-balances" class="{{if not .History}}on{{end}}" href="/accounts">Balances</a><a data-testid="tab-history" class="{{if .History}}on{{end}}" href="/accounts?tab=history">History</a></span>
+{{if .History}}{{template "past" .}}{{else}}
 
 <div class="card nwline" data-testid="nw-line">
   <div><div class="lbl">Net worth</div><div class="big" data-testid="nw-value">{{inr .NetWorth}}</div></div>
@@ -49,5 +51,5 @@
 </section>
 {{end}}
 
-{{template "past" .}}
+{{end}}
 {{end}}

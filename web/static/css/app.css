@@ -116,6 +116,7 @@ button.wide{width:100%}
 .seg button.on,.seg a.on{background:var(--accent);color:var(--accent-ink);font-weight:600}
 .seg a+a,.seg button+button{border-left:var(--outline)}
 .card-h .seg{margin-left:14px}
+.tabs{margin-bottom:14px}
 .block{padding:0;overflow:hidden;margin-bottom:16px}
 .block header{display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--surface);border-bottom:var(--outline)}
 .block header b{font-size:15px;font-weight:600}

@@ -30,7 +30,7 @@ func TestSnapshot_T62(t *testing.T) {
 	if b := d.Find(`[data-testid=snapshot-btn]`); strings.TrimSpace(b.Text()) != "Take snapshot" || b.AttrOr("href", "") != "/checkins/new" || d.Find("#add").Length() != 1 {
 		t.Errorf("T-62.2 buttons: %q %q", b.Text(), b.AttrOr("href", ""))
 	}
-	if d.Find("#past").Length() != 1 || d.Find(`[data-testid=ci-row]`).Length() != 2 {
+	if h, _ := e.page("/accounts?tab=history"); h.Find("#past").Length() != 1 || h.Find(`[data-testid=ci-row]`).Length() != 2 {
 		t.Error("T-62.4 past snapshots missing")
 	}
 
@@ -52,7 +52,7 @@ func TestSnapshot_T62(t *testing.T) {
 	}
 
 	// T-62.5
-	if resp, _ := e.get("/checkins"); resp.StatusCode != http.StatusSeeOther || resp.Header.Get("Location") != "/accounts#past" {
+	if resp, _ := e.get("/checkins"); resp.StatusCode != http.StatusSeeOther || resp.Header.Get("Location") != "/accounts?tab=history" {
 		t.Errorf("T-62.5 /checkins = %d %s", resp.StatusCode, resp.Header.Get("Location"))
 	}
 
@@ -60,5 +60,41 @@ func TestSnapshot_T62(t *testing.T) {
 	dd, _ := e.page("/checkins/new?profile=" + string(e.sir.ID) + "&date=2027-03-31")
 	if !strings.Contains(text(dd, "h1"), "Snapshot") || !strings.Contains(text(dd, `.actions button`), "Save snapshot") {
 		t.Errorf("T-62.6 form: %q / %q", text(dd, "h1"), text(dd, `.actions button`))
+	}
+}
+
+// T-65.1 to T-65.4: Balances and History tabs (D-124).
+func TestSnapshot_T65(t *testing.T) {
+	e := newSeeded(t)
+	d, _ := e.page("/accounts")
+	if !d.Find(`[data-testid=tab-balances]`).HasClass("on") || d.Find(`[data-testid=tab-history]`).HasClass("on") || d.Find(`[data-testid=tab-history]`).AttrOr("href", "") != "/accounts?tab=history" {
+		t.Error("T-65.1 tabs")
+	}
+	if d.Find(`[data-testid=nw-line]`).Length() != 1 || d.Find(`[data-testid=sheet]`).Length() == 0 || d.Find("#past").Length() != 0 || d.Find(`[data-testid=ci-row]`).Length() != 0 {
+		t.Error("T-65.1 balances content")
+	}
+
+	d, _ = e.page("/accounts?tab=history")
+	if !d.Find(`[data-testid=tab-history]`).HasClass("on") || d.Find(`[data-testid=tab-balances]`).HasClass("on") {
+		t.Error("T-65.2 tabs")
+	}
+	if d.Find("#past").Length() != 1 || d.Find(`[data-testid=ci-row]`).Length() != 2 || d.Find(`[data-testid=ci-due]`).Length() != 2 {
+		t.Error("T-65.2 past list or due chips")
+	}
+	if d.Find(`[data-testid=nw-line]`).Length() != 0 || d.Find(`[data-testid=sheet]`).Length() != 0 || d.Find(`[data-testid=snapshot-btn]`).Length() != 1 || d.Find("#add").Length() != 1 {
+		t.Error("T-65.2 sheets shown, or header actions missing")
+	}
+
+	// T-65.4 (same check as T-62.1, on History)
+	if !d.Find(`nav.nav a[href="/accounts"]`).HasClass("on") && d.Find(`nav.nav a[href="/accounts"][aria-current]`).Length() == 0 {
+		t.Error("T-65.4 Snapshot not active on History")
+	}
+
+	// T-65.3
+	if resp, _ := e.get("/checkins"); resp.Header.Get("Location") != "/accounts?tab=history" {
+		t.Errorf("T-65.3 /checkins -> %s", resp.Header.Get("Location"))
+	}
+	if resp, _ := e.post("/checkins/"+string(e.feb.ID)+"/delete", nil); resp.Header.Get("Location") != "/accounts?tab=history" {
+		t.Errorf("T-65.3 delete -> %s", resp.Header.Get("Location"))
 	}
 }

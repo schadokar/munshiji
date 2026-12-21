@@ -91,6 +91,14 @@ func metric(a models.AccountRow, value, basis int64) (string, bool) {
 // accountsPage is the grouped balance sheet (D-045), valued at each owner's latest check-in.
 func (s *Server) accountsPage(w http.ResponseWriter, r *http.Request, c *reqCtx) error {
 	ctx := r.Context()
+	if r.URL.Query().Get("tab") == "history" { // History: only the past list (D-124)
+		pg := view.AccountsPage{History: true}
+		var err error
+		if pg.Past, err = s.pastSnapshots(ctx, c); err != nil {
+			return err
+		}
+		return s.render(w, http.StatusOK, "accounts.html", acctView{s.shell(r, c, "Snapshot"), pg})
+	}
 	rows, err := s.Ledger.ListAccounts(ctx, c.Scope, true)
 	if err != nil {
 		return err
@@ -244,9 +252,6 @@ func (s *Server) accountsPage(w http.ResponseWriter, r *http.Request, c *reqCtx)
 		}
 	}
 	pg.AsOf = strings.Join(asOf, " · ")
-	if pg.Past, err = s.pastSnapshots(ctx, c); err != nil {
-		return err
-	}
 	return s.render(w, http.StatusOK, "accounts.html", acctView{s.shell(r, c, "Snapshot"), pg})
 }
 

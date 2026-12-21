@@ -106,7 +106,7 @@ test.describe('C-25 leaving the form with unsaved changes', () => {
   });
 
   test('saving is not leaving: no question, and the check-in is saved', async ({ page }) => {
-    await page.goto('/accounts');
+    await page.goto('/accounts?tab=history');
     await page.locator('[data-testid="ci-row"]', { hasText: 'Priya' }).filter({ hasText: '28 Nov' }).locator('a[data-testid="edit"]').click();
     await htmxIdle(page);
     const balance = page.locator('input[name^="acc."]').first();

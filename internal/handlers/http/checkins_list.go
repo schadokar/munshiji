@@ -50,5 +50,5 @@ func (s *Server) pastSnapshots(ctx context.Context, c *reqCtx) (view.CheckinsPag
 
 // checkinsRedirect keeps the old list URL working (D-122).
 func (s *Server) checkinsRedirect(w http.ResponseWriter, r *http.Request, c *reqCtx) error {
-	return redirect(w, r, "/accounts#past")
+	return redirect(w, r, "/accounts?tab=history")
 }
