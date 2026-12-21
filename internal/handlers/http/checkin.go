@@ -655,7 +655,7 @@ func (s *Server) existingInMonth(ctx context.Context, profile models.ID, date st
 // checkinNew opens the form for ?profile=<id>, or asks which profile (Household scope).
 func (s *Server) checkinNew(w http.ResponseWriter, r *http.Request, c *reqCtx) error {
 	ctx := r.Context()
-	sp := s.shell(r, c, "This month's snapshot")
+	sp := s.shell(r, c, "Take snapshot")
 	p, ok := s.activeProfile(c, r.URL.Query().Get("profile"))
 	if !ok && len(c.Profiles) == 1 { // nobody to choose
 		p, ok = c.Profiles[0], true
@@ -688,7 +688,7 @@ func (s *Server) checkinNew(w http.ResponseWriter, r *http.Request, c *reqCtx) e
 		return err
 	}
 	f.Panel = s.livePanel(ctx, s.formToCheckin(f, d, date, ""), nil)
-	sp.Title = "This month's snapshot"
+	sp.Title = "Take snapshot"
 	return s.render(w, http.StatusOK, "checkin.html", checkinView{shellPage: sp, CheckinForm: f})
 }
 

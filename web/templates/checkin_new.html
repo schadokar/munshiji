@@ -1,4 +1,4 @@
-{{define "title"}}This month's snapshot{{end}}
+{{define "title"}}Take snapshot{{end}}
 {{define "content"}}
 {{if .ExistsID}}<p class="warning" role="alert" data-testid="exists">{{.For}} already has a check-in for {{.Month}}. <a href="/checkins/{{.ExistsID}}">Edit it →</a></p>
 {{else}}

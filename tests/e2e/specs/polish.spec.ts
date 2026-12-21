@@ -179,3 +179,15 @@ test('T-50.5 mascot loads on login and the empty dashboard', async ({ page, brow
   await page.goto('/?month=2000-01');
   expect(await page.locator('[data-testid=dash-empty] img.mascot').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
 });
+
+// T-64.2: the Snapshot header actions sit at the right edge, Take snapshot left of + Add account (D-124).
+test('T-64.2 /accounts header actions are right-aligned', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/accounts');
+  const head = (await page.locator('.phead').boundingBox())!;
+  const add = (await page.locator('#add').boundingBox())!;
+  const snap = (await page.locator('[data-testid=snapshot-btn]').boundingBox())!;
+  expect(head.x + head.width - (add.x + add.width)).toBeLessThanOrEqual(2);
+  expect(add.x - (snap.x + snap.width)).toBeLessThan(20);
+  expect(snap.x + snap.width).toBeLessThanOrEqual(add.x);
+});

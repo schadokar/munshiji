@@ -27,7 +27,7 @@ func TestSnapshot_T62(t *testing.T) {
 	if h := text(d, "h1"); h != "Snapshot" {
 		t.Errorf("T-62.2 heading = %q", h)
 	}
-	if b := d.Find(`[data-testid=snapshot-btn]`); strings.TrimSpace(b.Text()) != "This month's snapshot" || b.AttrOr("href", "") != "/checkins/new" || d.Find("#add").Length() != 1 {
+	if b := d.Find(`[data-testid=snapshot-btn]`); strings.TrimSpace(b.Text()) != "Take snapshot" || b.AttrOr("href", "") != "/checkins/new" || d.Find("#add").Length() != 1 {
 		t.Errorf("T-62.2 buttons: %q %q", b.Text(), b.AttrOr("href", ""))
 	}
 	if d.Find("#past").Length() != 1 || d.Find(`[data-testid=ci-row]`).Length() != 2 {
@@ -43,7 +43,7 @@ func TestSnapshot_T62(t *testing.T) {
 	if _, body = e.get("/checkins/new?profile=" + string(e.priya.ID)); strings.Contains(body, "pick-profile") {
 		t.Error("T-62.3 solo Scope shows the chooser")
 	}
-	if dd, _ := e.page("/"); !strings.Contains(dd.Find(`[data-testid=checkin-btn]`).AttrOr("href", ""), "profile="+string(e.priya.ID)) || text(dd, `[data-testid=checkin-btn]`) != "This month's snapshot" {
+	if dd, _ := e.page("/"); !strings.Contains(dd.Find(`[data-testid=checkin-btn]`).AttrOr("href", ""), "profile="+string(e.priya.ID)) || text(dd, `[data-testid=checkin-btn]`) != "Take snapshot" {
 		t.Error("T-62.6 dashboard button")
 	}
 	e.get("/scope?to=household")

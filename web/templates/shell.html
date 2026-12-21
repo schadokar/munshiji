@@ -18,7 +18,7 @@
         </div>
       </details>
       <span class="spacer"></span>
-      {{if eq .Path "/"}}<a class="btn" data-testid="checkin-btn" href="{{.CheckinHref}}">This month's snapshot</a>{{end}}
+      {{if eq .Path "/"}}<a class="btn" data-testid="checkin-btn" href="{{.CheckinHref}}">Take snapshot</a>{{end}}
       {{if txOn}}<button type="button" data-testid="add-tx-btn" hx-get="/transactions/drawer?next={{.Here | urlquery}}" hx-target="#drawer-body">+ Add transaction</button>{{end}}
       <details class="dd right">
         <summary class="avatar" data-testid="avatar">{{.Initials}}</summary>
