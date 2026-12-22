@@ -301,3 +301,14 @@ func TestGoalSaveEditArchive(t *testing.T) { // G-03, G-04, G-14
 		t.Errorf("htmx save: %q", got.Header.Get("HX-Redirect"))
 	}
 }
+
+func TestGoalSummaryCard(t *testing.T) { // D-129
+	e := newEnv(t, true)
+	d := goalsPage(t, e, "")
+	if d.Find(`[data-testid=goal-summary] + .ggrid`).Length() != 1 || d.Find(`[data-testid=goal-summary] > div`).Length() != 4 {
+		t.Fatal("summary card should sit above the cards with four cells")
+	}
+	if got := txt(d.Find(`[data-testid=sum-goals]`)); !strings.Contains(got, "3") || !strings.Contains(got, "1 shared") {
+		t.Errorf("goals cell = %q", got)
+	}
+}

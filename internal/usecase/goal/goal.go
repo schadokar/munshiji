@@ -406,3 +406,60 @@ func (s *Service) ListGoals(ctx context.Context, scope models.Scope, includeArch
 	}
 	return out, nil
 }
+
+// Summary totals the Scope's active goals (D-129).
+type Summary struct {
+	Funded, Target int64 // Funded caps each goal at its target
+	Pct            int
+	PerMonth       int64 // sum of the cards' NeededPerMonth
+	NoDate, Past   int   // goals the PerMonth leaves out
+	Goals, Shared  int
+	Unallocated    int64 // value of the Scope's eligible accounts that no active goal uses
+}
+
+func (s *Service) Summary(ctx context.Context, scope models.Scope) (Summary, error) {
+	list, err := s.ListGoals(ctx, scope, false)
+	if err != nil {
+		return Summary{}, err
+	}
+	var sum Summary
+	for _, p := range list {
+		sum.Funded += min(p.Current, p.Goal.TargetAmount)
+		sum.Target += p.Goal.TargetAmount
+		sum.PerMonth += p.NeededPerMonth
+		sum.Goals++
+		if p.Achieved {
+			// nothing needed, so nothing left out of PerMonth
+		} else if !p.HasDate {
+			sum.NoDate++
+		} else if p.Overdue {
+			sum.Past++
+		}
+		if len(p.Goal.Members) > 1 {
+			sum.Shared++
+		}
+	}
+	if sum.Target > 0 {
+		sum.Pct = int(sum.Funded * 100 / sum.Target) // floored like the cards, so 99.9% is not 100%
+	}
+	rows, err := s.accounts.ListAccounts(ctx, scope, false)
+	if err != nil {
+		return Summary{}, err
+	}
+	latest := map[models.ID]*models.Checkin{}
+	for _, r := range rows {
+		if !eligible(r.Account) {
+			continue
+		}
+		used, err := s.store.OtherShares(ctx, r.ID, "")
+		if err != nil {
+			return Summary{}, err
+		}
+		v, _, err := s.valueOf(ctx, r.Account, latest)
+		if err != nil {
+			return Summary{}, err
+		}
+		sum.Unallocated += mulDiv(v, 10000-used, 10000)
+	}
+	return sum, nil
+}

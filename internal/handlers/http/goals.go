@@ -50,6 +50,15 @@ func (s *Server) goalsPage(w http.ResponseWriter, r *http.Request, c *reqCtx) er
 		}
 	}
 	pg.ArchivedCount, pg.ShowArchived = len(pg.Archived), r.URL.Query().Get("archived") == "1"
+	if len(pg.Cards) > 0 {
+		sum, err := s.Goals.Summary(ctx, c.Scope)
+		if err != nil {
+			return err
+		}
+		card := view.GoalSummaryCard{Funded: sum.Funded, Target: sum.Target, PerMonth: sum.PerMonth, Unallocated: sum.Unallocated,
+			Pct: sum.Pct, NoDate: sum.NoDate, Past: sum.Past, Goals: sum.Goals, Shared: sum.Shared}.Finish()
+		pg.Summary = &card
+	}
 	return s.render(w, http.StatusOK, "goals.html", goalsView{s.shell(r, c, "Goals"), pg})
 }
 

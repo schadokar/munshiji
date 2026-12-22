@@ -345,6 +345,18 @@ body.open .drawer{transform:none}
 .card:has(>.card-h)>.card-h+.rate,.card:has(>.card-h)>.card-h+div{border-top:0}
 
 /* goals */
+.gsum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:18px;padding:0;font-variant-numeric:tabular-nums}
+.gsum>div{display:flex;flex-direction:column;gap:6px;padding:16px 20px;min-width:0}
+.gsum>div+div{border-left:1px solid var(--line)}
+.gsum .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.gsum .big{font-size:20px;font-weight:600}
+.gsum .muted{font-size:12px;min-height:1.2em}
+.gsum .bar{margin:2px 0 0}
+@media (max-width:640px){
+  .gsum{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .gsum>div:nth-child(odd){border-left:0}
+  .gsum>div:nth-child(n+3){border-top:1px solid var(--line)}
+}
 .ggrid{display:grid;grid-template-columns:1fr;gap:18px;margin-bottom:18px}
 .goal{display:grid;grid-template-columns:1fr;gap:16px;font-variant-numeric:tabular-nums}
 @media (min-width:900px){
