@@ -1,10 +1,11 @@
 {{define "drawerlabel"}}Settings{{end}}
 {{define "title"}}Settings{{end}}
 {{define "content"}}
-<div class="setwrap">
+<div class="setwrap {{if .Explicit}}sect{{else}}idx{{end}}">
   <div class="card setnav" role="navigation" aria-label="Settings sections" data-testid="set-menu">
-    {{range .Menu}}{{if .Divider}}<hr>{{end}}<a data-key="{{.Key}}" href="/settings/{{.Key}}"{{if eq .Key $.Section}} class="on"{{end}}><span>{{icon .Icon}}{{.Label}}</span>{{if .OwnerOnly}}<span class="own">owner</span>{{end}}</a>{{end}}
+    {{range .Menu}}{{if .Divider}}<hr>{{end}}<a data-key="{{.Key}}" href="/settings/{{.Key}}"{{if eq .Key $.Section}} class="on"{{end}}><span>{{icon .Icon}}{{.Label}}</span>{{if .OwnerOnly}}<span class="own">owner</span>{{end}}<span class="chev">›</span></a>{{end}}
   </div>
+  <a class="setback" href="/settings">‹ Settings</a>
   <div class="setpanel">
   {{if eq .Section "mylogin"}}
   <section class="card"><div class="card-h"><div class="card-t"><h2>My login</h2><span class="muted">{{.My.Username}} · {{.My.Role}}</span></div></div>

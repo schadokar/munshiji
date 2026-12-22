@@ -16,6 +16,7 @@ type checkinView struct {
 	shellPage
 	view.CheckinForm
 	ExistsID, Month string
+	Picks           []view.PickRow
 }
 
 // checkinNew opens the form for ?profile=<slug>, or asks which profile (Household scope).
@@ -24,7 +25,11 @@ func (a *app) checkinNew(w http.ResponseWriter, r *http.Request, user string) {
 	sp.Title = "Take snapshot"
 	p, ok := fixtures.ProfileBySlug(r.URL.Query().Get("profile"))
 	if !ok {
-		a.render(w, 200, "checkin_new.html", checkinView{shellPage: sp})
+		var picks []view.PickRow
+		for _, f := range fixtures.ActiveProfiles() {
+			picks = append(picks, view.PickRow{Slug: f.Slug(), Name: f.Name, Initials: strings.ToUpper(f.Name[:2]), Last: "no check-in yet", Due: true})
+		}
+		a.render(w, 200, "checkin_new.html", checkinView{shellPage: sp, Picks: picks})
 		return
 	}
 	date := a.now()

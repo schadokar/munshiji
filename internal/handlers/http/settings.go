@@ -73,7 +73,7 @@ func (s *Server) renderSettings(w http.ResponseWriter, r *http.Request, c *reqCt
 	if ownerSection && !owner {
 		return models.ErrForbidden
 	}
-	pg := view.SettingsPage{Section: section, Owner: owner}
+	pg := view.SettingsPage{Section: section, Owner: owner, Explicit: r.PathValue("section") != "" || status != http.StatusOK}
 	for _, m := range settingsMenu {
 		if !m.OwnerOnly || owner {
 			pg.Menu = append(pg.Menu, m)

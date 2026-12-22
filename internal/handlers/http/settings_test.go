@@ -487,3 +487,14 @@ func TestSettings_Market(t *testing.T) {
 }
 
 var _ = cookiejar.New
+
+// Explicit tells the phone layout whether the URL named a section (list vs section page).
+func TestSettings_ExplicitSection(t *testing.T) {
+	e := newSeeded(t)
+	if d, _ := e.page("/settings"); d.Find(".setwrap.idx").Length() != 1 {
+		t.Error("/settings should render the index")
+	}
+	if d, _ := e.page("/settings/profiles"); d.Find(".setwrap.sect").Length() != 1 {
+		t.Error("/settings/profiles should render a section")
+	}
+}

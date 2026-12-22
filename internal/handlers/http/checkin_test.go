@@ -101,8 +101,12 @@ func TestCheckin_T13_03_FormPages(t *testing.T) {
 	}
 	// Household scope asks which profile
 	d, _ = e.page("/checkins/new")
-	if d.Find(`[data-testid=pick-profile] a`).Length() != 2 {
-		t.Errorf("profile picker = %d links", d.Find(`[data-testid=pick-profile] a`).Length())
+	if d.Find(`[data-testid=pick-profile] .pickdesk a`).Length() != 2 {
+		t.Errorf("profile picker = %d links", d.Find(`[data-testid=pick-profile] .pickdesk a`).Length())
+	}
+	// phone rows show each profile's latest check-in (Feb), not the first one (Jan baseline)
+	if got := d.Find(`.pickrow[href$="` + string(e.sir.ID) + `"] small`).Text(); !strings.Contains(got, "Feb") {
+		t.Errorf("picker row last check-in = %q, want the Feb check-in", got)
 	}
 
 	// a new check-in in March is prefilled from February (D-043); an account added since is new

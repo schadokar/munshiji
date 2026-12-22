@@ -1,5 +1,8 @@
 // Draws the Reports charts from the JSON the server embedded, and submits the account picker on change.
 (function () {
+  // Phones: the range applies as soon as From or To changes (Apply is hidden there).
+  document.querySelectorAll("form.range input[name=from],form.range input[name=to]").forEach((i) =>
+    i.addEventListener("change", () => { if (matchMedia("(max-width:640px)").matches) i.form.requestSubmit(); }));
   const read = (id) => { const s = document.getElementById(id); return s && JSON.parse(s.textContent); };
   const font = { fontFamily: 'Inter, system-ui, sans-serif', fontSize: 11, color: "#18181b" };
   const lakh = (v) => (v === 0 ? "₹0" : "₹" + v / 1e7 + "L");
