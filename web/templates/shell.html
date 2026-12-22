@@ -39,9 +39,9 @@
     {{template "tab" dict "Href" "/reports" "Label" "Reports" "Icon" "chart-column" "Path" .Path}}
     {{template "tab" dict "Href" "/goals" "Label" "Goals" "Icon" "target" "Path" .Path}}
     <details class="more">
-      <summary{{if or (hasprefix .Path "/loans") (hasprefix .Path "/commitments") (hasprefix .Path "/settings")}} class="on" aria-current="page"{{end}}>{{icon "ellipsis"}}<span>More</span></summary>
+      <summary{{if not (or (eq .Path "/") (hasprefix .Path "/accounts") (hasprefix .Path "/checkins") (hasprefix .Path "/reports") (hasprefix .Path "/goals"))}} class="on" aria-current="page"{{end}}>{{icon "ellipsis"}}<span>More</span></summary>
       <div class="menu">
-        {{range .Nav}}{{if and (or txOn (ne .Href "/transactions")) (or (eq .Href "/transactions") (eq .Href "/loans") (eq .Href "/commitments") (eq .Href "/settings"))}}<a href="{{.Href}}">{{icon .Icon}}{{.Label}}</a>{{end}}{{end}}
+        {{range .Nav}}{{if and (or txOn (ne .Href "/transactions")) (ne .Href "/") (ne .Href "/accounts") (ne .Href "/reports") (ne .Href "/goals")}}<a href="{{.Href}}">{{icon .Icon}}{{.Label}}</a>{{end}}{{end}}
         <form method="post" action="/logout"><button type="submit" class="link">Sign out</button></form>
         <div class="mfoot"><span data-testid="more-backup">Last backup: {{.LastBackup}}</span><br><span data-testid="more-version">{{.Version}}</span></div>
       </div>
