@@ -48,6 +48,20 @@ func (s *Server) loansPage(w http.ResponseWriter, r *http.Request, c *reqCtx) er
 			return err
 		}
 		pg.Sel = loanDetail(d, c.ownerLabel(sel.OwnerName))
+		entries, err := s.Records.List(ctx, c.Scope, sel.AccountID)
+		if err != nil {
+			return err
+		}
+		for _, e := range entries {
+			switch e.Type {
+			case "asset_price":
+				pg.Sel.AssetPrice = e.Amount
+			case "down_payment":
+				pg.Sel.DownPayment, pg.Sel.DownDate = e.Amount, parseDay(e.OnDate)
+			case "fee":
+				pg.Sel.Fee = e.Amount
+			}
+		}
 	}
 	return s.render(w, http.StatusOK, "loans.html", loansView{s.shell(r, c, "Loans"), pg})
 }

@@ -75,7 +75,7 @@ func TestMascot_T50_04_EmptyStates(t *testing.T) {
 	if d.Find(`[data-testid=no-checkins] img.mascot`).Length() != 1 {
 		t.Error("reports empty state has no mascot")
 	}
-	for _, p := range []string{"/goals", "/loans", "/checkins"} {
+	for _, p := range []string{"/goals", "/loans", "/accounts"} {
 		if d, _ = e.page(p); d.Find(`img.mascot`).Length() != 0 {
 			t.Errorf("%s shows the mascot", p)
 		}

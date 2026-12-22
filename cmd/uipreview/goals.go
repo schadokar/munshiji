@@ -34,7 +34,7 @@ func (a *app) goalsPage(w http.ResponseWriter, r *http.Request, user string) {
 	sp := newShell(r, user)
 	sp.Title = "Goals"
 	slug, _ := currentScope(r)
-	pg := fixtures.GoalsPage(a.goalsSnapshot(), a.accountsSnapshot(), slug, a.now(), r.URL.Query().Get("archived") == "1")
+	pg := fixtures.GoalsPage(a.goalsSnapshot(), a.accountsSnapshot(), a.kinds, slug, a.now(), r.URL.Query().Get("archived") == "1")
 	a.render(w, 200, "goals.html", goalsView{sp, pg})
 }
 

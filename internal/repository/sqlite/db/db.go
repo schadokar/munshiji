@@ -36,6 +36,12 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.deactivateStaleCatalogueStmt, err = db.PrepareContext(ctx, deactivateStaleCatalogue); err != nil {
 		return nil, fmt.Errorf("error preparing query DeactivateStaleCatalogue: %w", err)
 	}
+	if q.deleteAccountEntriesByTypeStmt, err = db.PrepareContext(ctx, deleteAccountEntriesByType); err != nil {
+		return nil, fmt.Errorf("error preparing query DeleteAccountEntriesByType: %w", err)
+	}
+	if q.deleteAccountEntryStmt, err = db.PrepareContext(ctx, deleteAccountEntry); err != nil {
+		return nil, fmt.Errorf("error preparing query DeleteAccountEntry: %w", err)
+	}
 	if q.deleteAllSessionsStmt, err = db.PrepareContext(ctx, deleteAllSessions); err != nil {
 		return nil, fmt.Errorf("error preparing query DeleteAllSessions: %w", err)
 	}
@@ -44,6 +50,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.deleteCommitmentStmt, err = db.PrepareContext(ctx, deleteCommitment); err != nil {
 		return nil, fmt.Errorf("error preparing query DeleteCommitment: %w", err)
+	}
+	if q.deleteEmergencyAccountsStmt, err = db.PrepareContext(ctx, deleteEmergencyAccounts); err != nil {
+		return nil, fmt.Errorf("error preparing query DeleteEmergencyAccounts: %w", err)
 	}
 	if q.deleteGoalAllocationsStmt, err = db.PrepareContext(ctx, deleteGoalAllocations); err != nil {
 		return nil, fmt.Errorf("error preparing query DeleteGoalAllocations: %w", err)
@@ -111,6 +120,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.insertAccountStmt, err = db.PrepareContext(ctx, insertAccount); err != nil {
 		return nil, fmt.Errorf("error preparing query InsertAccount: %w", err)
 	}
+	if q.insertAccountEntryStmt, err = db.PrepareContext(ctx, insertAccountEntry); err != nil {
+		return nil, fmt.Errorf("error preparing query InsertAccountEntry: %w", err)
+	}
 	if q.insertBalanceStmt, err = db.PrepareContext(ctx, insertBalance); err != nil {
 		return nil, fmt.Errorf("error preparing query InsertBalance: %w", err)
 	}
@@ -125,6 +137,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.insertContributionStmt, err = db.PrepareContext(ctx, insertContribution); err != nil {
 		return nil, fmt.Errorf("error preparing query InsertContribution: %w", err)
+	}
+	if q.insertEmergencyAccountStmt, err = db.PrepareContext(ctx, insertEmergencyAccount); err != nil {
+		return nil, fmt.Errorf("error preparing query InsertEmergencyAccount: %w", err)
 	}
 	if q.insertFxRateStmt, err = db.PrepareContext(ctx, insertFxRate); err != nil {
 		return nil, fmt.Errorf("error preparing query InsertFxRate: %w", err)
@@ -162,6 +177,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.insertTagStmt, err = db.PrepareContext(ctx, insertTag); err != nil {
 		return nil, fmt.Errorf("error preparing query InsertTag: %w", err)
 	}
+	if q.listAccountEntriesStmt, err = db.PrepareContext(ctx, listAccountEntries); err != nil {
+		return nil, fmt.Errorf("error preparing query ListAccountEntries: %w", err)
+	}
 	if q.listAccountsStmt, err = db.PrepareContext(ctx, listAccounts); err != nil {
 		return nil, fmt.Errorf("error preparing query ListAccounts: %w", err)
 	}
@@ -180,6 +198,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.listContributionsStmt, err = db.PrepareContext(ctx, listContributions); err != nil {
 		return nil, fmt.Errorf("error preparing query ListContributions: %w", err)
 	}
+	if q.listEmergencyAccountsStmt, err = db.PrepareContext(ctx, listEmergencyAccounts); err != nil {
+		return nil, fmt.Errorf("error preparing query ListEmergencyAccounts: %w", err)
+	}
 	if q.listFxRatesStmt, err = db.PrepareContext(ctx, listFxRates); err != nil {
 		return nil, fmt.Errorf("error preparing query ListFxRates: %w", err)
 	}
@@ -194,6 +215,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.listIncomeStmt, err = db.PrepareContext(ctx, listIncome); err != nil {
 		return nil, fmt.Errorf("error preparing query ListIncome: %w", err)
+	}
+	if q.listInsightAssumptionsStmt, err = db.PrepareContext(ctx, listInsightAssumptions); err != nil {
+		return nil, fmt.Errorf("error preparing query ListInsightAssumptions: %w", err)
 	}
 	if q.listKindsInUseStmt, err = db.PrepareContext(ctx, listKindsInUse); err != nil {
 		return nil, fmt.Errorf("error preparing query ListKindsInUse: %w", err)
@@ -248,6 +272,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.setGoalArchivedAtStmt, err = db.PrepareContext(ctx, setGoalArchivedAt); err != nil {
 		return nil, fmt.Errorf("error preparing query SetGoalArchivedAt: %w", err)
+	}
+	if q.setInsightAssumptionStmt, err = db.PrepareContext(ctx, setInsightAssumption); err != nil {
+		return nil, fmt.Errorf("error preparing query SetInsightAssumption: %w", err)
 	}
 	if q.setProfileArchivedAtStmt, err = db.PrepareContext(ctx, setProfileArchivedAt); err != nil {
 		return nil, fmt.Errorf("error preparing query SetProfileArchivedAt: %w", err)
@@ -307,6 +334,16 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing deactivateStaleCatalogueStmt: %w", cerr)
 		}
 	}
+	if q.deleteAccountEntriesByTypeStmt != nil {
+		if cerr := q.deleteAccountEntriesByTypeStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing deleteAccountEntriesByTypeStmt: %w", cerr)
+		}
+	}
+	if q.deleteAccountEntryStmt != nil {
+		if cerr := q.deleteAccountEntryStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing deleteAccountEntryStmt: %w", cerr)
+		}
+	}
 	if q.deleteAllSessionsStmt != nil {
 		if cerr := q.deleteAllSessionsStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing deleteAllSessionsStmt: %w", cerr)
@@ -320,6 +357,11 @@ func (q *Queries) Close() error {
 	if q.deleteCommitmentStmt != nil {
 		if cerr := q.deleteCommitmentStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing deleteCommitmentStmt: %w", cerr)
+		}
+	}
+	if q.deleteEmergencyAccountsStmt != nil {
+		if cerr := q.deleteEmergencyAccountsStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing deleteEmergencyAccountsStmt: %w", cerr)
 		}
 	}
 	if q.deleteGoalAllocationsStmt != nil {
@@ -432,6 +474,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing insertAccountStmt: %w", cerr)
 		}
 	}
+	if q.insertAccountEntryStmt != nil {
+		if cerr := q.insertAccountEntryStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing insertAccountEntryStmt: %w", cerr)
+		}
+	}
 	if q.insertBalanceStmt != nil {
 		if cerr := q.insertBalanceStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing insertBalanceStmt: %w", cerr)
@@ -455,6 +502,11 @@ func (q *Queries) Close() error {
 	if q.insertContributionStmt != nil {
 		if cerr := q.insertContributionStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing insertContributionStmt: %w", cerr)
+		}
+	}
+	if q.insertEmergencyAccountStmt != nil {
+		if cerr := q.insertEmergencyAccountStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing insertEmergencyAccountStmt: %w", cerr)
 		}
 	}
 	if q.insertFxRateStmt != nil {
@@ -517,6 +569,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing insertTagStmt: %w", cerr)
 		}
 	}
+	if q.listAccountEntriesStmt != nil {
+		if cerr := q.listAccountEntriesStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listAccountEntriesStmt: %w", cerr)
+		}
+	}
 	if q.listAccountsStmt != nil {
 		if cerr := q.listAccountsStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing listAccountsStmt: %w", cerr)
@@ -547,6 +604,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing listContributionsStmt: %w", cerr)
 		}
 	}
+	if q.listEmergencyAccountsStmt != nil {
+		if cerr := q.listEmergencyAccountsStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listEmergencyAccountsStmt: %w", cerr)
+		}
+	}
 	if q.listFxRatesStmt != nil {
 		if cerr := q.listFxRatesStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing listFxRatesStmt: %w", cerr)
@@ -570,6 +632,11 @@ func (q *Queries) Close() error {
 	if q.listIncomeStmt != nil {
 		if cerr := q.listIncomeStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing listIncomeStmt: %w", cerr)
+		}
+	}
+	if q.listInsightAssumptionsStmt != nil {
+		if cerr := q.listInsightAssumptionsStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listInsightAssumptionsStmt: %w", cerr)
 		}
 	}
 	if q.listKindsInUseStmt != nil {
@@ -660,6 +727,11 @@ func (q *Queries) Close() error {
 	if q.setGoalArchivedAtStmt != nil {
 		if cerr := q.setGoalArchivedAtStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing setGoalArchivedAtStmt: %w", cerr)
+		}
+	}
+	if q.setInsightAssumptionStmt != nil {
+		if cerr := q.setInsightAssumptionStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing setInsightAssumptionStmt: %w", cerr)
 		}
 	}
 	if q.setProfileArchivedAtStmt != nil {
@@ -760,9 +832,12 @@ type Queries struct {
 	countHouseholdsStmt            *sql.Stmt
 	countSessionsStmt              *sql.Stmt
 	deactivateStaleCatalogueStmt   *sql.Stmt
+	deleteAccountEntriesByTypeStmt *sql.Stmt
+	deleteAccountEntryStmt         *sql.Stmt
 	deleteAllSessionsStmt          *sql.Stmt
 	deleteCheckinStmt              *sql.Stmt
 	deleteCommitmentStmt           *sql.Stmt
+	deleteEmergencyAccountsStmt    *sql.Stmt
 	deleteGoalAllocationsStmt      *sql.Stmt
 	deleteGoalMemberStmt           *sql.Stmt
 	deleteGoalMembersStmt          *sql.Stmt
@@ -785,11 +860,13 @@ type Queries struct {
 	getTagStmt                     *sql.Stmt
 	getTransactionStmt             *sql.Stmt
 	insertAccountStmt              *sql.Stmt
+	insertAccountEntryStmt         *sql.Stmt
 	insertBalanceStmt              *sql.Stmt
 	insertCategoryStmt             *sql.Stmt
 	insertCheckinStmt              *sql.Stmt
 	insertCommitmentStmt           *sql.Stmt
 	insertContributionStmt         *sql.Stmt
+	insertEmergencyAccountStmt     *sql.Stmt
 	insertFxRateStmt               *sql.Stmt
 	insertGoalStmt                 *sql.Stmt
 	insertGoalAllocationStmt       *sql.Stmt
@@ -802,17 +879,20 @@ type Queries struct {
 	insertProfileStmt              *sql.Stmt
 	insertSessionStmt              *sql.Stmt
 	insertTagStmt                  *sql.Stmt
+	listAccountEntriesStmt         *sql.Stmt
 	listAccountsStmt               *sql.Stmt
 	listBalancesStmt               *sql.Stmt
 	listCategoriesStmt             *sql.Stmt
 	listCheckinsByProfilesStmt     *sql.Stmt
 	listCommitmentsByProfilesStmt  *sql.Stmt
 	listContributionsStmt          *sql.Stmt
+	listEmergencyAccountsStmt      *sql.Stmt
 	listFxRatesStmt                *sql.Stmt
 	listGoalAllocationsStmt        *sql.Stmt
 	listGoalIDsByProfilesStmt      *sql.Stmt
 	listGoalMembersStmt            *sql.Stmt
 	listIncomeStmt                 *sql.Stmt
+	listInsightAssumptionsStmt     *sql.Stmt
 	listKindsInUseStmt             *sql.Stmt
 	listLoanIDsByProfilesStmt      *sql.Stmt
 	listLoanRatesStmt              *sql.Stmt
@@ -831,6 +911,7 @@ type Queries struct {
 	setCatalogueVersionStmt        *sql.Stmt
 	setCategoryArchivedAtStmt      *sql.Stmt
 	setGoalArchivedAtStmt          *sql.Stmt
+	setInsightAssumptionStmt       *sql.Stmt
 	setProfileArchivedAtStmt       *sql.Stmt
 	setTagArchivedAtStmt           *sql.Stmt
 	sumOtherActiveSharesStmt       *sql.Stmt
@@ -852,9 +933,12 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		countHouseholdsStmt:            q.countHouseholdsStmt,
 		countSessionsStmt:              q.countSessionsStmt,
 		deactivateStaleCatalogueStmt:   q.deactivateStaleCatalogueStmt,
+		deleteAccountEntriesByTypeStmt: q.deleteAccountEntriesByTypeStmt,
+		deleteAccountEntryStmt:         q.deleteAccountEntryStmt,
 		deleteAllSessionsStmt:          q.deleteAllSessionsStmt,
 		deleteCheckinStmt:              q.deleteCheckinStmt,
 		deleteCommitmentStmt:           q.deleteCommitmentStmt,
+		deleteEmergencyAccountsStmt:    q.deleteEmergencyAccountsStmt,
 		deleteGoalAllocationsStmt:      q.deleteGoalAllocationsStmt,
 		deleteGoalMemberStmt:           q.deleteGoalMemberStmt,
 		deleteGoalMembersStmt:          q.deleteGoalMembersStmt,
@@ -877,11 +961,13 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		getTagStmt:                     q.getTagStmt,
 		getTransactionStmt:             q.getTransactionStmt,
 		insertAccountStmt:              q.insertAccountStmt,
+		insertAccountEntryStmt:         q.insertAccountEntryStmt,
 		insertBalanceStmt:              q.insertBalanceStmt,
 		insertCategoryStmt:             q.insertCategoryStmt,
 		insertCheckinStmt:              q.insertCheckinStmt,
 		insertCommitmentStmt:           q.insertCommitmentStmt,
 		insertContributionStmt:         q.insertContributionStmt,
+		insertEmergencyAccountStmt:     q.insertEmergencyAccountStmt,
 		insertFxRateStmt:               q.insertFxRateStmt,
 		insertGoalStmt:                 q.insertGoalStmt,
 		insertGoalAllocationStmt:       q.insertGoalAllocationStmt,
@@ -894,17 +980,20 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		insertProfileStmt:              q.insertProfileStmt,
 		insertSessionStmt:              q.insertSessionStmt,
 		insertTagStmt:                  q.insertTagStmt,
+		listAccountEntriesStmt:         q.listAccountEntriesStmt,
 		listAccountsStmt:               q.listAccountsStmt,
 		listBalancesStmt:               q.listBalancesStmt,
 		listCategoriesStmt:             q.listCategoriesStmt,
 		listCheckinsByProfilesStmt:     q.listCheckinsByProfilesStmt,
 		listCommitmentsByProfilesStmt:  q.listCommitmentsByProfilesStmt,
 		listContributionsStmt:          q.listContributionsStmt,
+		listEmergencyAccountsStmt:      q.listEmergencyAccountsStmt,
 		listFxRatesStmt:                q.listFxRatesStmt,
 		listGoalAllocationsStmt:        q.listGoalAllocationsStmt,
 		listGoalIDsByProfilesStmt:      q.listGoalIDsByProfilesStmt,
 		listGoalMembersStmt:            q.listGoalMembersStmt,
 		listIncomeStmt:                 q.listIncomeStmt,
+		listInsightAssumptionsStmt:     q.listInsightAssumptionsStmt,
 		listKindsInUseStmt:             q.listKindsInUseStmt,
 		listLoanIDsByProfilesStmt:      q.listLoanIDsByProfilesStmt,
 		listLoanRatesStmt:              q.listLoanRatesStmt,
@@ -923,6 +1012,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		setCatalogueVersionStmt:        q.setCatalogueVersionStmt,
 		setCategoryArchivedAtStmt:      q.setCategoryArchivedAtStmt,
 		setGoalArchivedAtStmt:          q.setGoalArchivedAtStmt,
+		setInsightAssumptionStmt:       q.setInsightAssumptionStmt,
 		setProfileArchivedAtStmt:       q.setProfileArchivedAtStmt,
 		setTagArchivedAtStmt:           q.setTagArchivedAtStmt,
 		sumOtherActiveSharesStmt:       q.sumOtherActiveSharesStmt,

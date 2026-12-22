@@ -258,7 +258,7 @@ func TestRedirectToRequestedPage(t *testing.T) { // X-02
 
 // ---- U-2: shell ----
 
-var navPaths = []string{"/", "/checkins", "/accounts", "/transactions", "/loans", "/goals", "/reports", "/settings"}
+var navPaths = []string{"/", "/accounts", "/transactions", "/loans", "/goals", "/reports", "/insights", "/settings"}
 
 func signedIn(e *env, user string) *http.Cookie {
 	e.t.Helper()

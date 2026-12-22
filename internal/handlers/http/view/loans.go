@@ -28,23 +28,25 @@ type RateRow struct {
 
 // LoanDetail is the right-hand side of the Loans page (D-050). Money is in paise.
 type LoanDetail struct {
-	ID, Name, Owner  string
-	Outstanding, EMI int64
-	Rate             float64
-	Payoff           string
-	EMIsLeft         int
-	InterestLeft     int64
-	ProjectionError  string // set instead of the payoff figures
-	Expected, Gap    int64
-	OnSchedule       bool
-	Prepaid          int64 // total prepayments, with the month of the first
-	PrepaidMonth     string
-	GapRest          int64 // |gap| beyond the prepayments: less interest and drift
-	Rows             []LoanRow
-	Rates            []RateRow
-	Principal        int64
-	Tenure           int
-	Start            time.Time
+	ID, Name, Owner              string
+	Outstanding, EMI             int64
+	Rate                         float64
+	Payoff                       string
+	EMIsLeft                     int
+	InterestLeft                 int64
+	ProjectionError              string // set instead of the payoff figures
+	Expected, Gap                int64
+	OnSchedule                   bool
+	Prepaid                      int64 // total prepayments, with the month of the first
+	PrepaidMonth                 string
+	GapRest                      int64 // |gap| beyond the prepayments: less interest and drift
+	Rows                         []LoanRow
+	Rates                        []RateRow
+	Principal                    int64
+	Tenure                       int
+	Start                        time.Time
+	AssetPrice, DownPayment, Fee int64 // optional records (D-127); 0 = none
+	DownDate                     time.Time
 }
 
 type LoansPage struct {

@@ -1,4 +1,4 @@
-{{define "title"}}Check-in · {{.Profile}}{{end}}
+{{define "title"}}Snapshot · {{.Profile}}{{end}}
 {{define "content"}}
 <div class="cipage">
 <div class="cicol">
@@ -17,9 +17,9 @@
   <section class="card sec" id="s1">
     <header><span class="n">1</span><h2>{{icon "wallet"}}Assets</h2>{{template "info" dict "ID" "assets" "Label" "Assets" "Text" "What each account holds today (bank balance, FD value, current fund value), not what you put in this month."}}{{if .HasSIP}}<label class="sipsw"><input type="checkbox" id="addSips" checked hx-post="/checkins/preview" hx-trigger="sips" hx-target="#live" hx-include="#checkin"> Add SIPs</label>{{end}}<span class="sum" id="sumA">{{inr .Panel.Assets}}</span><span class="chev">▾</span></header>
     <div class="body">
-      {{range .Assets}}<div class="group"><b>{{icon .Icon}}{{.Title}}</b>{{if eq .Title "Brokerages"}} <span>(cash = unused funds; holdings sit underneath)</span>{{end}}</div>
+      {{range .Assets}}<div class="group"><b>{{icon .Icon}}{{.Title}}</b>{{if .HasBrokerage}} <span>(cash = unused funds; holdings sit underneath)</span>{{end}}</div>
       {{range .Rows}}{{template "acctrow" .}}{{end}}{{end}}
-      <div class="hint">Missing an account? <a href="/accounts">Add it in Accounts</a>.</div>
+      <div class="hint">Missing an account? <a href="/accounts">Add it in Snapshot</a>.</div>
     </div>
   </section>
 
@@ -28,7 +28,7 @@
     <div class="body">
       {{range .Liabilities}}<div class="group"><b>{{icon .Icon}}{{.Title}}</b></div>
       {{range .Rows}}{{template "acctrow" .}}{{end}}{{end}}
-      <div class="hint">Enter what you owe as a positive number. Missing one? <a href="/accounts">Add it in Accounts</a>.</div>
+      <div class="hint">Enter what you owe as a positive number. Missing one? <a href="/accounts">Add it in Snapshot</a>.</div>
     </div>
   </section>
 
@@ -47,7 +47,7 @@
     </div>
   </section>
 
-  <section class="card sec" id="s5">
+  {{if txOn}}<section class="card sec" id="s5">
     <header><span class="n">5</span><h2>{{icon "receipt"}}Expenses</h2>{{template "info" dict "ID" "expenses" "Label" "Expenses" "Text" "Optional detail; anything not listed counts as untracked. Withdrawals are money taken out of investments or loans into your cash."}}<span class="sum" id="sumX">{{inr .Panel.Tracked}}</span><span class="chev">▾</span></header>
     <div class="body">
       <div class="subtabs"><button type="button" class="on" data-tab="exp">Expenses</button><button type="button" data-tab="wd" title="Investment or loan to your own cash account (FD maturity, MF redemption)">Withdrawals ({{len .Withdrawals}})</button></div>
@@ -64,7 +64,7 @@
         <button type="button" class="link" id="addw" hx-get="/checkins/rows/withdrawal?profile={{.Slug}}" data-newrow hx-target="#wd-rows" hx-swap="beforeend">+ add withdrawal</button>
       </div>
     </div>
-  </section>
+  </section>{{end}}
 
   {{if .FX}}
   <section class="card sec" id="s6">
@@ -76,7 +76,7 @@
   </section>
   {{end}}
 
-  <div class="actions"><a class="btn btn-secondary" href="/checkins">Cancel</a><button type="submit">Save check-in</button></div>
+  <div class="actions"><a class="btn btn-secondary" href="/accounts">Cancel</a><button type="submit">Save snapshot</button></div>
 </form>
 {{if .Edit}}
 <details class="delete"><summary>Delete this check-in</summary>

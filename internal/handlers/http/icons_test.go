@@ -82,8 +82,8 @@ func TestIcons_T40_02_KindIconOf(t *testing.T) {
 		}
 	}
 	kinds := e.deps.Market.Pack().Kinds
-	if len(kinds) != 19 {
-		t.Errorf("pack kinds = %d, want 19", len(kinds))
+	if len(kinds) != 20 {
+		t.Errorf("pack kinds = %d, want 20", len(kinds))
 	}
 	for _, k := range kinds {
 		id, ok := kindIcons[k.ID]
@@ -141,7 +141,7 @@ func TestIcons_T41_01_AllUsedExist(t *testing.T) {
 	_, sprite := e.get("/static/icons.svg")
 	re := regexp.MustCompile(`/static/icons\.svg#i-([a-z0-9-]+)`)
 	used := 0
-	for _, p := range []string{"/", "/checkins", "/accounts", "/transactions", "/loans", "/goals", "/commitments", "/reports", "/settings/profiles",
+	for _, p := range []string{"/", "/accounts", "/transactions", "/loans", "/goals", "/commitments", "/reports", "/settings/profiles",
 		"/settings/tags", "/settings/categories", "/settings/market", "/checkins/new?profile=" + string(e.sir.ID) + "&date=2027-03-31"} {
 		_, body := e.get(p)
 		for _, m := range re.FindAllStringSubmatch(body, -1) {
@@ -159,8 +159,8 @@ func TestIcons_T41_01_AllUsedExist(t *testing.T) {
 // T-41.2: each sidebar link holds its D-077 icon (plus the menu burger) before the label.
 func TestIcons_T41_02_Nav(t *testing.T) {
 	d, _ := newSeeded(t).page("/")
-	want := map[string]string{"/": "layout-dashboard", "/checkins": "clipboard-check", "/accounts": "landmark", "/transactions": "arrow-left-right",
-		"/loans": "badge-indian-rupee", "/goals": "target", "/commitments": "repeat", "/reports": "chart-column", "/settings": "settings"}
+	want := map[string]string{"/": "layout-dashboard", "/accounts": "landmark", "/transactions": "arrow-left-right",
+		"/loans": "badge-indian-rupee", "/goals": "target", "/commitments": "repeat", "/reports": "chart-column", "/insights": "trending-up", "/settings": "settings"}
 	links := d.Find("nav.nav a")
 	if links.Length() != 9 {
 		t.Fatalf("nav links = %d", links.Length())
@@ -209,7 +209,7 @@ func TestIcons_T41_03_Dashboard(t *testing.T) {
 // T-41.4: account group headers (Accounts page and check-in) and the six check-in section headers show icons.
 func TestIcons_T41_04_Groups(t *testing.T) {
 	e := newSeeded(t)
-	groups := map[string]string{"Cash & bank": "landmark", "Brokerages": "chart-line", "Investments": "sprout", "Money lent": "hand-coins",
+	groups := map[string]string{"Cash & bank": "landmark", "Investments": "sprout", "Money lent": "hand-coins",
 		"Credit cards": "credit-card", "Loans": "badge-indian-rupee"}
 	d, _ := e.page("/accounts")
 	seen := 0

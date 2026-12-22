@@ -105,7 +105,7 @@ func TestTransactions_T45_08_AddPendingAndCheckinForm(t *testing.T) {
 // and a save returns to the page it was opened from (only to a local path).
 func TestTopBarAddTransaction(t *testing.T) {
 	e := newSeeded(t)
-	for _, path := range []string{"/", "/accounts", "/loans", "/goals", "/reports", "/checkins", "/settings"} {
+	for _, path := range []string{"/", "/accounts", "/loans", "/goals", "/reports", "/settings"} {
 		d, _ := e.page(path)
 		if got := d.Find(`[data-testid=add-tx-btn]`).AttrOr("hx-get", ""); !strings.HasPrefix(got, "/transactions/drawer?next="+url.QueryEscape(path)) {
 			t.Errorf("%s: add button hx-get = %q", path, got)

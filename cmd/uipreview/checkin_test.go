@@ -62,7 +62,7 @@ func TestCheckinSectionsAndGroups(t *testing.T) { // C-01, C-03, C-04, UT-4.1-4.
 		d.Find(sel + " .group b").Each(func(_ int, s *goquery.Selection) { g = append(g, s.Text()) })
 		return strings.Join(g, ",")
 	}
-	if got := groups("#s1"); got != "Cash & bank,Brokerages,Investments,Money lent" {
+	if got := groups("#s1"); got != "Cash & bank,Investments,Money lent" {
 		t.Errorf("asset groups %q", got)
 	}
 	if got := groups("#s2"); got != "Credit cards,Loans" {
@@ -80,7 +80,7 @@ func TestCheckinSectionsAndGroups(t *testing.T) { // C-01, C-03, C-04, UT-4.1-4.
 	// C-18: no add-account control, only the hint linking to Accounts
 	for _, s := range []string{"#s1", "#s2"} {
 		if d.Find(s+` .hint a[href="/accounts"]`).Length() != 1 {
-			t.Errorf("%s: missing 'Add it in Accounts' hint", s)
+			t.Errorf("%s: missing 'Add it in Snapshot' hint", s)
 		}
 	}
 	// FX section only for a profile with a USD account
@@ -308,7 +308,7 @@ func TestCheckinSaveRefuseDelete(t *testing.T) { // C-20, C-21, C-23
 	if res = e.do("POST", "/checkins/ci-self-nov/delete", url.Values{}, c); res.StatusCode != 303 {
 		t.Errorf("delete: %d", res.StatusCode)
 	}
-	if d := page(e, "/checkins/new?profile=self", c); d.Find(`a[href="/checkins"]`).Length() < 1 {
+	if d := page(e, "/checkins/new?profile=self", c); d.Find(`a[href="/accounts"]`).Length() < 1 {
 		t.Error("Cancel link missing")
 	}
 }

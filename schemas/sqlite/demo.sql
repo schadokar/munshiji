@@ -4,7 +4,7 @@
 --
 -- Hand-checkable figures (the Go test asserts these):
 --   Meera, latest check-in: spending 67,000 = income 150,000 + cash 524,000 - cash 568,000 - SIPs and EMIs 44,000 + loan interest 5,000.
---   Household net worth, latest check-in: 1,167,000 (Meera) + -297,000 (Arjun) = 870,000.
+--   Household net worth, latest check-in: 1,317,000 (Meera) + -249,000 (Arjun) = 1,068,000.
 -- Check-in balances are chosen so every month's spending and untracked figure is positive.
 
 -- "Today" can be pinned by creating demo_anchor(today) before this file runs (tests do).
@@ -55,6 +55,7 @@ WITH v(id, profile_id, name, kind, nature, class, tag, credit_limit, parent) AS 
   ('a-m-tcs', 'p-1-meera', 'TCS', 'stock', 'asset', 'investment', 'Investment', NULL, 'a-m-brk'),
   ('a-m-itc', 'p-1-meera', 'ITC', 'stock', 'asset', 'investment', 'Investment', NULL, 'a-m-brk'),
   ('a-m-ppf', 'p-1-meera', 'PPF', 'ppf', 'asset', 'investment', 'Retirement', NULL, NULL),
+  ('a-m-gold', 'p-1-meera', 'Gold coins', 'gold', 'asset', 'investment', 'Investment', NULL, NULL),
   ('a-m-car', 'p-1-meera', 'Car loan', 'car_loan', 'liability', 'loan', 'Bills', NULL, NULL),
   ('a-m-edu', 'p-1-meera', 'Education loan', 'education_loan', 'liability', 'loan', 'Education', NULL, NULL),
   ('a-a-sav', 'p-2-arjun', 'Everyday account', 'savings', 'asset', 'cash', 'Expenses', NULL, NULL),
@@ -73,6 +74,7 @@ WITH v(id, profile_id, name, kind, nature, class, tag, credit_limit, parent) AS 
   ('a-a-asian', 'p-2-arjun', 'Asian Paints', 'stock', 'asset', 'investment', 'Investment', NULL, 'a-a-brk'),
   ('a-a-loan', 'p-2-arjun', 'Home loan', 'home_loan', 'liability', 'loan', 'Home', NULL, NULL),
   ('a-a-car', 'p-2-arjun', 'Car loan', 'car_loan', 'liability', 'loan', 'Bills', NULL, NULL),
+  ('a-a-dgold', 'p-2-arjun', 'Digital gold', 'digital_gold', 'asset', 'investment', 'Investment', NULL, NULL),
   ('a-a-lent', 'p-2-arjun', 'Loan to Kabir', 'money_lent', 'asset', 'receivable', 'Lent', NULL, NULL))
 INSERT INTO accounts (id, profile_id, name, kind, nature, class, currency, tag_id, credit_limit, parent_account_id, created_at, updated_at)
 SELECT id, profile_id, name, kind, nature, class, 'INR', (SELECT id FROM tags WHERE name = tag), credit_limit * 100, parent, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'
@@ -88,6 +90,9 @@ INSERT INTO loan_rates (account_id, effective_from, annual_rate_ppm, created_at)
   ('a-m-car', date((SELECT today FROM demo_anchor), 'start of month', '-24 months', '+4 days'), 90000, '2026-01-01T00:00:00Z'),
   ('a-m-edu', date((SELECT today FROM demo_anchor), 'start of month', '-36 months', '+4 days'), 100000, '2026-01-01T00:00:00Z'),
   ('a-a-car', date((SELECT today FROM demo_anchor), 'start of month', '-18 months', '+4 days'), 95000, '2026-01-01T00:00:00Z');
+
+-- Emergency fund picks for Insights (D-130): each profile's emergency savings and a liquid or debt fund.
+INSERT INTO insight_emergency_accounts (account_id) VALUES ('a-m-sav2'), ('a-m-liq'), ('a-a-sav3'), ('a-a-debt');
 
 -- ===== Check-ins: one per profile per month-end =====
 INSERT INTO checkins (id, profile_id, checked_on, created_at, updated_at)
@@ -133,6 +138,8 @@ WITH v(owner, n, account, balance, invested) AS (VALUES
   ('a', 1, 'a-a-asian', 24000, 25000), ('a', 2, 'a-a-asian', 24000, 25000), ('a', 3, 'a-a-asian', 25000, 25000), ('a', 4, 'a-a-asian', 26000, 25000), ('a', 5, 'a-a-asian', 26000, 25000), ('a', 6, 'a-a-asian', 27000, 25000),
   ('a', 1, 'a-a-loan', 800000, NULL), ('a', 2, 'a-a-loan', 794000, NULL), ('a', 3, 'a-a-loan', 787000, NULL), ('a', 4, 'a-a-loan', 781000, NULL), ('a', 5, 'a-a-loan', 774000, NULL), ('a', 6, 'a-a-loan', 768000, NULL),
   ('a', 1, 'a-a-car', 380000, NULL), ('a', 2, 'a-a-car', 373000, NULL), ('a', 3, 'a-a-car', 365000, NULL), ('a', 4, 'a-a-car', 357000, NULL), ('a', 5, 'a-a-car', 350000, NULL), ('a', 6, 'a-a-car', 342000, NULL),
+  ('m', 1, 'a-m-gold', 138000, 120000), ('m', 2, 'a-m-gold', 140000, 120000), ('m', 3, 'a-m-gold', 142000, 120000), ('m', 4, 'a-m-gold', 145000, 120000), ('m', 5, 'a-m-gold', 148000, 120000), ('m', 6, 'a-m-gold', 150000, 120000),
+  ('a', 1, 'a-a-dgold', 44000, 40000), ('a', 2, 'a-a-dgold', 45000, 40000), ('a', 3, 'a-a-dgold', 45000, 40000), ('a', 4, 'a-a-dgold', 46000, 40000), ('a', 5, 'a-a-dgold', 47000, 40000), ('a', 6, 'a-a-dgold', 48000, 40000),
   ('a', 1, 'a-a-lent', 20000, NULL), ('a', 2, 'a-a-lent', 20000, NULL), ('a', 3, 'a-a-lent', 20000, NULL), ('a', 4, 'a-a-lent', 15000, NULL), ('a', 5, 'a-a-lent', 15000, NULL), ('a', 6, 'a-a-lent', 15000, NULL))
 INSERT INTO checkin_balances (checkin_id, account_id, balance, invested)
 SELECT 'ck-' || owner || '-' || n, account, balance * 100, invested * 100 FROM v;
@@ -263,6 +270,32 @@ INSERT INTO goal_allocations (goal_id, account_id, share_bp) VALUES
   ('g-crore', 'a-m-idx', 10000), ('g-crore', 'a-m-flexi', 10000), ('g-crore', 'a-a-idx', 10000), ('g-crore', 'a-a-small', 10000),
   ('g-crore', 'a-m-infy', 10000), ('g-crore', 'a-m-hdfc', 10000), ('g-crore', 'a-a-rel', 10000),
   ('g-retire', 'a-m-ppf', 10000), ('g-retire', 'a-m-mid', 10000), ('g-retire', 'a-a-hyb', 10000);
+
+-- ===== Optional records (D-127): buys on gold and holdings, loan facts. Never in totals. =====
+-- quantity x1000 (10 g = 10000); amount and unit_price in rupees, x100 on insert.
+WITH v(id, account, ago, type, amount, qty, price) AS (VALUES
+  ('e-m-gold-1', 'a-m-gold', 48, 'buy', 48000, 10000, 4800),
+  ('e-m-gold-2', 'a-m-gold', 25, 'buy', 30000, 5000, 6000),
+  ('e-m-gold-3', 'a-m-gold', 13, 'buy', 42000, 5000, 8400),
+  ('e-a-dgold-1', 'a-a-dgold', 20, 'buy', 20000, 2500, 8000),
+  ('e-a-dgold-2', 'a-a-dgold', 9, 'buy', 20000, 2000, 10000),
+  ('e-m-idx-1', 'a-m-idx', 30, 'buy', 60000, 400000, 150),
+  ('e-m-idx-2', 'a-m-idx', 12, 'buy', 50000, 250000, 200),
+  ('e-m-idx-3', 'a-m-idx', 3, 'buy', 50000, 200000, 250),
+  ('e-m-infy-1', 'a-m-infy', 26, 'buy', 30000, 20000, 1500),
+  ('e-m-infy-2', 'a-m-infy', 14, 'buy', 30000, 20000, 1500),
+  ('e-m-infy-3', 'a-m-infy', 8, 'sell', 15000, 10000, 1500),
+  ('e-a-idx-1', 'a-a-idx', 18, 'buy', 95000, 1900000, 50),
+  ('e-a-rel-1', 'a-a-rel', 22, 'buy', 50000, 20000, 2500))
+INSERT INTO account_entries (id, account_id, on_date, type, amount, quantity, unit_price, note, created_at, updated_at)
+SELECT id, account, date((SELECT today FROM demo_anchor), 'start of month', printf('-%d months', ago), '+9 days'), type, amount * 100, qty, price * 100, NULL, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'
+FROM v;
+INSERT INTO account_entries (id, account_id, on_date, type, amount, quantity, unit_price, note, created_at, updated_at) VALUES
+  ('e-a-loan-price', 'a-a-loan', NULL, 'asset_price', 1500000 * 100, NULL, NULL, NULL, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'),
+  ('e-a-loan-down', 'a-a-loan', date((SELECT today FROM demo_anchor), 'start of month', '-85 months', '+9 days'), 'down_payment', 300000 * 100, NULL, NULL, NULL, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'),
+  ('e-a-loan-fee', 'a-a-loan', NULL, 'fee', 10000 * 100, NULL, NULL, NULL, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'),
+  ('e-m-car-price', 'a-m-car', NULL, 'asset_price', 800000 * 100, NULL, NULL, NULL, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'),
+  ('e-m-car-down', 'a-m-car', date((SELECT today FROM demo_anchor), 'start of month', '-24 months'), 'down_payment', 200000 * 100, NULL, NULL, NULL, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z');
 
 DROP TABLE demo_month;
 DROP TABLE demo_anchor;

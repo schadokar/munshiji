@@ -73,7 +73,7 @@ func TestDashHouseholdNumbers(t *testing.T) { // D-01, UT-3.1, UT-3.1b, UT-3.2
 	if got := strings.TrimSpace(d.Find(`[data-testid="kpi-income-short"]`).Text()); got != "₹3.3 L" {
 		t.Errorf("income short %q", got)
 	}
-	if got := strings.TrimSpace(d.Find(`[data-testid="kpi-rate"]`).Text()); got != "50%" {
+	if got := strings.TrimSpace(d.Find(`[data-testid="kpi-rate"]`).Text()); got != "42%" { // (invested + added to cash) / income, D-131
 		t.Errorf("savings rate %q", got)
 	}
 	for id, want := range map[string]string{"kpi-income": "▼ 2.3% vs Oct", "kpi-spent": "▼ 17.7% vs Oct"} {

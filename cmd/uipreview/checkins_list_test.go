@@ -12,7 +12,7 @@ func ciRows(d *goquery.Document) *goquery.Selection { return d.Find(`[data-testi
 
 func TestCheckinsList(t *testing.T) {
 	e := newEnv(t, true)
-	d := page(e, "/checkins", signedIn(e, "shubham"))
+	d := page(e, "/accounts?tab=history", signedIn(e, "shubham"))
 	rows := ciRows(d)
 	if rows.Length() != 18 || strings.Contains(d.Text(), "Coming in") {
 		t.Fatalf("%d rows, or still a placeholder", rows.Length())
@@ -51,15 +51,15 @@ func TestCheckinsDue(t *testing.T) {
 		return strings.Join(out, ",")
 	}
 	// December: nobody has checked in yet
-	if got := due(page(e, "/checkins", c)); got != "Check-in due · Self→/checkins/new?profile=self,Check-in due · Spouse→/checkins/new?profile=spouse,Check-in due · Mom→/checkins/new?profile=mom" {
+	if got := due(page(e, "/accounts?tab=history", c)); got != "Snapshot due · Self→/checkins/new?profile=self,Snapshot due · Spouse→/checkins/new?profile=spouse,Snapshot due · Mom→/checkins/new?profile=mom" {
 		t.Errorf("due in Dec: %s", got)
 	}
 	// in November Self and Spouse have checked in, Mom has not
 	e.now = time.Date(2026, 11, 29, 10, 0, 0, 0, time.UTC)
-	if got := due(page(e, "/checkins", c)); got != "Check-in due · Mom→/checkins/new?profile=mom" {
+	if got := due(page(e, "/accounts?tab=history", c)); got != "Snapshot due · Mom→/checkins/new?profile=mom" {
 		t.Errorf("due in Nov: %s", got)
 	}
-	d := page(e, "/checkins", c, scopeCookie("self"))
+	d := page(e, "/accounts?tab=history", c, scopeCookie("self"))
 	if due(d) != "" || ciRows(d).Length() != 7 {
 		t.Errorf("Self scope: due %q, %d rows", due(d), ciRows(d).Length())
 	}
@@ -68,7 +68,7 @@ func TestCheckinsDue(t *testing.T) {
 			t.Error("another profile's row in Self scope")
 		}
 	}
-	if d := page(e, "/checkins", c, scopeCookie("mom")); ciRows(d).Length() != 5 || due(d) == "" {
+	if d := page(e, "/accounts?tab=history", c, scopeCookie("mom")); ciRows(d).Length() != 5 || due(d) == "" {
 		t.Errorf("Mom scope: %d rows, due %q", ciRows(d).Length(), due(d))
 	}
 }

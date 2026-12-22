@@ -21,8 +21,8 @@ gen:
 build:
 	CGO_ENABLED=0 go build -ldflags "$(LDFLAGS)" -o bin/munshiji ./cmd/munshiji
 
-# The five release targets (D-013). Static binaries: no cgo.
-TARGETS := darwin/arm64 darwin/amd64 windows/amd64 linux/amd64 linux/arm64
+# The six release targets (D-013). Static binaries: no cgo.
+TARGETS := darwin/arm64 darwin/amd64 windows/amd64 windows/arm64 linux/amd64 linux/arm64
 REL_LDFLAGS := -s -w $(LDFLAGS)
 
 # bin/munshiji_<version>_<os>_<arch>[.exe]

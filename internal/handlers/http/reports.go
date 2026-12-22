@@ -115,7 +115,7 @@ func (s *Server) timelinePage(r *http.Request, c *reqCtx, selID string) (view.Ti
 		return pg, err
 	}
 	owners := profileNames(c.Profiles)
-	order := []string{"Cash & bank", "Brokerages", "Investments", "Money lent", "Credit cards", "Loans"}
+	order := []string{"Cash & bank", "Investments", "Money lent", "Credit cards", "Loans"}
 	groups := map[string][]models.AccountRow{}
 	for _, a := range rows {
 		if a.Kind == "brokerage" { // idle cash only (D-065): its holdings are listed, it is not

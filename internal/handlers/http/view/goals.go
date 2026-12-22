@@ -3,6 +3,9 @@ package view
 import (
 	"fmt"
 	"html/template"
+	"math"
+	"strconv"
+	"strings"
 )
 
 // OwnerColour is profile i of n (household order) as one blue from dark to light, so a person keeps a shade on every page (D-080).
@@ -59,7 +62,39 @@ type GoalCard struct {
 	Allocs         []GoalAlloc
 }
 
+// GoalSummaryCard is the card above the goal cards (D-129). Fill the numbers, then call Finish.
+type GoalSummaryCard struct {
+	Funded, Target, PerMonth, Unallocated int64
+	Pct, NoDate, Past, Goals, Shared      int
+	Colour                                template.CSS
+	Width, Note                           string // bar width, and what the Needed / mo figure leaves out
+}
+
+func (c GoalSummaryCard) Finish() GoalSummaryCard {
+	c.Colour = BandColour(c.Pct, c.Funded >= c.Target)
+	c.Width = strconv.FormatFloat(math.Min(100, float64(c.Funded)*100/float64(max(c.Target, 1))), 'f', 1, 64)
+	var parts []string
+	if c.NoDate > 0 {
+		parts = append(parts, fmt.Sprintf("%d %s without date", c.NoDate, plural(c.NoDate, "goal")))
+	}
+	if c.Past > 0 {
+		parts = append(parts, fmt.Sprintf("%d past date", c.Past))
+	}
+	if len(parts) > 0 {
+		c.Note = strings.Join(parts, ", ") + " not included"
+	}
+	return c
+}
+
+func plural(n int, w string) string {
+	if n == 1 {
+		return w
+	}
+	return w + "s"
+}
+
 type GoalsPage struct {
+	Summary         *GoalSummaryCard // nil without active goals
 	Cards, Archived []GoalCard
 	ArchivedCount   int
 	ShowArchived    bool

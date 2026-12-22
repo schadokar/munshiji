@@ -1,6 +1,10 @@
 package view
 
-import "github.com/schadokar/munshiji/internal/models"
+import (
+	"net/url"
+
+	"github.com/schadokar/munshiji/internal/models"
+)
 
 // AcctRow is one account line on the Accounts page.
 type AcctRow struct {
@@ -11,6 +15,7 @@ type AcctRow struct {
 	// Metric is the gain "+₹36,000 (30%)" or "20% repaid" / "9% used".
 	Basis      int64
 	HasBasis   bool
+	NoBasis    bool // Invested does not apply (cash class): blank, not "—" (D-123)
 	Metric     string
 	MetricGood bool
 	// Kids is set on a brokerage with holdings: its Cash line, then each holding (D-065).
@@ -19,6 +24,7 @@ type AcctRow struct {
 
 type AcctGroup struct {
 	Title, Icon string
+	NewKind     string // kind the group's "+ New" opens the drawer with
 	Total       int64
 	Rows        []AcctRow
 	// Subtotals cover only the rows that have a Basis, so gain and % compare like with like.
@@ -44,6 +50,8 @@ type AccountsPage struct {
 	Archived                      []AcctRow
 	ShowArchived                  bool
 	ArchivedCount                 int
+	Past                          CheckinsPage // past snapshots (D-122)
+	History                       bool         // the History tab (D-124)
 }
 
 type KindGroup struct {
@@ -102,4 +110,24 @@ type AccountDrawer struct {
 	EMITouched                               bool
 	Errors                                   map[string]string
 	GoalsText, HistoryHref                   string
+	AssetPrice, DownPayment, DownDate, Fee   string   // loan records (D-127)
+	ExtraCount                               int      // records saved, for the "· N records" header
+	ExtraOpen                                bool     // the loan fields hold an error
+	Records                                  *Records // buys and sells; edit of gold, funds and stocks only
+}
+
+// EntryRow is one saved buy or sell. Qty is text like "10"; Amount and Price are minor units.
+type EntryRow struct {
+	ID, Date, Type, Qty string
+	Amount, Price       int64
+}
+
+// Records is the "Additional details" block of a holding, swapped in place after each add or delete.
+type Records struct {
+	AccountID, QtyLabel, PriceLabel string
+	Types                                 []string
+	Rows                                  []EntryRow
+	V                                     url.Values // the add form as typed
+	Errors                                map[string]string
+	Open                                  bool // open after an add or delete
 }

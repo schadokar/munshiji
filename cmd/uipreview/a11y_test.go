@@ -12,12 +12,12 @@ import (
 
 // every signed-in page and drawer the preview serves, as the owner sees it
 var allRoutes = []string{
-	"/", "/?month=2026-03", "/checkins", "/checkins/new", "/checkins/new?profile=self", "/checkins/new?profile=spouse", "/checkins/ci-self-nov", "/checkins/ci-spouse-nov",
+	"/", "/?month=2026-03", "/checkins/new", "/checkins/new?profile=self", "/checkins/new?profile=spouse", "/checkins/ci-self-nov", "/checkins/ci-spouse-nov",
 	"/checkins/rows/expense?profile=self&k=1", "/checkins/rows/withdrawal?profile=self&k=1", "/checkins/rows/income?profile=self&k=1",
 	"/accounts", "/accounts?archived=1", "/accounts/drawer", "/accounts/drawer?kind=mutual_fund", "/accounts/drawer?kind=home_loan", "/accounts/home-loan/edit", "/accounts/axis-bluechip/edit",
 	"/transactions", "/transactions?kind=withdrawals", "/loans", "/loans?loan=car-loan", "/loans/home-loan/rate",
 	"/goals", "/goals?archived=1", "/goals/drawer", "/goals/drawer?id=home-dp",
-	"/reports", "/reports?tab=timeline", "/reports?tab=timeline&account=home-loan",
+	"/reports", "/reports?tab=timeline", "/reports?tab=timeline&account=home-loan", "/insights",
 	"/settings", "/settings/mylogin", "/settings/profiles", "/settings/tags", "/settings/categories", "/settings/logins", "/settings/backup", "/settings/market",
 	"/settings/drawer?kind=profile", "/settings/drawer?kind=category", "/settings/drawer?kind=login", "/settings/drawer?kind=reset&username=priya",
 }

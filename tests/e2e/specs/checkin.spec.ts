@@ -11,7 +11,6 @@ test('C-06 changing a balance updates the Live panel after ~300 ms', async ({ pa
     assets: rupees(await live(page, 'assets').innerText()),
     networth: rupees(await live(page, 'networth').innerText()),
     spent: rupees(await live(page, 'spent').innerText()),
-    untracked: rupees(await live(page, 'untracked').innerText()),
   };
   const hdfc = page.getByLabel('HDFC Savings', { exact: true });
   const current = rupees(await hdfc.inputValue());
@@ -20,7 +19,7 @@ test('C-06 changing a balance updates the Live panel after ~300 ms', async ({ pa
   await expect.poll(async () => rupees(await live(page, 'assets').innerText())).toBe(before.assets + 10000);
   expect(rupees(await live(page, 'networth').innerText())).toBe(before.networth + 10000);
   expect(rupees(await live(page, 'spent').innerText())).toBe(before.spent - 10000);
-  expect(rupees(await live(page, 'untracked').innerText())).toBe(before.untracked - 10000);
+  // the untracked line is hidden while transactions are off (D-121)
 });
 
 test('C-06 section totals in the headers follow the panel', async ({ page }) => {
@@ -97,8 +96,9 @@ test.describe('C-25 leaving the form with unsaved changes', () => {
   test('adding a row counts as a change', async ({ page }) => {
     await page.goto(form());
     await htmxIdle(page);
-    await page.locator('#addx').click();
-    await expect(page.locator('#exp-rows .xrow')).toHaveCount(1);
+    const rows = await page.locator('#inc-rows .row').count();
+    await page.locator('#addi').click();
+    await expect(page.locator('#inc-rows .row')).toHaveCount(rows + 1);
     const seen: string[] = [];
     page.on('dialog', async (d) => { seen.push(d.type()); await d.dismiss(); });
     await leave(page);
@@ -106,18 +106,19 @@ test.describe('C-25 leaving the form with unsaved changes', () => {
   });
 
   test('saving is not leaving: no question, and the check-in is saved', async ({ page }) => {
-    await page.goto('/checkins');
+    await page.goto('/accounts?tab=history');
     await page.locator('[data-testid="ci-row"]', { hasText: 'Priya' }).filter({ hasText: '28 Nov' }).locator('a[data-testid="edit"]').click();
     await htmxIdle(page);
-    const note = page.locator('input[name$=".note"]').first();
-    await note.fill('Groceries (checked)');
+    const balance = page.locator('input[name^="acc."]').first();
+    await balance.fill(await balance.inputValue()); // an edit with the same figure
     page.on('dialog', () => { throw new Error('asked while saving'); });
-    await page.locator('button[type=submit]', { hasText: 'Save check-in' }).click();
-    await expect(page).toHaveURL(/\/transactions/);
+    await page.locator('button[type=submit]', { hasText: 'Save snapshot' }).click();
+    await expect(page).toHaveURL(/\/accounts\?saved=1/);
   });
 });
 
-test('C-12 a withdrawal row with accounts in the same currency needs one amount', async ({ page }) => {
+// phase 2 (D-121): the check-in has no Expenses or Withdrawals while transactions are off
+test.skip('C-12 a withdrawal row with accounts in the same currency needs one amount', async ({ page }) => {
   await page.goto(form());
   await page.locator('[data-tab="wd"]').click();
   await htmxIdle(page);
@@ -128,7 +129,8 @@ test('C-12 a withdrawal row with accounts in the same currency needs one amount'
   await expect(row.locator('input[aria-label="Amount received"]')).toBeHidden();
 });
 
-test('adding and removing an expense row updates the panel', async ({ page }) => {
+// phase 2 (D-121)
+test.skip('adding and removing an expense row updates the panel', async ({ page }) => {
   await page.goto(form());
   await htmxIdle(page);
   const tracked = rupees(await live(page, 'tracked').innerText());
@@ -263,7 +265,7 @@ test('T-47.5 "Add SIPs" fills Invested and the SIP entry, off restores the last 
 });
 
 test('T-47.6 editing a saved check-in shows stored values and no "Add SIPs" switch', async ({ page }) => {
-  await page.goto('/checkins');
+  await page.goto('/accounts?tab=history');
   await page.locator('[data-testid="edit"]').first().click();
   await expect(page.getByText('Editing the check-in')).toBeVisible();
   await expect(page.getByLabel('Add SIPs')).toHaveCount(0);

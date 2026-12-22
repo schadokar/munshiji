@@ -213,10 +213,12 @@ func Checkin(slug string, edit bool, date time.Time) (view.CheckinForm, bool) {
 		}
 	}
 	plain := func(a ciAcct) bool { return a.parent == "" && a.kind != "Brokerage" }
+	investments := group("Investments", func(ciAcct) bool { return true }, brokerage...)
+	investments.HasBrokerage = len(investments.Rows) > 0
+	investments.Rows = append(investments.Rows, group("", func(a ciAcct) bool { return a.class == "investment" && plain(a) }, c.accts...).Rows...)
 	groups := []view.CheckinGroup{
 		group("Cash & bank", func(a ciAcct) bool { return a.side == "asset" && a.class == "cash" && plain(a) }, c.accts...),
-		group("Brokerages", func(ciAcct) bool { return true }, brokerage...),
-		group("Investments", func(a ciAcct) bool { return a.class == "investment" && plain(a) }, c.accts...),
+		investments,
 		group("Money lent", func(a ciAcct) bool { return a.class == "receivable" }, c.accts...),
 	}
 	for _, g := range groups {

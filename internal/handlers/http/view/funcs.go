@@ -13,8 +13,8 @@ import (
 )
 
 // Funcs are the template funcs available to every page.
-var Funcs = template.FuncMap{"inr": inr, "inrShort": inrShort, "inrWhole": inrWhole, "pct": pct, "date": date, "abs": abs, "sub100": func(n int) int { return 100 - n }, "lower": strings.ToLower,
-	"add": func(a, b int64) int64 { return a + b }, "hx": hx, "hasprefix": strings.HasPrefix, "has": has, "dict": dict, "icon": icon, "demo": func() bool { return false }}
+var Funcs = template.FuncMap{"inr": inr, "inrShort": inrShort, "compact": compact, "inrWhole": inrWhole, "pct": pct, "date": date, "abs": abs, "sub100": func(n int) int { return 100 - n }, "lower": strings.ToLower,
+	"add": func(a, b int64) int64 { return a + b }, "hx": hx, "hasprefix": strings.HasPrefix, "has": has, "dict": dict, "icon": icon, "demo": func() bool { return false }, "txOn": func() bool { return false }}
 
 // inr formats paise as ₹12,34,567 (models.FormatINR) with a typographic minus.
 func inr(paise int64) string { return minus(models.FormatINR(paise)) }
@@ -24,6 +24,24 @@ func inrWhole(paise int64) string { return inr((paise + 50) / 100 * 100) }
 
 // inrShort is the card form, ₹12.3 L / ₹1.2 Cr (models.FormatINRShort).
 func inrShort(paise int64) string { return minus(models.FormatINRShort(paise)) }
+
+// compact is a bare amount for tight tables: 150, 4.8k, 48k, 1.5L, 1.2Cr (one decimal, ".0" dropped).
+func compact(paise int64) string {
+	r := paise / 100
+	for _, u := range []struct {
+		n int64
+		s string
+	}{{10_000_000, "Cr"}, {100_000, "L"}, {1_000, "k"}} {
+		if r >= u.n {
+			t := (r*10 + u.n/2) / u.n
+			if t%10 == 0 {
+				return fmt.Sprintf("%d%s", t/10, u.s)
+			}
+			return fmt.Sprintf("%d.%d%s", t/10, t%10, u.s)
+		}
+	}
+	return fmt.Sprint(r)
+}
 
 // hx is the attribute set that makes an input refresh the Live panel (300 ms after typing stops).
 func hx() template.HTMLAttr {
@@ -77,9 +95,9 @@ func date(t time.Time) string { return t.Format("2 Jan 2006") }
 
 // Render executes layout "base" with the named page merged in. shell.html defines the default
 // "body" (sidebar + top bar around "content"); auth pages override "body". demo turns on the
-// demo banner and sign-in hint (the "demo" template func).
-func Render(w io.Writer, fsys fs.FS, page string, data any, demo bool) error {
-	t, err := template.New("").Funcs(Funcs).Funcs(template.FuncMap{"demo": func() bool { return demo }}).ParseFS(fsys, "templates/base.html", "templates/shell.html", "templates/partials/*.html", "templates/"+page)
+// demo banner and sign-in hint (the "demo" template func); tx shows the transactions UI (D-121, the "txOn" func).
+func Render(w io.Writer, fsys fs.FS, page string, data any, demo, tx bool) error {
+	t, err := template.New("").Funcs(Funcs).Funcs(template.FuncMap{"demo": func() bool { return demo }, "txOn": func() bool { return tx }}).ParseFS(fsys, "templates/base.html", "templates/shell.html", "templates/partials/*.html", "templates/"+page)
 	if err != nil {
 		return err
 	}
@@ -87,8 +105,8 @@ func Render(w io.Writer, fsys fs.FS, page string, data any, demo bool) error {
 }
 
 // RenderBlock executes one named block from templates/partials (htmx fragments).
-func RenderBlock(w io.Writer, fsys fs.FS, block string, data any) error {
-	t, err := template.New("").Funcs(Funcs).ParseFS(fsys, "templates/partials/*.html")
+func RenderBlock(w io.Writer, fsys fs.FS, block string, data any, tx bool) error {
+	t, err := template.New("").Funcs(Funcs).Funcs(template.FuncMap{"txOn": func() bool { return tx }}).ParseFS(fsys, "templates/partials/*.html")
 	if err != nil {
 		return err
 	}

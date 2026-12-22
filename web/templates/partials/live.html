@@ -1,4 +1,5 @@
 {{define "live"}}
+<div class="livebar"><div><span>Net worth</span> <b data-testid="bar-networth">{{inr .NetWorth}}</b></div><small data-testid="bar-nwchange" class="{{if ge .NWChange 0}}good{{else}}bad{{end}}">{{if ge .NWChange 0}}▲{{else}}▼{{end}} {{inr (abs .NWChange)}} {{.Since}}</small></div>
 <h3><span>Live</span><span class="muted">updates as you type</span></h3>
 {{range .Notices}}<p class="warn bad" data-testid="live-notice">{{.}}</p>{{end}}
 <div class="kv"><span class="k">Total assets</span><span data-testid="live-assets">{{inr .Assets}}</span></div>
@@ -16,9 +17,9 @@ spent = income + (cash+receivable)(open) − (cash+receivable)(close) − contri
 loan interest = EMI paid − drop in outstanding
 principal repaid = EMI paid − loan interest
 cards count as cash (negative); money lent counts with cash`}}</span><span data-testid="live-spent">{{inr .Spent}}</span></div>
-<div class="kv in"><span class="k">tracked</span><span data-testid="live-tracked">{{inr .Tracked}}</span></div>
+{{if txOn}}<div class="kv in"><span class="k">tracked</span><span data-testid="live-tracked">{{inr .Tracked}}</span></div>{{end}}
 <div class="kv in"><span class="k">loan interest</span><span data-testid="live-interest">{{inr .LoanInterest}}</span></div>
-<div class="kv in"><span class="k">untracked</span><span data-testid="live-untracked">{{inr .Untracked}} · {{.UntrackedPct}}</span></div>
+{{if txOn}}<div class="kv in"><span class="k">untracked</span><span data-testid="live-untracked">{{inr .Untracked}} · {{.UntrackedPct}}</span></div>{{end}}
 <p class="identity" data-testid="live-identity">income + withdrawals = spent + invested + principal repaid + added to cash<br>
   <span class="{{if .Identity}}good{{else}}bad{{end}}">{{inr (add .Income .Withdrawals)}} = {{inr .Spent}} + {{inr .Invested}} + {{inr .Principal}} + {{inr .ToCash}} {{if .Identity}}✓{{else}}✗{{end}}</span></p>
 <div class="warn {{if .Warning}}bad{{else}}ok{{end}}" data-testid="live-warning">{{if lt .Spent 0}}⚠ Spending came out negative. Is there an unrecorded withdrawal or income? <a href="#s5">Add a withdrawal</a>
@@ -32,7 +33,7 @@ cards count as cash (negative); money lent counts with cash`}}</span><span data-
 <span class="sum" id="sumL" hx-swap-oob="true">{{inr .Liabilities}}</span>
 <span class="sum" id="sumI" hx-swap-oob="true">{{inr .Income}}</span>
 <span class="sum" id="sumC" hx-swap-oob="true">{{inr .Contributions}}</span>
-<span class="sum" id="sumX" hx-swap-oob="true">{{inr .Tracked}}</span>
+{{if txOn}}<span class="sum" id="sumX" hx-swap-oob="true">{{inr .Tracked}}</span>{{end}}
 {{end}}
 
 {{/* the (i) button and its popover (D-081); the text keeps its line breaks */}}

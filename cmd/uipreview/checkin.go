@@ -21,7 +21,7 @@ type checkinView struct {
 // checkinNew opens the form for ?profile=<slug>, or asks which profile (Household scope).
 func (a *app) checkinNew(w http.ResponseWriter, r *http.Request, user string) {
 	sp := newShell(r, user)
-	sp.Title = "New check-in"
+	sp.Title = "Take snapshot"
 	p, ok := fixtures.ProfileBySlug(r.URL.Query().Get("profile"))
 	if !ok {
 		a.render(w, 200, "checkin_new.html", checkinView{shellPage: sp})
@@ -42,7 +42,7 @@ func (a *app) checkinNew(w http.ResponseWriter, r *http.Request, user string) {
 		http.NotFound(w, r)
 		return
 	}
-	sp.Title = "Check-in"
+	sp.Title = "Take snapshot"
 	a.render(w, 200, "checkin.html", checkinView{shellPage: sp, CheckinForm: f})
 }
 
@@ -56,7 +56,7 @@ func (a *app) checkinEdit(w http.ResponseWriter, r *http.Request, user string) {
 	date, _ := fixtures.CheckinDate(r.PathValue("id"))
 	f, _ := fixtures.Checkin(slug, true, date)
 	sp := newShell(r, user)
-	sp.Title = "Check-in"
+	sp.Title = "Take snapshot"
 	a.render(w, 200, "checkin.html", checkinView{shellPage: sp, CheckinForm: f})
 }
 
@@ -121,7 +121,7 @@ func (a *app) preview(w http.ResponseWriter, r *http.Request, _ string) {
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	view.RenderBlock(w, web.FS, "preview", p)
+	view.RenderBlock(w, web.FS, "preview", p, transactionsEnabled)
 }
 
 // rows returns one empty row for htmx to append; k is a unique key chosen by the browser.
@@ -146,7 +146,7 @@ func (a *app) rows(w http.ResponseWriter, r *http.Request, _ string) {
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	view.RenderBlock(w, web.FS, block, data)
+	view.RenderBlock(w, web.FS, block, data, transactionsEnabled)
 }
 
 // save checks the form and goes to Transactions (the preview stores nothing). On an error the
@@ -164,6 +164,10 @@ func (a *app) saveCheckin(w http.ResponseWriter, r *http.Request, user string) {
 	}
 	if parseInputs(r).Invalid > 0 {
 		a.formWithError(w, r, user, http.StatusUnprocessableEntity, "Some amounts are not valid numbers. Fix the fields marked red and save again.", "")
+		return
+	}
+	if !transactionsEnabled {
+		http.Redirect(w, r, "/accounts?saved=1", http.StatusSeeOther)
 		return
 	}
 	http.Redirect(w, r, "/transactions?saved=1", http.StatusSeeOther)
@@ -184,7 +188,7 @@ func (a *app) formWithError(w http.ResponseWriter, r *http.Request, user string,
 	f.Panel, _ = fixtures.LivePanel(slug, edit, parseInputs(r))
 	f.Error, f.ErrorHref = msg, href
 	sp := newShell(r, user)
-	sp.Title = "Check-in"
+	sp.Title = "Take snapshot"
 	a.render(w, status, "checkin.html", checkinView{shellPage: sp, CheckinForm: f})
 }
 
@@ -250,5 +254,5 @@ func keepPosted(f *view.CheckinForm, r *http.Request) {
 }
 
 func (a *app) deleteCheckin(w http.ResponseWriter, r *http.Request, _ string) {
-	http.Redirect(w, r, "/checkins", http.StatusSeeOther)
+	http.Redirect(w, r, "/accounts?tab=history", http.StatusSeeOther)
 }

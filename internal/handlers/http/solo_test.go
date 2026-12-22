@@ -11,11 +11,11 @@ import (
 func TestSoloScope_HidesOwners(t *testing.T) {
 	e := newSeeded(t)
 	sel := map[string]string{ // page -> where an owner name would appear
-		"/accounts?archived=1": ".arow .owner",
-		"/loans":               ".litem .s",
-		"/checkins":            ".cilist th:contains(Profile), .cilist td",
-		"/transactions":        ".who",
-		"/":                    `[data-testid=funnel-note]`,
+		"/accounts?archived=1":  ".arow .owner",
+		"/loans":                ".litem .s",
+		"/accounts?tab=history": ".cilist th:contains(Profile), .cilist td",
+		"/transactions":         ".who",
+		"/":                     `[data-testid=funnel-note]`,
 	}
 	count := func(path, s string) (n int) {
 		d, _ := e.page(path)

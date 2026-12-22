@@ -1,4 +1,5 @@
 {{define "title"}}Dashboard{{end}}
+{{define "actions"}}<a class="btn phoneonly" data-testid="checkin-btn-m" href="{{.CheckinHref}}">Take snapshot</a>{{end}}
 {{define "content"}}
 {{if .Welcome}}
 <section class="card welcome" data-testid="dash-welcome"><h2>Welcome to Munshiji</h2>
@@ -37,7 +38,7 @@
   {{if .Sankey}}
   <div id="sankey" role="img" aria-label="Cash-flow funnel"></div>
   <script type="application/json" id="sankey-data">{{.Sankey}}</script>
-  <p class="muted funnel-note"><i class="sq" style="background:var(--untracked)"></i> Untracked = spending worked out from balances but not matched to any transaction</p>
+  {{if txOn}}<p class="muted funnel-note"><i class="sq" style="background:var(--untracked)"></i> Untracked = spending worked out from balances but not matched to any transaction</p>{{end}}
   {{else}}
   <p class="warning" data-testid="dash-warning" role="alert">{{.Warning}} <a href="{{.WarningHref}}">Open the check-in →</a></p>
   {{end}}

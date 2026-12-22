@@ -183,8 +183,12 @@ func (a *app) setup() (profile string) {
 		a.t.Fatalf("a fresh install sends / to %q", resp.Header.Get("Location"))
 	}
 	a.must("/setup", url.Values{"username": {"shubham"}, "password": {password}, "confirm": {password}}, http.StatusSeeOther)
-	href, _ := a.page("/checkins/new").Find(`[data-testid=pick-profile] a`).First().Attr("href")
-	return strings.TrimPrefix(href, "/checkins/new?profile=")
+	// with one profile /checkins/new skips the picker and renders the form
+	slug, _ := a.page("/checkins/new").Find(`form input[name=profile]`).First().Attr("value")
+	if slug == "" {
+		a.t.Fatal("setup: no profile found on /checkins/new")
+	}
+	return slug
 }
 
 // T-14.1: setup, accounts, two check-ins, goal, summary, backup, restore, the same summary.
@@ -242,22 +246,15 @@ func TestE2E_T14_01_WholeProduct(t *testing.T) {
 	feb.Set("exp.1.val", "5,000")
 	_, panel := a.post("/checkins/preview", feb)
 	pd, _ := goquery.NewDocumentFromReader(strings.NewReader(panel))
-	if txt(pd, `[data-testid=live-spent]`) != "₹50,000" || !strings.HasPrefix(txt(pd, `[data-testid=live-untracked]`), "₹8,000") {
-		t.Errorf("live panel: spent %q untracked %q", txt(pd, `[data-testid=live-spent]`), txt(pd, `[data-testid=live-untracked]`))
+	if txt(pd, `[data-testid=live-spent]`) != "₹50,000" { // transactions are off (D-121): the typed expenses are ignored
+		t.Errorf("live panel: spent %q", txt(pd, `[data-testid=live-spent]`))
 	}
 	a.must("/checkins", feb, http.StatusSeeOther)
 
-	// the dashboard and Transactions show spent 50,000 and untracked 8,000
+	// the dashboard shows spent 50,000
 	d := a.page("/")
 	if got := d.Find(`[data-testid=kpi-spent]`).AttrOr("data-paise", ""); got != "5000000" {
 		t.Errorf("dashboard spent = %q paise", got)
-	}
-	d = a.page("/transactions?from=2027-01&to=2027-02")
-	foot := txt(d, `[data-testid=tx-block] .txfoot`)
-	for _, want := range []string{"Spent ₹50,000", "tracked ₹17,000", "loan interest ₹25,000", "untracked ₹8,000"} {
-		if !strings.Contains(foot, want) {
-			t.Errorf("Transactions footer %q lacks %q", foot, want)
-		}
 	}
 	if d = a.page("/loans"); txt(d, `[data-testid=stat-outstanding] .v`) != "₹29,95,000" {
 		t.Errorf("loan outstanding = %q", txt(d, `[data-testid=stat-outstanding] .v`))
@@ -275,7 +272,7 @@ func TestE2E_T14_01_WholeProduct(t *testing.T) {
 		return txt(d, `[data-testid=sum-total]`) + " | " + txt(d, `[data-testid=sum-row]`)
 	}
 	before := summary()
-	if !strings.Contains(before, "₹1,50,000") || !strings.Contains(before, "₹25,000 ₹55,000") {
+	if !strings.Contains(before, "₹1,50,000") || !strings.Contains(before, "₹25,000 ₹30,000 ₹55,000") {
 		t.Fatalf("summary = %q", before)
 	}
 	resp, backupZip := a.get("/settings/backup/download")
@@ -285,7 +282,7 @@ func TestE2E_T14_01_WholeProduct(t *testing.T) {
 
 	// change things: delete February. The summary is no longer the same.
 	febID := ""
-	a.page("/checkins").Find(`[data-testid=ci-row]`).Each(func(_ int, s *goquery.Selection) {
+	a.page("/accounts?tab=history").Find(`[data-testid=ci-row]`).Each(func(_ int, s *goquery.Selection) {
 		if strings.Contains(s.Text(), "Feb 2027") {
 			febID = strings.TrimPrefix(s.Find(`[data-testid=edit]`).AttrOr("href", ""), "/checkins/")
 		}

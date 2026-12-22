@@ -98,13 +98,13 @@ func TestInvested_T22_03_and_04_AccountsPage(t *testing.T) {
 	if fd := rowOf(d, "FD1"); strings.Contains(fd.Find(".metric").Text(), "₹") || fd.Find(".basis").Text() != "—" {
 		t.Errorf("FD1 (no invested) shows a gain: %q", fd.Text())
 	}
-	// the Brokerages subtotal counts only PPFAS: Zerodha Coin has no invested
-	grp := d.Find(".arow.grp").FilterFunction(func(_ int, s *goquery.Selection) bool { return strings.Contains(s.Text(), "Brokerages") })
+	// the Investments subtotal counts only PPFAS: Zerodha Coin has no invested
+	grp := d.Find(".arow.grp").FilterFunction(func(_ int, s *goquery.Selection) bool { return strings.Contains(s.Text(), "Investments") })
 	if got := text(&goquery.Document{Selection: grp}, `[data-testid=grp-basis]`); got != "₹1,20,000" {
-		t.Errorf("brokerages invested subtotal = %q", got)
+		t.Errorf("investments invested subtotal = %q", got)
 	}
 	if got := grp.Find(`[data-testid=grp-metric]`).Text(); got != "+₹36,000 (30%)" {
-		t.Errorf("brokerages gain subtotal = %q", got)
+		t.Errorf("investments gain subtotal = %q", got)
 	}
 	card := rowOf(d, "ICICI Card")
 	if !strings.Contains(card.Text(), "₹5,00,000") || !strings.Contains(card.Text(), "9% used") {

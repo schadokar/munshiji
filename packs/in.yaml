@@ -17,7 +17,8 @@ kinds:
   - {id: ppf,              label: PPF,               nature: asset,     class: investment}
   - {id: epf,              label: EPF,               nature: asset,     class: investment}
   - {id: nps,              label: NPS,               nature: asset,     class: investment}
-  - {id: gold,             label: Gold,              nature: asset,     class: investment}
+  - {id: gold,             label: Physical gold,     nature: asset,     class: investment}
+  - {id: digital_gold,     label: Digital gold,      nature: asset,     class: investment}
   - {id: home_loan,        label: Home loan,         nature: liability, class: loan}
   - {id: car_loan,         label: Car loan,          nature: liability, class: loan}
   - {id: personal_loan,    label: Personal loan,     nature: liability, class: loan}

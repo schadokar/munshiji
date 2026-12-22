@@ -25,6 +25,14 @@
 {{define "subtitle"}}<p>Progress from each owner's latest check-in</p>{{end}}
 {{define "actions"}}<button type="button" id="new" hx-get="/goals/drawer" hx-target="#drawer-body">+ New goal</button>{{end}}
 {{define "content"}}
+{{with .Summary}}<section class="card gsum" data-testid="goal-summary">
+  <div data-testid="sum-funded"><div class="lbl">Funded</div><div class="big" title="{{inr .Funded}}">{{inrShort .Funded}}</div>
+    <div class="muted" title="{{inr .Target}}">of {{inrShort .Target}} · {{.Pct}}%</div>
+    <div class="bar"><i style="width:{{.Width}}%;background:{{.Colour}}"></i></div></div>
+  <div data-testid="sum-monthly"><div class="lbl">Needed / mo</div><div class="big" title="{{inr .PerMonth}}">{{inrShort .PerMonth}}</div><div class="muted">{{.Note}}</div></div>
+  <div data-testid="sum-goals"><div class="lbl">Goals</div><div class="big">{{.Goals}}</div><div class="muted">{{.Shared}} shared</div></div>
+  <div data-testid="sum-unalloc"><div class="lbl">Unallocated</div><div class="big" title="{{inr .Unallocated}}">{{inrShort .Unallocated}}</div><div class="muted">free in goal-eligible assets</div></div>
+</section>{{end}}
 <div class="ggrid">{{range .Cards}}{{template "goalcard" .}}{{else}}<div class="card empty">No goals for this Scope.</div>{{end}}</div>
 <div class="acctfoot">
   {{if .ShowArchived}}<a data-testid="show-archived" href="/goals">Hide archived ({{.ArchivedCount}})</a>

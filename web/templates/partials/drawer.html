@@ -58,6 +58,14 @@
     <input type="hidden" name="emi_touched" id="emi_touched" value="{{if .EMITouched}}1{{end}}">
     <span id="emihint" class="hint">{{.EMIHint}}</span>
   </div>
+  <details class="loanblock" data-testid="extra"{{if .ExtraOpen}} open{{end}}><summary>Additional details (optional){{if .ExtraCount}} · {{.ExtraCount}} record{{if ne .ExtraCount 1}}s{{end}}{{end}}</summary>
+    <div class="two">
+      <label class="field"><span>Property price</span><input name="asset_price" value="{{.AssetPrice}}" inputmode="decimal">{{template "err" dict "E" .Errors "K" "asset_price"}}</label>
+      <label class="field"><span>Processing fee</span><input name="fee" value="{{.Fee}}" inputmode="decimal">{{template "err" dict "E" .Errors "K" "fee"}}</label>
+      <label class="field"><span>Down payment</span><input name="down_payment" value="{{.DownPayment}}" inputmode="decimal">{{template "err" dict "E" .Errors "K" "down_payment"}}</label>
+      <label class="field"><span>Down payment date</span><input type="text" data-pick="date" pattern="\d{4}-\d{2}-\d{2}" placeholder="YYYY-MM-DD" inputmode="numeric" autocomplete="off" name="down_date" value="{{.DownDate}}">{{template "err" dict "E" .Errors "K" "down_date"}}</label>
+    </div>
+  </details>
   {{end}}
   {{if not .Edit}}<p class="hint">The account appears as <b>new</b> in the owner's next check-in, opening at 0.</p>{{end}}
 
@@ -67,6 +75,7 @@
     <button type="button" class="secondary" data-close>Cancel</button><button type="submit">Save account</button>
   </footer>
 </form>
+{{with .Records}}{{template "records" .}}{{end}}
 {{if .Edit}}
 <details class="archive"><summary>Archive this account</summary>
   {{if .GoalsText}}<p class="warning" data-testid="goal-warning">Used by goals: {{.GoalsText}}. Archiving takes it out of their funding.</p>{{end}}
@@ -75,6 +84,24 @@
 </details>
 {{end}}
 {{end}}
+
+{{/* buys and sells of a holding (D-127); also returned by the entry routes, which swap #extra in place */}}
+{{define "records"}}{{$t := gt (len .Types) 1}}<details id="extra" class="loanblock extra" data-testid="extra"{{if .Open}} open{{end}}><summary>Additional details (optional){{if .Rows}} · {{len .Rows}} record{{if ne (len .Rows) 1}}s{{end}}{{end}}</summary>
+  <div class="rec{{if $t}} t{{end}}">
+    <div class="rh"><span>Date</span>{{if $t}}<span>Type</span>{{end}}<span class="r">₹</span><span class="r">{{.QtyLabel}}</span><span class="r">{{.PriceLabel}}</span><span></span></div>
+    {{range .Rows}}<div class="rr" data-testid="entry-row"><span>{{.Date}}</span>{{if $t}}<span>{{if eq .Type "buy"}}Buy{{else}}Sell{{end}}</span>{{end}}<span class="r">{{compact .Amount}}</span><span class="r">{{or .Qty "—"}}</span><span class="r">{{if .Price}}{{compact .Price}}{{else}}—{{end}}</span>
+      <button type="button" class="del" aria-label="Delete" title="Delete" hx-post="/accounts/{{$.AccountID}}/entries/{{.ID}}/delete" hx-target="#extra" hx-swap="outerHTML">×</button></div>{{end}}
+    <form class="addf" data-testid="entry-form" hx-post="/accounts/{{.AccountID}}/entries" hx-target="#extra" hx-swap="outerHTML">
+      <label><span>Date</span><input type="text" data-pick="date" pattern="\d{4}-\d{2}-\d{2}" placeholder="YYYY-MM-DD" inputmode="numeric" autocomplete="off" name="date" value="{{.V.Get "date"}}"></label>
+      {{if $t}}<label><span>Type</span><select name="type">{{range .Types}}<option value="{{.}}"{{if eq . ($.V.Get "type")}} selected{{end}}>{{if eq . "buy"}}Buy{{else}}Sell{{end}}</option>{{end}}</select></label>{{end}}
+      <label><span>Amount ₹</span><input name="amount" inputmode="decimal" value="{{.V.Get "amount"}}"></label>
+      <label><span>{{.QtyLabel}}</span><input name="qty" inputmode="decimal" value="{{.V.Get "qty"}}"></label>
+      <label><span>{{.PriceLabel}}</span><input name="price" inputmode="decimal" value="{{.V.Get "price"}}"></label>
+      <button type="submit">Add</button>
+    </form>
+    {{range $k, $v := .Errors}}<small class="err" data-testid="err-{{$k}}">{{$v}}</small>{{end}}
+  </div>
+</details>{{end}}
 
 {{/* returned by /accounts/emi: the hint, plus the EMI field swapped in unless the user typed their own */}}
 {{define "emi"}}<span id="emihint" class="hint">{{.Hint}}</span>{{if not .Touched}}<input id="emi" name="emi" value="{{.EMI}}" inputmode="decimal" hx-swap-oob="true">{{end}}{{end}}

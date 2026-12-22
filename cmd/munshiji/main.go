@@ -38,9 +38,11 @@ import (
 	"github.com/schadokar/munshiji/internal/usecase/export"
 	"github.com/schadokar/munshiji/internal/usecase/goal"
 	"github.com/schadokar/munshiji/internal/usecase/household"
+	"github.com/schadokar/munshiji/internal/usecase/insight"
 	"github.com/schadokar/munshiji/internal/usecase/ledger"
 	"github.com/schadokar/munshiji/internal/usecase/loan"
 	"github.com/schadokar/munshiji/internal/usecase/market"
+	"github.com/schadokar/munshiji/internal/usecase/record"
 	"github.com/schadokar/munshiji/internal/usecase/report"
 	"github.com/schadokar/munshiji/internal/version"
 )
@@ -107,13 +109,17 @@ func newApp(ctx context.Context, cfg config.Config) (*app, error) {
 	hh := household.New(profiles, tags, clk)
 	ck := checkin.New(sqlite.NewCheckinStore(db), ledgerStore, ledgerStore, profiles, packs, clk)
 	loans := loan.New(sqlite.NewLoanStore(db), ck, profiles, clk)
+	led := ledger.New(ledgerStore, profiles, tags, sqlite.NewCatalogueStore(db), packs, clk)
+	cm := commitment.New(sqlite.NewCommitmentStore(db), ledgerStore, profiles, clk)
+	rep := report.New(ck, ledgerStore, profiles, loans, packs)
 	web := handlers.Deps{
 		Backup: bk, DataDir: cfg.DataDir, Export: export.New(ck, ledgerStore, ledgerStore, profiles, packs, csvexport.Encoder{}),
-		Auth: authSvc, Household: hh, Checkins: ck, Loans: loans, Catalogue: c, Market: packs, Clock: clk, Version: version.Version,
-		Ledger:      ledger.New(ledgerStore, profiles, tags, sqlite.NewCatalogueStore(db), packs, clk),
-		Commitments: commitment.New(sqlite.NewCommitmentStore(db), ledgerStore, profiles, clk),
+		Auth: authSvc, Household: hh, Checkins: ck, Loans: loans, Records: record.New(sqlite.NewRecordStore(db), ledgerStore, clk), Catalogue: c, Market: packs, Clock: clk, Version: version.Version,
+		Ledger:      led,
+		Commitments: cm,
 		Goals:       goal.New(sqlite.NewGoalStore(db), ledgerStore, profiles, ck, packs, clk),
-		Report:      report.New(ck, ledgerStore, profiles, loans, packs),
+		Report:      rep,
+		Insights:    insight.New(sqlite.NewInsightStore(db), cm, led, loans, rep, packs, clk),
 	}
 	return &app{db: db, auth: authSvc, cat: c, backup: bk, web: web}, nil
 }

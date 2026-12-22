@@ -2,7 +2,7 @@ import { test, expect } from '../fixtures';
 import { profileId } from '../lib/ui';
 
 // X-01: everything is embedded. Any request to another host is aborted and counted.
-const pages = ['/', '/checkins', `/checkins/new?profile=${'PROFILE'}&date=2026-12-15`, '/accounts', '/transactions', '/loans', '/goals', '/reports', '/reports?tab=timeline', '/settings/market'];
+const pages = ['/', `/checkins/new?profile=${'PROFILE'}&date=2026-12-15`, '/accounts', '/loans', '/goals', '/reports', '/reports?tab=timeline', '/settings/market'];
 
 for (const p of pages) {
   test(`X-01 ${p.replace('PROFILE', 'self')} loads without leaving the machine`, async ({ page, baseURL }) => {

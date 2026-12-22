@@ -240,7 +240,7 @@ func (s *Server) buildForm(ctx context.Context, d *ciData, lv lastValues, dateIS
 		}
 		_, had := lv.prevBalances[a.ID]
 		r := view.CheckinRow{ID: string(a.ID), Name: a.Name, Kind: a.KindLabel, Icon: kindIconOf(a.Kind), Tag: tag, Note: note, Value: amountText(lv.balances[a.ID]),
-			Prev: lv.prevBalances[a.ID], Child: a.ParentID != "", New: lv.hasPrev && !had, Asset: a.Nature == "asset"}
+			Prev: lv.prevBalances[a.ID], Child: a.ParentID != "", New: lv.hasPrev && !had, HasInvested: a.Class == "investment"}
 		if inv := lv.invested[a.ID]; inv != nil {
 			r.Invested = amountText(*inv + lv.sip[a.ID])
 			if lv.sip[a.ID] != 0 { // what the "Add SIPs" switch adds or takes off
@@ -295,7 +295,6 @@ func (s *Server) buildForm(ctx context.Context, d *ciData, lv lastValues, dateIS
 		liab  bool
 	}{
 		{"Cash & bank", func(a models.AccountRow) bool { return a.Nature == "asset" && a.Class == "cash" && plain(a) }, rows, false},
-		{"Brokerages", func(models.AccountRow) bool { return true }, brokerage, false},
 		{"Investments", func(a models.AccountRow) bool { return a.Class == "investment" && plain(a) }, rows, false},
 		{"Money lent", func(a models.AccountRow) bool { return a.Class == "receivable" }, rows, false},
 		{"Credit cards", func(a models.AccountRow) bool { return a.Nature == "liability" && a.Class == "cash" }, rows, true},
@@ -304,6 +303,13 @@ func (s *Server) buildForm(ctx context.Context, d *ciData, lv lastValues, dateIS
 		g, err := group(spec.title, spec.keep, spec.list)
 		if err != nil {
 			return f, err
+		}
+		if spec.title == "Investments" { // brokerages first, then the other investments (D-125)
+			b, err := group(spec.title, func(models.AccountRow) bool { return true }, brokerage)
+			if err != nil {
+				return f, err
+			}
+			g.Rows, g.HasBrokerage = append(b.Rows, g.Rows...), len(b.Rows) > 0
 		}
 		if len(g.Rows) == 0 {
 			continue
@@ -524,6 +530,9 @@ func (s *Server) parseCheckin(r *http.Request, d *ciData) *postedCheckin {
 		}
 		in.Income = append(in.Income, models.IncomeLine{CategoryID: id, Amount: n})
 	}
+	if !transactionsEnabled { // posted tx fields are ignored; saved rows stay (D-121)
+		return p
+	}
 	for _, k := range rowKeys(r, "exp") {
 		if skip == "exp."+k {
 			continue
@@ -652,8 +661,11 @@ func (s *Server) existingInMonth(ctx context.Context, profile models.ID, date st
 // checkinNew opens the form for ?profile=<id>, or asks which profile (Household scope).
 func (s *Server) checkinNew(w http.ResponseWriter, r *http.Request, c *reqCtx) error {
 	ctx := r.Context()
-	sp := s.shell(r, c, "New check-in")
+	sp := s.shell(r, c, "Take snapshot")
 	p, ok := s.activeProfile(c, r.URL.Query().Get("profile"))
+	if !ok && len(c.Profiles) == 1 { // nobody to choose
+		p, ok = c.Profiles[0], true
+	}
 	if !ok {
 		return s.render(w, http.StatusOK, "checkin_new.html", checkinView{shellPage: sp})
 	}
@@ -682,7 +694,7 @@ func (s *Server) checkinNew(w http.ResponseWriter, r *http.Request, c *reqCtx) e
 		return err
 	}
 	f.Panel = s.livePanel(ctx, s.formToCheckin(f, d, date, ""), nil)
-	sp.Title = "Check-in"
+	sp.Title = "Take snapshot"
 	return s.render(w, http.StatusOK, "checkin.html", checkinView{shellPage: sp, CheckinForm: f})
 }
 
@@ -856,6 +868,9 @@ func (s *Server) checkinSave(w http.ResponseWriter, r *http.Request, c *reqCtx) 
 		_, saveErr = s.Checkins.Create(ctx, post.in)
 	}
 	if saveErr == nil {
+		if !transactionsEnabled {
+			return redirect(w, r, "/accounts?saved=1")
+		}
 		return redirect(w, r, "/transactions?saved=1")
 	}
 	status, href := http.StatusUnprocessableEntity, ""
@@ -973,5 +988,5 @@ func (s *Server) checkinDelete(w http.ResponseWriter, r *http.Request, c *reqCtx
 	if err := s.Checkins.Delete(r.Context(), models.ID(r.PathValue("id"))); err != nil {
 		return err
 	}
-	return redirect(w, r, "/checkins")
+	return redirect(w, r, "/accounts?tab=history")
 }

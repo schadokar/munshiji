@@ -31,16 +31,22 @@ func (a *app) accountsSnapshot() []fixtures.Acct {
 
 func (a *app) accountsPage(w http.ResponseWriter, r *http.Request, user string) {
 	sp := newShell(r, user)
-	sp.Title = "Accounts"
+	sp.Title = "Snapshot"
+	if !transactionsEnabled && r.URL.Query().Get("saved") == "1" {
+		sp.Flash = "Snapshot saved."
+	}
 	slug, _ := currentScope(r)
 	pg := fixtures.AccountsPage(a.accountsSnapshot(), a.kinds, slug, r.URL.Query().Get("archived") == "1")
+	if r.URL.Query().Get("tab") == "history" {
+		pg = view.AccountsPage{History: true, Past: fixtures.CheckinsList(slug, a.now())}
+	}
 	a.render(w, 200, "accounts.html", acctView{sp, pg})
 }
 
 func (a *app) block(w http.ResponseWriter, status int, name string, data any) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(status)
-	view.RenderBlock(w, web.FS, name, data)
+	view.RenderBlock(w, web.FS, name, data, transactionsEnabled)
 }
 
 func plain(paise int64) string { return strings.TrimPrefix(models.FormatINR(paise), "₹") }

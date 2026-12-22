@@ -21,9 +21,11 @@ import (
 	"github.com/schadokar/munshiji/internal/usecase/export"
 	"github.com/schadokar/munshiji/internal/usecase/goal"
 	"github.com/schadokar/munshiji/internal/usecase/household"
+	"github.com/schadokar/munshiji/internal/usecase/insight"
 	"github.com/schadokar/munshiji/internal/usecase/ledger"
 	"github.com/schadokar/munshiji/internal/usecase/loan"
 	"github.com/schadokar/munshiji/internal/usecase/market"
+	"github.com/schadokar/munshiji/internal/usecase/record"
 	"github.com/schadokar/munshiji/internal/usecase/report"
 	"github.com/schadokar/munshiji/web"
 )
@@ -36,9 +38,11 @@ type Deps struct {
 	Ledger      *ledger.Service
 	Checkins    *checkin.Service
 	Loans       *loan.Service
+	Records     *record.Service
 	Commitments *commitment.Service
 	Goals       *goal.Service
 	Report      *report.Service
+	Insights    *insight.Service
 	Catalogue   *catalogue.Service
 	Market      *market.Service
 	Backup      *backup.Service
@@ -91,10 +95,12 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /logout", s.guarded(s.logout))
 
 	mux.HandleFunc("GET /{$}", s.guarded(s.dashboard))
-	mux.HandleFunc("GET /transactions", s.guarded(s.transactions))
-	mux.HandleFunc("GET /transactions/drawer", s.guarded(s.txDrawerGet))
-	mux.HandleFunc("POST /transactions", s.guarded(s.txSave))
-	mux.HandleFunc("POST /transactions/{id}/delete", s.guarded(s.txDelete))
+	if transactionsEnabled {
+		mux.HandleFunc("GET /transactions", s.guarded(s.transactions))
+		mux.HandleFunc("GET /transactions/drawer", s.guarded(s.txDrawerGet))
+		mux.HandleFunc("POST /transactions", s.guarded(s.txSave))
+		mux.HandleFunc("POST /transactions/{id}/delete", s.guarded(s.txDelete))
+	}
 
 	mux.HandleFunc("GET /checkins/new", s.guarded(s.checkinNew))
 	mux.HandleFunc("GET /checkins/rows/{kind}", s.guarded(s.checkinRows))
@@ -109,6 +115,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /accounts/{id}/edit", s.guarded(s.editGet))
 	mux.HandleFunc("POST /accounts", s.guarded(s.accountSave))
 	mux.HandleFunc("POST /accounts/{id}/archive", s.guarded(s.accountArchive))
+	mux.HandleFunc("POST /accounts/{id}/entries", s.guarded(s.entryAdd))
+	mux.HandleFunc("POST /accounts/{id}/entries/{eid}/delete", s.guarded(s.entryDelete))
 	mux.HandleFunc("GET /catalogue/search", s.guarded(s.catalogueSearch))
 
 	mux.HandleFunc("GET /loans", s.guarded(s.loansPage))
@@ -128,6 +136,10 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /commitments/{id}/delete", s.guarded(s.commitmentDelete))
 
 	mux.HandleFunc("GET /reports", s.guarded(s.reportsPage))
+
+	mux.HandleFunc("GET /insights", s.guarded(s.insightsPage))
+	mux.HandleFunc("POST /insights/assumptions", s.guarded(s.saveAssumptions))
+	mux.HandleFunc("POST /insights/emergency", s.guarded(s.saveEmergency))
 
 	mux.HandleFunc("GET /settings", s.guarded(s.settingsPage))
 	mux.HandleFunc("GET /settings/{section}", s.guarded(s.settingsPage))
@@ -149,7 +161,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /settings/backup/auto", s.guarded(ownerOnly(s.saveAuto)))
 	mux.HandleFunc("POST /settings/backup/restore", s.guarded(ownerOnly(s.restore)))
 
-	mux.HandleFunc("GET /checkins", s.guarded(s.checkinsPage))
+	mux.HandleFunc("GET /checkins", s.guarded(s.checkinsRedirect))
 	mux.HandleFunc("/", s.guarded(func(http.ResponseWriter, *http.Request, *reqCtx) error { return models.ErrNotFound }))
 	return s.recoverer(s.logRequests(s.securityHeaders(s.sameOrigin(mux))))
 }
@@ -339,7 +351,7 @@ func (s *Server) requestContext(r *http.Request, login models.Login, token strin
 
 func (s *Server) render(w http.ResponseWriter, status int, page string, data any) error {
 	var buf bytes.Buffer
-	if err := view.Render(&buf, web.FS, page, data, s.Demo); err != nil {
+	if err := view.Render(&buf, web.FS, page, data, s.Demo, transactionsEnabled); err != nil {
 		return err
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -350,7 +362,7 @@ func (s *Server) render(w http.ResponseWriter, status int, page string, data any
 
 func (s *Server) block(w http.ResponseWriter, status int, name string, data any) error {
 	var buf bytes.Buffer
-	if err := view.RenderBlock(&buf, web.FS, name, data); err != nil {
+	if err := view.RenderBlock(&buf, web.FS, name, data, transactionsEnabled); err != nil {
 		return err
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")

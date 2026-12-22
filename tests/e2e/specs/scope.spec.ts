@@ -1,7 +1,7 @@
 import { test, expect } from '../fixtures';
 import { profileId } from '../lib/ui';
 
-const pages = ['/', '/checkins', '/accounts', '/transactions', '/loans', '/goals', '/reports', '/settings/profiles'];
+const pages = ['/', '/accounts', '/loans', '/goals', '/reports', '/settings/profiles'];
 const switcher = (page: any) => page.locator('[data-testid="scope-current"]');
 
 // the Scope lives in a cookie the session carries; every test ends on Household
@@ -27,9 +27,6 @@ test('X-05 Household → Shubham: every page follows, and the switcher keeps say
     await page.goto(p);
     await expect(switcher(page), p).toContainText('Shubham');
   }
-  await page.goto('/transactions');
-  await expect(page.locator('[data-testid="tx-block"] .who', { hasText: 'Priya' })).toHaveCount(0);
-  await expect(page.locator('[data-testid="tx-block"]').first()).toBeVisible();
   await page.goto('/loans');
   await expect(page.locator('[data-testid="loan-item"]').first()).toBeVisible();
   await expect(page.locator('[data-testid="loan-item"]', { hasText: 'Priya' })).toHaveCount(0); // Priya's car loan is out

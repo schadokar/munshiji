@@ -16,11 +16,14 @@ type navItem struct {
 }
 
 var nav = []navItem{
-	{"/", "Dashboard", "layout-dashboard", false}, {"/checkins", "Check-ins", "clipboard-check", false}, {"/accounts", "Accounts", "landmark", false},
+	{"/", "Dashboard", "layout-dashboard", false}, {"/accounts", "Snapshot", "landmark", false},
 	{"/transactions", "Transactions", "arrow-left-right", false}, {"/loans", "Loans", "badge-indian-rupee", false}, {"/goals", "Goals", "target", false},
 	{"/commitments", "Commitments", "repeat", false},
-	{"/reports", "Reports", "chart-column", false}, {"/settings", "Settings", "settings", true},
+	{"/reports", "Reports", "chart-column", false}, {"/insights", "Insights", "trending-up", false}, {"/settings", "Settings", "settings", true},
 }
+
+// transactionsEnabled is the one switch for the transactions UI (D-121). A var so tests can turn it on.
+var transactionsEnabled = false
 
 type scopeOpt struct{ Slug, Name string } // Slug is the profile ID, or "household"
 
@@ -39,8 +42,11 @@ func (s *Server) shell(r *http.Request, c *reqCtx, title string) shellPage {
 		Version: s.versionLabel(), LastBackup: s.lastBackupText(r.Context()),
 		Initials: strings.ToUpper(c.Login.Username[:min(2, len(c.Login.Username))]), Scopes: []scopeOpt{{"household", "Household"}}}
 	q := r.URL.Query()
-	if q.Get("saved") == "tx" && r.URL.Path != "/transactions" { // /transactions shows its own notices
+	switch {
+	case transactionsEnabled && q.Get("saved") == "tx" && r.URL.Path != "/transactions": // /transactions shows its own notices
 		sp.Flash = transactionNotices["tx"]
+	case !transactionsEnabled && q.Get("saved") == "1" && r.URL.Path == "/accounts":
+		sp.Flash = "Snapshot saved."
 	}
 	q.Del("saved")
 	sp.Here = r.URL.Path

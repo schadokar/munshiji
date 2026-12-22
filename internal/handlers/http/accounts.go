@@ -14,6 +14,7 @@ import (
 	"github.com/schadokar/munshiji/internal/models"
 	"github.com/schadokar/munshiji/internal/usecase/ledger"
 	"github.com/schadokar/munshiji/internal/usecase/loan"
+	"github.com/schadokar/munshiji/internal/usecase/record"
 )
 
 type acctView struct {
@@ -44,10 +45,14 @@ func rowsOf(as []models.AccountRow, f func(models.AccountRow) view.AcctRow) []vi
 	return out
 }
 
+// groupKind is the kind "+ New" preselects in a group (D-124).
+var groupKind = map[string]string{"Cash & bank": "savings", "Investments": "fixed_deposit",
+	"Money lent": "money_lent", "Credit cards": "credit_card", "Loans": "home_loan"}
+
 func groupOf(a models.AccountRow) string {
 	switch {
 	case a.ParentID != "" || a.Kind == "brokerage":
-		return "Brokerages"
+		return "Investments" // brokerages and their holdings sit under Investments (D-125)
 	case a.Class == "loan":
 		return "Loans"
 	case a.Nature == "liability":
@@ -91,6 +96,14 @@ func metric(a models.AccountRow, value, basis int64) (string, bool) {
 // accountsPage is the grouped balance sheet (D-045), valued at each owner's latest check-in.
 func (s *Server) accountsPage(w http.ResponseWriter, r *http.Request, c *reqCtx) error {
 	ctx := r.Context()
+	if r.URL.Query().Get("tab") == "history" { // History: only the past list (D-124)
+		pg := view.AccountsPage{History: true}
+		var err error
+		if pg.Past, err = s.pastSnapshots(ctx, c); err != nil {
+			return err
+		}
+		return s.render(w, http.StatusOK, "accounts.html", acctView{s.shell(r, c, "Snapshot"), pg})
+	}
 	rows, err := s.Ledger.ListAccounts(ctx, c.Scope, true)
 	if err != nil {
 		return err
@@ -133,7 +146,9 @@ func (s *Server) accountsPage(w http.ResponseWriter, r *http.Request, c *reqCtx)
 		}
 		// the basis of the gain / % column, in base currency (D-064)
 		var basis *int64
-		if a.Nature == "asset" {
+		if a.Nature == "asset" && a.Class != "investment" { // no Invested for cash, bank, brokerage balance, money lent (D-123)
+			row.NoBasis = true
+		} else if a.Nature == "asset" {
 			basis = v.Invested
 		} else if n := sanctionedOrLimit(a, sanctioned); n > 0 && v.HasValue {
 			if a.Currency == base {
@@ -149,14 +164,19 @@ func (s *Server) accountsPage(w http.ResponseWriter, r *http.Request, c *reqCtx)
 		return row
 	}
 	groups := map[string]*view.AcctGroup{}
-	order := []string{"Cash & bank", "Brokerages", "Investments", "Money lent", "Credit cards", "Loans"}
+	order := []string{"Cash & bank", "Investments", "Money lent", "Credit cards", "Loans"}
 	for _, t := range order {
-		groups[t] = &view.AcctGroup{Title: t, Icon: groupIcons[t]}
+		groups[t] = &view.AcctGroup{Title: t, Icon: groupIcons[t], NewKind: groupKind[t]}
 	}
 	// add puts a row in its group and counts it in the subtotals; the row shown may differ (a brokerage summary, D-065).
+	var brkRows []view.AcctRow // brokerages are listed before the other investments (D-125)
 	add := func(a models.AccountRow, shown view.AcctRow) {
 		g := groups[groupOf(a)]
-		g.Rows = append(g.Rows, shown)
+		if a.Kind == "brokerage" {
+			brkRows = append(brkRows, shown)
+		} else {
+			g.Rows = append(g.Rows, shown)
+		}
 		g.Total += vals.ByAccount[a.ID].Value
 		if r := toRow(a); r.HasBasis {
 			g.Basis, g.BasisValue, g.HasBasis = g.Basis+r.Basis, g.BasisValue+r.Value, true
@@ -179,7 +199,7 @@ func (s *Server) accountsPage(w http.ResponseWriter, r *http.Request, c *reqCtx)
 				cash.Name, cash.Kind, cash.Icon, cash.Initials, cash.Child = "Unused funds", "Cash in hand", kindIconOf("cash_in_hand"), "", true // the brokerage's own balance
 				sum := shown
 				sum.ID, sum.Kids = "", []view.AcctRow{cash}
-				sum.Basis, sum.HasBasis, sum.Value, sum.Delta, sum.New = 0, false, 0, 0, true
+				sum.Basis, sum.HasBasis, sum.NoBasis, sum.Value, sum.Delta, sum.New = 0, false, false, 0, 0, true
 				var gainBasis, gainValue int64
 				for _, r := range append([]view.AcctRow{shown}, rowsOf(kids, toRow)...) {
 					sum.Value += r.Value
@@ -208,13 +228,14 @@ func (s *Server) accountsPage(w http.ResponseWriter, r *http.Request, c *reqCtx)
 			}
 		}
 	}
+	groups["Investments"].Rows = append(brkRows, groups["Investments"].Rows...)
 	assets, liabs := view.AcctSheet{Title: "Assets", Solo: solo}, view.AcctSheet{Title: "Liabilities", Solo: solo}
-	for _, t := range order[:4] {
+	for _, t := range order[:3] {
 		if g := groups[t]; len(g.Rows) > 0 {
 			assets.Groups, assets.Total = append(assets.Groups, *g), assets.Total+g.Total
 		}
 	}
-	for _, t := range order[4:] {
+	for _, t := range order[3:] {
 		if g := groups[t]; len(g.Rows) > 0 {
 			liabs.Groups, liabs.Total = append(liabs.Groups, *g), liabs.Total+g.Total
 		}
@@ -242,7 +263,7 @@ func (s *Server) accountsPage(w http.ResponseWriter, r *http.Request, c *reqCtx)
 		}
 	}
 	pg.AsOf = strings.Join(asOf, " · ")
-	return s.render(w, http.StatusOK, "accounts.html", acctView{s.shell(r, c, "Accounts"), pg})
+	return s.render(w, http.StatusOK, "accounts.html", acctView{s.shell(r, c, "Snapshot"), pg})
 }
 
 // ---- the drawer ----
@@ -303,7 +324,8 @@ func (s *Server) drawerFor(r *http.Request, c *reqCtx, v url.Values, editID stri
 		Kind: kind, KindLabel: k.Label, Owner: owner, Solo: c.ScopeID != "household", Currency: v.Get("currency"), Tag: v.Get("tag"), Parent: v.Get("parent"),
 		KindGroups: view.KindGroups(list), Currencies: currencies, Errors: errs,
 		CatalogueID: v.Get("catalogue_id"), Principal: v.Get("principal"), Rate: v.Get("rate"), Tenure: v.Get("tenure"),
-		Start: v.Get("start"), EMI: v.Get("emi"), EMITouched: v.Get("emi_touched") == "1", CreditCard: kind == "credit_card", Limit: v.Get("limit")}
+		Start: v.Get("start"), AssetPrice: v.Get("asset_price"), DownPayment: v.Get("down_payment"), DownDate: v.Get("down_date"), Fee: v.Get("fee"),
+		ExtraOpen: errs["asset_price"]+errs["down_payment"]+errs["down_date"]+errs["fee"] != "", EMI: v.Get("emi"), EMITouched: v.Get("emi_touched") == "1", CreditCard: kind == "credit_card", Limit: v.Get("limit")}
 	if d.Currency == "" {
 		d.Currency = string(s.Market.Pack().BaseCurrency)
 	}
@@ -346,8 +368,22 @@ func (s *Server) drawerFor(r *http.Request, c *reqCtx, v url.Values, editID stri
 			}
 		}
 	}
+	for _, f := range []string{"asset_price", "down_payment", "fee"} {
+		if k.Class == "loan" && strings.TrimSpace(v.Get(f)) != "" {
+			d.ExtraCount++
+		}
+	}
 	if d.Edit {
 		d.Title = "Edit account"
+		if k.Class != "loan" && len(record.Types(kind, k.Class)) > 0 {
+			a, err := s.Ledger.GetAccount(ctx, models.ID(editID))
+			if err != nil {
+				return d, err
+			}
+			if d.Records, err = s.recordsFor(r, c, a, url.Values{}, nil, false); err != nil {
+				return d, err
+			}
+		}
 		if kind != "brokerage" { // a brokerage has no timeline (idle cash only)
 			d.HistoryHref = "/reports?tab=timeline&account=" + editID
 		}
@@ -414,6 +450,16 @@ func (s *Server) editGet(w http.ResponseWriter, r *http.Request, c *reqCtx) erro
 		v.Set("tenure", strconv.Itoa(l.TenureMonths))
 		v.Set("start", l.StartOn)
 		v.Set("emi", amountText(l.EMI))
+		entries, err := s.Records.List(ctx, c.Scope, a.ID)
+		if err != nil {
+			return err
+		}
+		for _, e := range entries {
+			v.Set(e.Type, amountText(e.Amount))
+			if e.Type == "down_payment" {
+				v.Set("down_date", e.OnDate)
+			}
+		}
 	}
 	d, err := s.drawerFor(r, c, v, string(a.ID), nil)
 	if err != nil {
@@ -530,6 +576,7 @@ func (s *Server) accountSave(w http.ResponseWriter, r *http.Request, c *reqCtx) 
 		}
 	}
 	var terms *models.LoanTerms
+	var fields record.LoanFields
 	if kindOK && k.Class == "loan" {
 		terms = &models.LoanTerms{}
 		var ok bool
@@ -558,17 +605,24 @@ func (s *Server) accountSave(w http.ResponseWriter, r *http.Request, c *reqCtx) 
 		} else if f, ok := emiFor(v); ok {
 			terms.EMI = int64(math.Round(f)) * 100 // not typed: the formula's figure
 		}
+		fields = loanFields(v, errs)
 	}
 	if len(errs) == 0 {
 		var err error
+		id := editID
 		if editID != "" {
 			err = s.Ledger.EditAccount(ctx, editID, ledger.EditAccountInput{Name: name, Kind: cur.Kind, TagID: tagID, CreditLimit: limit, CatalogueItemID: cur.CatalogueItemID})
 			if err == nil && terms != nil {
 				err = s.Loans.EditTerms(ctx, editID, loan.TermsInput{Principal: terms.Principal, TenureMonths: terms.TenureMonths, StartOn: terms.StartOn, EMI: terms.EMI})
 			}
 		} else {
-			_, err = s.Ledger.CreateAccount(ctx, ledger.CreateAccountInput{ProfileID: models.ID(v.Get("owner")), Name: name, Kind: v.Get("kind"),
+			var a models.Account
+			a, err = s.Ledger.CreateAccount(ctx, ledger.CreateAccountInput{ProfileID: models.ID(v.Get("owner")), Name: name, Kind: v.Get("kind"),
 				Currency: v.Get("currency"), TagID: tagID, CreditLimit: limit, ParentID: models.ID(v.Get("parent")), CatalogueItemID: v.Get("catalogue_id"), Loan: terms})
+			id = a.ID
+		}
+		if err == nil && terms != nil {
+			err = s.Records.SetLoanFields(ctx, c.Scope, id, fields)
 		}
 		switch {
 		case err == nil:

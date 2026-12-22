@@ -4,7 +4,7 @@
 #   MUNSHIJI_BASE_URL  where releases live (default: GitHub)
 set -eu
 
-BASE=${MUNSHIJI_BASE_URL:-https://github.com/schadokar/munshiji/releases}
+BASE=${MUNSHIJI_BASE_URL:-https://github.com/schadokar/munshiji-releases/releases}
 DEST=$HOME/.local/bin
 
 die() { echo "munshiji install: $*" >&2; exit 1; }

@@ -79,7 +79,7 @@ func get(t *testing.T, c *http.Client, u string) (int, string) {
 
 func TestDemo_T52_1_SeedLoadsAndRepeats(t *testing.T) {
 	tables := []string{"household", "logins", "profiles", "categories", "accounts", "loan_details", "loan_rates", "checkins",
-		"checkin_balances", "checkin_income", "checkin_contributions", "transactions", "commitments", "goals", "goal_members", "goal_allocations"}
+		"checkin_balances", "checkin_income", "checkin_contributions", "transactions", "commitments", "goals", "goal_members", "goal_allocations", "account_entries"}
 	var first []int
 	for run := 0; run < 2; run++ {
 		a := demoApp(t, "2027-03-15")
@@ -153,7 +153,7 @@ func TestDemo_T52_3_SignIn(t *testing.T) {
 func TestDemo_T52_4_EveryPageAndTotals(t *testing.T) {
 	a := demoApp(t, "2027-03-15")
 	c, base := signedIn(t, a, true)
-	pages := []string{"/", "/checkins", "/checkins/ck-m-6", "/checkins/ck-a-3", "/checkins/new", "/accounts", "/transactions", "/loans", "/goals",
+	pages := []string{"/", "/checkins", "/checkins/ck-m-6", "/checkins/ck-a-3", "/checkins/new", "/accounts", "/loans", "/goals",
 		"/reports", "/reports?tab=timeline", "/commitments", "/settings", "/settings/profiles", "/settings/logins"}
 	var dash string
 	for _, p := range pages {
@@ -166,9 +166,9 @@ func TestDemo_T52_4_EveryPageAndTotals(t *testing.T) {
 		}
 	}
 	// Hand-computed (see the header of demo.sql): household net worth at the latest check-in is
-	// Meera 1,862,000 assets - 695,000 owed = 1,167,000, plus Arjun 828,000 - 1,125,000 = -297,000, so 870,000.
-	if !strings.Contains(dash, `data-testid="nw-value" data-paise="87000000"`) {
-		t.Errorf("dashboard net worth is not ₹8,70,000:\n%s", dash)
+	// Meera 2,012,000 assets - 695,000 owed = 1,317,000, plus Arjun 876,000 - 1,125,000 = -249,000, so 1,068,000.
+	if !strings.Contains(dash, `data-testid="nw-value" data-paise="106800000"`) {
+		t.Errorf("dashboard net worth is not ₹10,68,000:\n%s", dash)
 	}
 	// Meera's latest month: spending = income 150,000 + cash 524,000 - cash 568,000 - SIPs and EMIs 44,000 + interest 5,000 = 67,000.
 	v, err := a.web.Checkins.Get(context.Background(), "ck-m-6")

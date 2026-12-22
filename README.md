@@ -27,14 +27,16 @@ easy to read off a statement, and spending can be derived from them.
 macOS and Linux:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/schadokar/munshiji/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/schadokar/munshiji-releases/main/install.sh | sh
 ```
 
-Windows (PowerShell):
+Windows (PowerShell), for both Intel/AMD (x64) and ARM (arm64) PCs:
 
 ```
-irm https://raw.githubusercontent.com/schadokar/munshiji/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/schadokar/munshiji-releases/main/install.ps1 | iex
 ```
+
+The script picks the right build for your PC.
 
 The script downloads the latest release for your system, checks its SHA-256 against
 `checksums.txt`, and puts `munshiji` in `~/.local/bin` (macOS, Linux) or
@@ -53,7 +55,7 @@ Your browser opens at http://127.0.0.1:7070 and asks you to set up the household
 does the same.
 
 - **Pin a version.** Set `MUNSHIJI_VERSION` to a release tag, for example
-  `curl -fsSL https://raw.githubusercontent.com/schadokar/munshiji/main/install.sh | MUNSHIJI_VERSION=v1.0.0 sh`
+  `curl -fsSL https://raw.githubusercontent.com/schadokar/munshiji-releases/main/install.sh | MUNSHIJI_VERSION=v1.0.0 sh`
   (Windows: `$env:MUNSHIJI_VERSION = 'v1.0.0'` before the `irm` line).
 - **Upgrade.** Run the same one-liner again. Your data is not touched. On Windows, close munshiji
   first; the script says so if the program is still running.
@@ -66,7 +68,13 @@ does the same.
   hand, that is why.
 
 You can also download an archive from the Releases page, check it against `checksums.txt`, unpack it
-and run `./munshiji`.
+and run `./munshiji`. Pick the file for your system:
+
+| System | File |
+|---|---|
+| macOS, Apple silicon / Intel | `munshiji_<version>_darwin_arm64.tar.gz` / `_darwin_amd64.tar.gz` |
+| Windows, x64 / ARM | `munshiji_<version>_windows_amd64.zip` / `_windows_arm64.zip` |
+| Linux, x64 / ARM | `munshiji_<version>_linux_amd64.tar.gz` / `_linux_arm64.tar.gz` |
 
 Other commands:
 
@@ -334,7 +342,7 @@ tests/install/            tests of install.sh and install.ps1 against a locally 
 ```
 make test             # go test ./... and go vet ./...
 make build            # bin/munshiji with the version taken from the git tag
-make cross            # build all five release targets (macOS arm64/amd64, Windows amd64, Linux amd64/arm64)
+make cross            # build all six release targets (macOS arm64/amd64, Windows amd64/arm64, Linux amd64/arm64)
 make release-local    # the release archives and checksums.txt in dist/, as a dry run
 make gen              # regenerate the database code with sqlc
 make catalogue        # rebuild the catalogue lists from AMFI's live NAV file
@@ -355,7 +363,7 @@ make up / make down   # Docker compose
 - **UI preview.** `go run ./cmd/uipreview` serves every page from dummy data on
   http://127.0.0.1:7071 with a fake sign-in (add `-fresh` to see the setup flow). It is how the pages
   were designed and styled without a database.
-- **Releases.** Pushing a tag like `v0.1.0` builds the five binaries with `CGO_ENABLED=0`, packs
+- **Releases.** Pushing a tag like `v0.1.0` builds the six binaries with `CGO_ENABLED=0`, packs
   them with a checksums file and attaches them to a GitHub Release. The version comes from the git
   tag.
 

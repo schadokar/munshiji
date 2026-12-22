@@ -214,6 +214,21 @@ CREATE TABLE IF NOT EXISTS loan_rates (
   created_at      TEXT NOT NULL,
   PRIMARY KEY (account_id, effective_from)
 ) STRICT;
+-- Optional records on an account (D-127): buys/sells, down payment, fee, asset price. Never read into totals.
+CREATE TABLE IF NOT EXISTS account_entries (
+  id          TEXT PRIMARY KEY,
+  account_id  TEXT NOT NULL REFERENCES accounts(id),
+  on_date     TEXT,                                              -- 'YYYY-MM-DD'; NULL for asset_price and fee
+  type        TEXT NOT NULL CHECK (type IN ('buy','sell','down_payment','fee','asset_price')),
+  amount      INTEGER NOT NULL CHECK (amount > 0),               -- minor units
+  quantity    INTEGER CHECK (quantity > 0),                      -- x1000: 10 g = 10000
+  unit_price  INTEGER CHECK (unit_price > 0),                    -- minor units
+  note        TEXT,
+  created_at  TEXT NOT NULL,
+  updated_at  TEXT NOT NULL
+) STRICT;
+CREATE INDEX IF NOT EXISTS account_entries_account ON account_entries(account_id);
+
 -- Check-in loan balance = principal outstanding after the latest EMI (from the loan statement), not the live balance on the check-in date (D-044).
 
 -- ===== Group 6: goals (D-034) =====
@@ -266,5 +281,21 @@ CREATE TABLE IF NOT EXISTS commitments (
   updated_at  TEXT NOT NULL
 ) STRICT;
 CREATE INDEX IF NOT EXISTS commitments_profile ON commitments(profile_id);
+
+-- ===== Group 8: insights (D-130) =====
+-- One set of assumptions for the household. Targets in basis points, rates in parts per million.
+
+CREATE TABLE IF NOT EXISTS insight_assumptions (
+  key   TEXT PRIMARY KEY,
+  value INTEGER NOT NULL
+) STRICT;
+INSERT OR IGNORE INTO insight_assumptions (key, value) VALUES
+  ('emergency_months_min', 6), ('emergency_months_ideal', 12), ('emi_income_max_bp', 3000),
+  ('savings_rate_min_bp', 2000), ('debt_assets_max_bp', 4000), ('inflation_ppm', 60000), ('expected_return_ppm', 120000);
+
+-- Accounts Sir picked as the emergency fund; nothing is inferred.
+CREATE TABLE IF NOT EXISTS insight_emergency_accounts (
+  account_id TEXT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE
+) STRICT;
 
 -- End of P1 schema. F-4 summary is read-only; packs/overlay and backups are files.
