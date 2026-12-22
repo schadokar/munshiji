@@ -21,6 +21,7 @@ import (
 	"github.com/schadokar/munshiji/internal/usecase/export"
 	"github.com/schadokar/munshiji/internal/usecase/goal"
 	"github.com/schadokar/munshiji/internal/usecase/household"
+	"github.com/schadokar/munshiji/internal/usecase/insight"
 	"github.com/schadokar/munshiji/internal/usecase/ledger"
 	"github.com/schadokar/munshiji/internal/usecase/loan"
 	"github.com/schadokar/munshiji/internal/usecase/market"
@@ -41,6 +42,7 @@ type Deps struct {
 	Commitments *commitment.Service
 	Goals       *goal.Service
 	Report      *report.Service
+	Insights    *insight.Service
 	Catalogue   *catalogue.Service
 	Market      *market.Service
 	Backup      *backup.Service

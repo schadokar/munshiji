@@ -150,6 +150,15 @@ type Household struct {
 	UpdatedAt        string
 }
 
+type InsightAssumption struct {
+	Key   string
+	Value int64
+}
+
+type InsightEmergencyAccount struct {
+	AccountID string
+}
+
 type LoanDetail struct {
 	AccountID    string
 	Principal    int64

@@ -1,6 +1,6 @@
 import { test, expect, ownerAuth } from '../fixtures';
 import { request } from '@playwright/test';
-import { expectDrawerOpen, htmxIdle, openDrawerBy } from '../lib/ui';
+import { expectDrawerOpen, htmxIdle, openDrawerBy, profileId } from '../lib/ui';
 
 // The goals made here are archived at the end so the next browser starts from the same household.
 test.describe.configure({ mode: 'serial' });
@@ -108,4 +108,16 @@ test('G-10 unticking a member removes their accounts from the drawer, with a not
   await expect(row(page, 'Parag Parikh Flexi Cap')).toHaveCount(0);
   await expect(row(page, 'Kotak Savings')).toHaveCount(0);
   await expect(page.locator('[data-testid="dropped"]')).toContainText('Priya');
+});
+
+test('G-77 summary card: four cells in one row at 1440px; switching Scope changes the figures', async ({ page }, info) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/goals');
+  const cells = ['sum-funded', 'sum-monthly', 'sum-goals', 'sum-unalloc'].map((id) => page.locator(`[data-testid=goal-summary] [data-testid=${id}]`));
+  const tops = await Promise.all(cells.map(async (c) => (await c.boundingBox())!.y));
+  expect(new Set(tops).size).toBe(1);
+  await expect(cells[2].locator('.big')).toHaveText('2');
+  await page.goto(`/scope?to=${profileId('Priya')}&next=/goals`);
+  await expect(cells[2].locator('.big')).toHaveText('1'); // only the shared goal
+  await page.goto('/scope?to=household&next=/goals');
 });

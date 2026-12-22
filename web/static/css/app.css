@@ -303,9 +303,10 @@ body.open .drawer{transform:none}
 .rec .r{text-align:right}
 .rec .rr .del{height:24px;width:24px;padding:0;border:0;background:none;box-shadow:none;color:var(--muted);font-size:16px;line-height:1}
 .rec .rr .del:hover{color:var(--ink)}
-.rec .add input,.rec .add select{height:30px;min-width:0;width:100%;padding:0 6px;font-size:13px}
-.rec .add input:not([name=date]){text-align:right}
-.rec .add button.add{height:24px;width:24px;padding:0;font-size:16px;line-height:1}
+.rec .addf{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin-top:10px;align-items:end}
+.rec .addf label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--muted)}
+.rec .addf input,.rec .addf select{width:100%;min-width:0}
+.rec .addf button{grid-column:1/-1;justify-self:end}
 .rec .err{display:block;margin-top:4px}
 
 /* loans */
@@ -344,6 +345,18 @@ body.open .drawer{transform:none}
 .card:has(>.card-h)>.card-h+.rate,.card:has(>.card-h)>.card-h+div{border-top:0}
 
 /* goals */
+.gsum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:18px;padding:0;font-variant-numeric:tabular-nums}
+.gsum>div{display:flex;flex-direction:column;gap:6px;padding:16px 20px;min-width:0}
+.gsum>div+div{border-left:1px solid var(--line)}
+.gsum .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.gsum .big{font-size:20px;font-weight:600}
+.gsum .muted{font-size:12px;min-height:1.2em}
+.gsum .bar{margin:2px 0 0}
+@media (max-width:640px){
+  .gsum{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .gsum>div:nth-child(odd){border-left:0}
+  .gsum>div:nth-child(n+3){border-top:1px solid var(--line)}
+}
 .ggrid{display:grid;grid-template-columns:1fr;gap:18px;margin-bottom:18px}
 .goal{display:grid;grid-template-columns:1fr;gap:16px;font-variant-numeric:tabular-nums}
 @media (min-width:900px){

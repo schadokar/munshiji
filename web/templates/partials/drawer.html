@@ -91,13 +91,13 @@
     <div class="rh"><span>Date</span>{{if $t}}<span>Type</span>{{end}}<span class="r">₹</span><span class="r">{{.QtyLabel}}</span><span class="r">{{.PriceLabel}}</span><span></span></div>
     {{range .Rows}}<div class="rr" data-testid="entry-row"><span>{{.Date}}</span>{{if $t}}<span>{{if eq .Type "buy"}}Buy{{else}}Sell{{end}}</span>{{end}}<span class="r">{{compact .Amount}}</span><span class="r">{{or .Qty "—"}}</span><span class="r">{{if .Price}}{{compact .Price}}{{else}}—{{end}}</span>
       <button type="button" class="del" aria-label="Delete" title="Delete" hx-post="/accounts/{{$.AccountID}}/entries/{{.ID}}/delete" hx-target="#extra" hx-swap="outerHTML">×</button></div>{{end}}
-    <form class="rr add" data-testid="entry-form" hx-post="/accounts/{{.AccountID}}/entries" hx-target="#extra" hx-swap="outerHTML">
-      <input type="text" data-pick="date" pattern="\d{4}-\d{2}-\d{2}" placeholder="Date" inputmode="numeric" autocomplete="off" name="date" aria-label="Date" value="{{.V.Get "date"}}">
-      {{if $t}}<select name="type" aria-label="Type">{{range .Types}}<option value="{{.}}"{{if eq . ($.V.Get "type")}} selected{{end}}>{{if eq . "buy"}}Buy{{else}}Sell{{end}}</option>{{end}}</select>{{end}}
-      <input name="amount" aria-label="Amount" placeholder="₹" inputmode="decimal" value="{{.V.Get "amount"}}">
-      <input name="qty" aria-label="{{.QtyLabel}}" placeholder="{{.QtyLabel}}" inputmode="decimal" value="{{.V.Get "qty"}}">
-      <input name="price" aria-label="{{.PriceLabel}}" placeholder="{{.PriceLabel}}" inputmode="decimal" value="{{.V.Get "price"}}">
-      <button type="submit" class="add" aria-label="Add" title="Add">+</button>
+    <form class="addf" data-testid="entry-form" hx-post="/accounts/{{.AccountID}}/entries" hx-target="#extra" hx-swap="outerHTML">
+      <label><span>Date</span><input type="text" data-pick="date" pattern="\d{4}-\d{2}-\d{2}" placeholder="YYYY-MM-DD" inputmode="numeric" autocomplete="off" name="date" value="{{.V.Get "date"}}"></label>
+      {{if $t}}<label><span>Type</span><select name="type">{{range .Types}}<option value="{{.}}"{{if eq . ($.V.Get "type")}} selected{{end}}>{{if eq . "buy"}}Buy{{else}}Sell{{end}}</option>{{end}}</select></label>{{end}}
+      <label><span>Amount ₹</span><input name="amount" inputmode="decimal" value="{{.V.Get "amount"}}"></label>
+      <label><span>{{.QtyLabel}}</span><input name="qty" inputmode="decimal" value="{{.V.Get "qty"}}"></label>
+      <label><span>{{.PriceLabel}}</span><input name="price" inputmode="decimal" value="{{.V.Get "price"}}"></label>
+      <button type="submit">Add</button>
     </form>
     {{range $k, $v := .Errors}}<small class="err" data-testid="err-{{$k}}">{{$v}}</small>{{end}}
   </div>

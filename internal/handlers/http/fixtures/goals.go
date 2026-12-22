@@ -88,7 +88,7 @@ func goalInScope(g Goal, scope string) bool {
 func share(v int64, bp int) int64 { return v * int64(bp) / 10000 }
 
 // GoalsPage builds the cards for a scope. today fixes the "months to target" arithmetic.
-func GoalsPage(goals []Goal, accts []Acct, scope string, today time.Time, showArchived bool) view.GoalsPage {
+func GoalsPage(goals []Goal, accts []Acct, kinds map[string]models.Kind, scope string, today time.Time, showArchived bool) view.GoalsPage {
 	var pg view.GoalsPage
 	for _, g := range goals {
 		if !goalInScope(g, scope) {
@@ -102,7 +102,44 @@ func GoalsPage(goals []Goal, accts []Acct, scope string, today time.Time, showAr
 		}
 	}
 	pg.ArchivedCount, pg.ShowArchived = len(pg.Archived), showArchived
+	if len(pg.Cards) > 0 {
+		sum := summaryCard(pg.Cards, goals, accts, kinds, scope, today)
+		pg.Summary = &sum
+	}
 	return pg
+}
+
+// summaryCard mirrors goal.Summary (D-129); cards are the active goals in scope, in order.
+func summaryCard(cards []view.GoalCard, goals []Goal, accts []Acct, kinds map[string]models.Kind, scope string, today time.Time) view.GoalSummaryCard {
+	c := view.GoalSummaryCard{Goals: len(cards)}
+	var active []Goal
+	for _, g := range goals {
+		if !g.Archived && goalInScope(g, scope) {
+			active = append(active, g)
+		}
+	}
+	for i, k := range cards {
+		c.Funded += min(k.Value, k.Target)
+		c.Target += k.Target
+		c.PerMonth += k.PerMonth
+		if t, err := time.Parse("2006-01", active[i].Date); err != nil {
+			c.NoDate++
+		} else if monthKey(t) < monthKey(today) {
+			c.Past++
+		}
+		if k.Shared {
+			c.Shared++
+		}
+	}
+	c.Pct = int(math.Round(float64(c.Funded) * 100 / float64(c.Target)))
+	in := map[string]bool{}
+	for _, p := range ActiveProfiles() {
+		in[p.Slug()] = scope == "household" || scope == p.Slug()
+	}
+	for _, a := range Eligible(accts, kinds, in) {
+		c.Unallocated += share(a.Value, 10000-OthersBP(goals, "", a.ID))
+	}
+	return c.Finish()
 }
 
 func goalCard(g Goal, accts []Acct, today time.Time) view.GoalCard {
