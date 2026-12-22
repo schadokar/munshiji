@@ -182,7 +182,7 @@ func (s *Service) income(ctx context.Context, scope models.Scope) (income, saved
 		}
 		n++
 		income += m.Income.Minor
-		saved += m.Invested.Minor + m.PrincipalRepaid.Minor + m.AddedToCash.Minor
+		saved += m.Invested.Minor + m.AddedToCash.Minor
 	}
 	if n > 0 {
 		avg, avgSaved = income/int64(n), saved/int64(n)
