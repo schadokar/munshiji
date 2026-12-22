@@ -36,13 +36,13 @@
 
     <section class="card">
       <div class="card-h"><h3>EMIs by check-in</h3><span class="muted">interest = EMI paid − drop in outstanding</span></div>
-      <table><tr><th>Check-in</th><th>Paid</th><th>Interest</th><th>Principal</th><th>Outstanding</th><th>Rate</th></tr>
+      <table class="emit"><tr><th>Check-in</th><th>Paid</th><th>Interest</th><th>Principal</th><th>Outstanding</th><th>Rate</th></tr>
         {{range .Rows}}<tr data-testid="emi-row">
-          <td>{{.Date.Format "2 Jan 2006"}}{{if .Baseline}}<span class="note">baseline</span>{{end}}{{if .Prepaid}}<span class="note">prepaid {{inrShort .Prepaid}}</span>{{end}}</td>
-          <td>{{inr .Paid}}</td>
-          {{if .Baseline}}<td class="muted">—</td><td class="muted">—</td>
-          {{else}}<td>{{inr .Interest}}<span class="isplit" title="interest vs principal"><i style="width:{{.InterestPct}}%;background:var(--loans)"></i><i style="width:{{sub100 .InterestPct}}%;background:var(--income)"></i></span></td><td>{{inr .Principal}}</td>{{end}}
-          <td>{{inr .Outstanding}}</td><td>{{printf "%.2f" .Rate}}%</td></tr>{{end}}
+          <td data-col="date">{{.Date.Format "2 Jan 2006"}}{{if .Baseline}}<span class="note">baseline</span>{{end}}{{if .Prepaid}}<span class="note">prepaid {{inrShort .Prepaid}}</span>{{end}}</td>
+          <td data-col="paid" data-label="EMI">{{inr .Paid}}</td>
+          {{if .Baseline}}<td class="muted" data-col="interest" data-label="Interest">—</td><td class="muted" data-col="principal" data-label="Principal">—</td>
+          {{else}}<td data-col="interest" data-label="Interest">{{inr .Interest}}<span class="isplit" title="interest vs principal"><i style="width:{{.InterestPct}}%;background:var(--loans)"></i><i style="width:{{sub100 .InterestPct}}%;background:var(--income)"></i></span></td><td data-col="principal" data-label="Principal">{{inr .Principal}}</td>{{end}}
+          <td data-col="out" data-label="Outstanding">{{inr .Outstanding}}</td><td data-col="rate" data-label="Rate">{{printf "%.2f" .Rate}}%</td></tr>{{end}}
       </table>
     </section>
 

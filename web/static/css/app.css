@@ -424,6 +424,7 @@ button[disabled]{opacity:.5;cursor:not-allowed}
 .rtable .sub{display:block;font-size:12px;font-weight:400;text-transform:none;letter-spacing:0;color:var(--muted)}
 .rtable tfoot td{font-weight:600;border-top:var(--outline);border-bottom:0}
 .rtable .down{color:var(--spending-ink)}
+.rtable td[data-col=emi]{display:none} /* shown on phones only (D-128) */
 .pctbar{display:block;height:6px;margin-top:3px;border:1px solid var(--line);border-radius:99px;overflow:hidden;background:var(--surface)}
 .pctbar i{display:block;height:100%}
 .missing{display:inline-block;margin-left:8px;font-size:11px;padding:0 6px;border-radius:4px;border:1px solid var(--line);background:var(--loans-soft)}
@@ -582,4 +583,94 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
   #goalform{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
   .rec,.rec.t{--cols:84px 1fr 1fr 1fr 28px}
   .rec.t{--cols:84px 56px 1fr 1fr 1fr 28px}
+  /* rows instead of tables: name + kind/owner left, value + gain right; secondary columns hidden */
+  .nwline{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .nwline>:first-child,.nwline .asof{grid-column:1/-1}
+  .nwline .asof{margin-left:0}
+  .acctfoot,.card-h,.pagehead{flex-wrap:wrap}
+  .arow,.solo .arow{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"nm nm val" "kind owner metric";gap:2px 8px;padding:10px 14px;min-height:60px}
+  .arow.h,.arow .tg,.arow .basis,.arow .chg,.arow .av,.arow.grp>:not(.gt):not([data-testid=grp-total]){display:none}
+  .arow>.nm{grid-area:nm;font-weight:600}
+  .arow>.kind,.arow>.owner,.arow>.metric{font-size:12px;color:var(--muted)}
+  .arow>.kind{grid-area:kind}
+  .arow>.owner{grid-area:owner}
+  .arow>.owner::before{content:"· "}
+  .arow>.val{grid-area:val;font-weight:600}
+  .arow>.metric{grid-area:metric}
+  .arow .kind .ic{display:none}
+  .arow.grp{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"nm val";min-height:40px}
+  .arow.grp>.gt{grid-area:nm}
+  .arow.grp>[data-testid=grp-total]{grid-area:val;font-weight:600}
+  .arow.child{padding-left:32px}
+  .arow.child .nm{padding-left:0}
+  .arow2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 14px}
+  .arow2 b{display:block}
+  .arow2>span:last-child{text-align:right}
+  .arow2>span:last-child>.muted{display:block;font-size:12px}
+  .sep{display:none}
+  .srow{flex-wrap:wrap;padding:10px 14px}
+  .srow>div:first-child{flex:1 1 140px;min-width:140px}
+  .setwrap,.loans,.cipage{grid-template-columns:minmax(0,1fr)}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .row,.row.hasinv,.row.rm,.row.con{grid-template-columns:minmax(0,1fr) 120px;gap:4px 10px}
+  .row>.name,.row.con>.entries{grid-column:1/-1}
+  .row .amt{width:100%;min-width:0}
+  .card .field input.wideinput{width:100%}
+  .setpanel .kv{gap:2px 12px;padding:8px 14px}
+  .setpanel .kv>:last-child{min-width:0;overflow-wrap:anywhere;text-align:right}
+  .range{flex-wrap:wrap}
+  .range label{flex:1 1 130px}
+  .range input{min-width:0;flex:1}
+  /* History: month + spent, then date + profile + Edit */
+  .rtable,.rtable tbody,.rtable tfoot{display:block}
+  .rtable thead,.rtable tr:has(>th),.emit tr:has(>th){display:none}
+  .rtable.cilist tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"mo fl sp" "da pr ed";gap:2px 10px;padding:10px 14px;border-top:var(--outline)}
+  .rtable.cilist td[data-col]{padding:0;height:auto;border:0;text-align:left;white-space:normal}
+  .rtable.cilist td[data-col=month]{grid-area:mo;font-weight:600}
+  .rtable.cilist td[data-col=flag]{grid-area:fl}
+  .rtable.cilist td[data-col=spent]{grid-area:sp;text-align:right;font-weight:600}
+  .rtable.cilist td[data-col=date]{grid-area:da;color:var(--muted);font-size:12px}
+  .rtable.cilist td[data-col=profile]{grid-area:pr;color:var(--muted);font-size:12px}
+  .rtable.cilist td[data-col=edit]{grid-area:ed;text-align:right}
+  .rtable.cilist td[data-col=untracked]{display:none}
+  .rtable.cilist td.empty{padding:16px 0}
+  /* Reports: one card per month (2x2 amounts), a totals card, timeline rows */
+  .tablecard:has(.mo){overflow:visible;background:none;border:0;box-shadow:none}
+  .tablecard tr.mo{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;padding:14px;margin-bottom:12px;background:var(--surface);border:var(--outline);border-radius:var(--radius);box-shadow:var(--shadow-card)}
+  .tablecard tr.mo>td{display:block;height:auto;padding:0;border:0;text-align:left;white-space:normal;font-weight:600}
+  .tablecard tr.mo>td:first-child{grid-column:1/-1;font-size:15px}
+  .tablecard tr.mo>td[data-label]::before{content:attr(data-label);display:block;font-size:12px;font-weight:400;color:var(--muted)}
+  .tablecard tr.mo>td[data-col=bills],.tablecard tr.mo>td[data-col=cash],.tablecard tr.mo>td[data-col$=pct]{display:none}
+  .tablecard tr.mo>td[data-col=emi]{display:block}
+  .tablecard tr.tl{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"d v" "d c";gap:2px 12px;padding:10px 14px;border-top:var(--outline)}
+  .tablecard tr.tl>td{display:block;height:auto;padding:0;border:0;white-space:normal}
+  .tablecard tr.tl>td:nth-child(1){grid-area:d;text-align:left}
+  .tablecard tr.tl>td:nth-child(2){grid-area:v;font-weight:600}
+  .tablecard tr.tl>td:nth-child(3){grid-area:c;font-size:12px}
+  .tablecard tr.tl>td:nth-child(n+4){display:none}
+  .card:has(>.card-h) table{width:100%;margin:0}
+  /* Loans */
+  .dh{flex-wrap:wrap}
+  .dh .spacer{flex:1 0 100%;height:0}
+  .dh>.btn,.dh>button{flex:1 1 40%}
+  .stats{grid-template-columns:1fr 1fr}
+  .stat{padding:12px 14px;min-width:0}
+  .stat:nth-child(-n+3){border-top:1px solid var(--line)}
+  .stat:nth-child(-n+2){border-top:0}
+  .stat .v{font-size:17px;overflow-wrap:anywhere}
+  .card table.emit tr{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;padding:10px 14px;border-top:var(--outline)}
+  .card table.emit td{display:block;height:auto;padding:0;border:0;text-align:left;font-size:13px}
+  .card table.emit td[data-col=date]{font-weight:600;font-size:14px}
+  .card table.emit td[data-col=paid],.card table.emit td[data-col=principal],.card table.emit td[data-col=rate]{text-align:right}
+  .card table.emit td[data-col=paid]{font-weight:600}
+  .emit td[data-label]::before{content:attr(data-label) " ";color:var(--muted);font-size:12px}
+  .emit .isplit{display:none}
+  /* goal drawer funding rows: name + value, then usage + %, no header */
+  .atable .ar{grid-template-columns:minmax(0,1fr) 84px 28px;grid-template-areas:"n v x" "s p p"}
+  .atable .ar.h{display:none}
+  .atable .ar>:nth-child(1){grid-area:n}
+  .atable .ar>:nth-child(2){grid-area:v;text-align:right}
+  .atable .ar>:nth-child(3){grid-area:s}
+  .atable .ar>:nth-child(4){grid-area:p}
+  .atable .ar>:nth-child(5){grid-area:x}
 }
