@@ -214,6 +214,21 @@ CREATE TABLE IF NOT EXISTS loan_rates (
   created_at      TEXT NOT NULL,
   PRIMARY KEY (account_id, effective_from)
 ) STRICT;
+-- Optional records on an account (D-127): buys/sells, down payment, fee, asset price. Never read into totals.
+CREATE TABLE IF NOT EXISTS account_entries (
+  id          TEXT PRIMARY KEY,
+  account_id  TEXT NOT NULL REFERENCES accounts(id),
+  on_date     TEXT,                                              -- 'YYYY-MM-DD'; NULL for asset_price and fee
+  type        TEXT NOT NULL CHECK (type IN ('buy','sell','down_payment','fee','asset_price')),
+  amount      INTEGER NOT NULL CHECK (amount > 0),               -- minor units
+  quantity    INTEGER CHECK (quantity > 0),                      -- x1000: 10 g = 10000
+  unit_price  INTEGER CHECK (unit_price > 0),                    -- minor units
+  note        TEXT,
+  created_at  TEXT NOT NULL,
+  updated_at  TEXT NOT NULL
+) STRICT;
+CREATE INDEX IF NOT EXISTS account_entries_account ON account_entries(account_id);
+
 -- Check-in loan balance = principal outstanding after the latest EMI (from the loan statement), not the live balance on the check-in date (D-044).
 
 -- ===== Group 6: goals (D-034) =====

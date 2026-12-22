@@ -1,6 +1,10 @@
 package view
 
-import "github.com/schadokar/munshiji/internal/models"
+import (
+	"net/url"
+
+	"github.com/schadokar/munshiji/internal/models"
+)
 
 // AcctRow is one account line on the Accounts page.
 type AcctRow struct {
@@ -106,4 +110,24 @@ type AccountDrawer struct {
 	EMITouched                               bool
 	Errors                                   map[string]string
 	GoalsText, HistoryHref                   string
+	AssetPrice, DownPayment, DownDate, Fee   string   // loan records (D-127)
+	ExtraCount                               int      // records saved, for the "· N records" header
+	ExtraOpen                                bool     // the loan fields hold an error
+	Records                                  *Records // buys and sells; edit of gold, funds and stocks only
+}
+
+// EntryRow is one saved buy or sell. Qty is text like "10"; Amount and Price are minor units.
+type EntryRow struct {
+	ID, Date, Type, Qty string
+	Amount, Price       int64
+}
+
+// Records is the "Additional details" block of a holding, swapped in place after each add or delete.
+type Records struct {
+	AccountID, Unit, QtyLabel, PriceLabel string
+	Types                                 []string
+	Rows                                  []EntryRow
+	V                                     url.Values // the add form as typed
+	Errors                                map[string]string
+	Open                                  bool // open after an add or delete
 }

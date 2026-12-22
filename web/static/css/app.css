@@ -293,6 +293,10 @@ body.open .drawer{transform:none}
 .dfoot button{padding:0 12px}
 .dfoot .hist{font-size:12px;white-space:nowrap}
 .archive{padding:0 18px 18px}
+.extra{margin:8px 18px}
+.extra summary{cursor:pointer}
+.entry{display:flex;gap:10px;align-items:baseline;padding:4px 0}
+.entry .linkbtn{margin-left:auto}
 
 /* loans */
 .loans{display:grid;grid-template-columns:260px minmax(0,1fr);gap:18px;align-items:start}

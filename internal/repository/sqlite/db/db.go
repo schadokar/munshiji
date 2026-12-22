@@ -36,6 +36,12 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.deactivateStaleCatalogueStmt, err = db.PrepareContext(ctx, deactivateStaleCatalogue); err != nil {
 		return nil, fmt.Errorf("error preparing query DeactivateStaleCatalogue: %w", err)
 	}
+	if q.deleteAccountEntriesByTypeStmt, err = db.PrepareContext(ctx, deleteAccountEntriesByType); err != nil {
+		return nil, fmt.Errorf("error preparing query DeleteAccountEntriesByType: %w", err)
+	}
+	if q.deleteAccountEntryStmt, err = db.PrepareContext(ctx, deleteAccountEntry); err != nil {
+		return nil, fmt.Errorf("error preparing query DeleteAccountEntry: %w", err)
+	}
 	if q.deleteAllSessionsStmt, err = db.PrepareContext(ctx, deleteAllSessions); err != nil {
 		return nil, fmt.Errorf("error preparing query DeleteAllSessions: %w", err)
 	}
@@ -111,6 +117,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.insertAccountStmt, err = db.PrepareContext(ctx, insertAccount); err != nil {
 		return nil, fmt.Errorf("error preparing query InsertAccount: %w", err)
 	}
+	if q.insertAccountEntryStmt, err = db.PrepareContext(ctx, insertAccountEntry); err != nil {
+		return nil, fmt.Errorf("error preparing query InsertAccountEntry: %w", err)
+	}
 	if q.insertBalanceStmt, err = db.PrepareContext(ctx, insertBalance); err != nil {
 		return nil, fmt.Errorf("error preparing query InsertBalance: %w", err)
 	}
@@ -161,6 +170,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.insertTagStmt, err = db.PrepareContext(ctx, insertTag); err != nil {
 		return nil, fmt.Errorf("error preparing query InsertTag: %w", err)
+	}
+	if q.listAccountEntriesStmt, err = db.PrepareContext(ctx, listAccountEntries); err != nil {
+		return nil, fmt.Errorf("error preparing query ListAccountEntries: %w", err)
 	}
 	if q.listAccountsStmt, err = db.PrepareContext(ctx, listAccounts); err != nil {
 		return nil, fmt.Errorf("error preparing query ListAccounts: %w", err)
@@ -307,6 +319,16 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing deactivateStaleCatalogueStmt: %w", cerr)
 		}
 	}
+	if q.deleteAccountEntriesByTypeStmt != nil {
+		if cerr := q.deleteAccountEntriesByTypeStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing deleteAccountEntriesByTypeStmt: %w", cerr)
+		}
+	}
+	if q.deleteAccountEntryStmt != nil {
+		if cerr := q.deleteAccountEntryStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing deleteAccountEntryStmt: %w", cerr)
+		}
+	}
 	if q.deleteAllSessionsStmt != nil {
 		if cerr := q.deleteAllSessionsStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing deleteAllSessionsStmt: %w", cerr)
@@ -432,6 +454,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing insertAccountStmt: %w", cerr)
 		}
 	}
+	if q.insertAccountEntryStmt != nil {
+		if cerr := q.insertAccountEntryStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing insertAccountEntryStmt: %w", cerr)
+		}
+	}
 	if q.insertBalanceStmt != nil {
 		if cerr := q.insertBalanceStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing insertBalanceStmt: %w", cerr)
@@ -515,6 +542,11 @@ func (q *Queries) Close() error {
 	if q.insertTagStmt != nil {
 		if cerr := q.insertTagStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing insertTagStmt: %w", cerr)
+		}
+	}
+	if q.listAccountEntriesStmt != nil {
+		if cerr := q.listAccountEntriesStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listAccountEntriesStmt: %w", cerr)
 		}
 	}
 	if q.listAccountsStmt != nil {
@@ -760,6 +792,8 @@ type Queries struct {
 	countHouseholdsStmt            *sql.Stmt
 	countSessionsStmt              *sql.Stmt
 	deactivateStaleCatalogueStmt   *sql.Stmt
+	deleteAccountEntriesByTypeStmt *sql.Stmt
+	deleteAccountEntryStmt         *sql.Stmt
 	deleteAllSessionsStmt          *sql.Stmt
 	deleteCheckinStmt              *sql.Stmt
 	deleteCommitmentStmt           *sql.Stmt
@@ -785,6 +819,7 @@ type Queries struct {
 	getTagStmt                     *sql.Stmt
 	getTransactionStmt             *sql.Stmt
 	insertAccountStmt              *sql.Stmt
+	insertAccountEntryStmt         *sql.Stmt
 	insertBalanceStmt              *sql.Stmt
 	insertCategoryStmt             *sql.Stmt
 	insertCheckinStmt              *sql.Stmt
@@ -802,6 +837,7 @@ type Queries struct {
 	insertProfileStmt              *sql.Stmt
 	insertSessionStmt              *sql.Stmt
 	insertTagStmt                  *sql.Stmt
+	listAccountEntriesStmt         *sql.Stmt
 	listAccountsStmt               *sql.Stmt
 	listBalancesStmt               *sql.Stmt
 	listCategoriesStmt             *sql.Stmt
@@ -852,6 +888,8 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		countHouseholdsStmt:            q.countHouseholdsStmt,
 		countSessionsStmt:              q.countSessionsStmt,
 		deactivateStaleCatalogueStmt:   q.deactivateStaleCatalogueStmt,
+		deleteAccountEntriesByTypeStmt: q.deleteAccountEntriesByTypeStmt,
+		deleteAccountEntryStmt:         q.deleteAccountEntryStmt,
 		deleteAllSessionsStmt:          q.deleteAllSessionsStmt,
 		deleteCheckinStmt:              q.deleteCheckinStmt,
 		deleteCommitmentStmt:           q.deleteCommitmentStmt,
@@ -877,6 +915,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		getTagStmt:                     q.getTagStmt,
 		getTransactionStmt:             q.getTransactionStmt,
 		insertAccountStmt:              q.insertAccountStmt,
+		insertAccountEntryStmt:         q.insertAccountEntryStmt,
 		insertBalanceStmt:              q.insertBalanceStmt,
 		insertCategoryStmt:             q.insertCategoryStmt,
 		insertCheckinStmt:              q.insertCheckinStmt,
@@ -894,6 +933,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		insertProfileStmt:              q.insertProfileStmt,
 		insertSessionStmt:              q.insertSessionStmt,
 		insertTagStmt:                  q.insertTagStmt,
+		listAccountEntriesStmt:         q.listAccountEntriesStmt,
 		listAccountsStmt:               q.listAccountsStmt,
 		listBalancesStmt:               q.listBalancesStmt,
 		listCategoriesStmt:             q.listCategoriesStmt,

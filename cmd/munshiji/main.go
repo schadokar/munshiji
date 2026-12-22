@@ -41,6 +41,7 @@ import (
 	"github.com/schadokar/munshiji/internal/usecase/ledger"
 	"github.com/schadokar/munshiji/internal/usecase/loan"
 	"github.com/schadokar/munshiji/internal/usecase/market"
+	"github.com/schadokar/munshiji/internal/usecase/record"
 	"github.com/schadokar/munshiji/internal/usecase/report"
 	"github.com/schadokar/munshiji/internal/version"
 )
@@ -109,7 +110,7 @@ func newApp(ctx context.Context, cfg config.Config) (*app, error) {
 	loans := loan.New(sqlite.NewLoanStore(db), ck, profiles, clk)
 	web := handlers.Deps{
 		Backup: bk, DataDir: cfg.DataDir, Export: export.New(ck, ledgerStore, ledgerStore, profiles, packs, csvexport.Encoder{}),
-		Auth: authSvc, Household: hh, Checkins: ck, Loans: loans, Catalogue: c, Market: packs, Clock: clk, Version: version.Version,
+		Auth: authSvc, Household: hh, Checkins: ck, Loans: loans, Records: record.New(sqlite.NewRecordStore(db), ledgerStore, clk), Catalogue: c, Market: packs, Clock: clk, Version: version.Version,
 		Ledger:      ledger.New(ledgerStore, profiles, tags, sqlite.NewCatalogueStore(db), packs, clk),
 		Commitments: commitment.New(sqlite.NewCommitmentStore(db), ledgerStore, profiles, clk),
 		Goals:       goal.New(sqlite.NewGoalStore(db), ledgerStore, profiles, ck, packs, clk),

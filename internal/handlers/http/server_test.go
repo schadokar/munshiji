@@ -34,6 +34,7 @@ import (
 	"github.com/schadokar/munshiji/internal/usecase/ledger"
 	"github.com/schadokar/munshiji/internal/usecase/loan"
 	"github.com/schadokar/munshiji/internal/usecase/market"
+	"github.com/schadokar/munshiji/internal/usecase/record"
 	"github.com/schadokar/munshiji/internal/usecase/report"
 )
 
@@ -81,7 +82,7 @@ func newEnv(t *testing.T) *env {
 	deps := Deps{
 		Backup: bk, DataDir: dataDir, Export: export.New(ck, ledgerStore, ledgerStore, profiles, packs, csvexport.Encoder{}),
 		Auth: auth.New(sqlite.NewAuthStore(db), clk, packs, catalogueSvc), Household: household.New(profiles, tags, clk),
-		Ledger: ledger.New(ledgerStore, profiles, tags, sqlite.NewCatalogueStore(db), packs, clk), Checkins: ck, Loans: loans,
+		Ledger: ledger.New(ledgerStore, profiles, tags, sqlite.NewCatalogueStore(db), packs, clk), Checkins: ck, Loans: loans, Records: record.New(sqlite.NewRecordStore(db), ledgerStore, clk),
 		Commitments: commitment.New(sqlite.NewCommitmentStore(db), ledgerStore, profiles, clk),
 		Goals:       goal.New(sqlite.NewGoalStore(db), ledgerStore, profiles, ck, packs, clk), Report: report.New(ck, ledgerStore, profiles, loans, packs),
 		Catalogue: catalogueSvc, Market: packs, Clock: clk, Version: "v-test", Log: slog.New(slog.NewTextHandler(io.Discard, nil)),

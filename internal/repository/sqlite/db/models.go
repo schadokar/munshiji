@@ -25,6 +25,19 @@ type Account struct {
 	UpdatedAt       string
 }
 
+type AccountEntry struct {
+	ID        string
+	AccountID string
+	OnDate    sql.NullString
+	Type      string
+	Amount    int64
+	Quantity  sql.NullInt64
+	UnitPrice sql.NullInt64
+	Note      sql.NullString
+	CreatedAt string
+	UpdatedAt string
+}
+
 type CatalogueItem struct {
 	ID        string
 	Market    string

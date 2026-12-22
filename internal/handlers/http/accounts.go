@@ -14,6 +14,7 @@ import (
 	"github.com/schadokar/munshiji/internal/models"
 	"github.com/schadokar/munshiji/internal/usecase/ledger"
 	"github.com/schadokar/munshiji/internal/usecase/loan"
+	"github.com/schadokar/munshiji/internal/usecase/record"
 )
 
 type acctView struct {
@@ -323,7 +324,8 @@ func (s *Server) drawerFor(r *http.Request, c *reqCtx, v url.Values, editID stri
 		Kind: kind, KindLabel: k.Label, Owner: owner, Solo: c.ScopeID != "household", Currency: v.Get("currency"), Tag: v.Get("tag"), Parent: v.Get("parent"),
 		KindGroups: view.KindGroups(list), Currencies: currencies, Errors: errs,
 		CatalogueID: v.Get("catalogue_id"), Principal: v.Get("principal"), Rate: v.Get("rate"), Tenure: v.Get("tenure"),
-		Start: v.Get("start"), EMI: v.Get("emi"), EMITouched: v.Get("emi_touched") == "1", CreditCard: kind == "credit_card", Limit: v.Get("limit")}
+		Start: v.Get("start"), AssetPrice: v.Get("asset_price"), DownPayment: v.Get("down_payment"), DownDate: v.Get("down_date"), Fee: v.Get("fee"),
+		ExtraOpen: errs["asset_price"]+errs["down_payment"]+errs["down_date"]+errs["fee"] != "", EMI: v.Get("emi"), EMITouched: v.Get("emi_touched") == "1", CreditCard: kind == "credit_card", Limit: v.Get("limit")}
 	if d.Currency == "" {
 		d.Currency = string(s.Market.Pack().BaseCurrency)
 	}
@@ -366,8 +368,22 @@ func (s *Server) drawerFor(r *http.Request, c *reqCtx, v url.Values, editID stri
 			}
 		}
 	}
+	for _, f := range []string{"asset_price", "down_payment", "fee"} {
+		if k.Class == "loan" && strings.TrimSpace(v.Get(f)) != "" {
+			d.ExtraCount++
+		}
+	}
 	if d.Edit {
 		d.Title = "Edit account"
+		if k.Class != "loan" && len(record.Types(kind, k.Class)) > 0 {
+			a, err := s.Ledger.GetAccount(ctx, models.ID(editID))
+			if err != nil {
+				return d, err
+			}
+			if d.Records, err = s.recordsFor(r, c, a, url.Values{}, nil, false); err != nil {
+				return d, err
+			}
+		}
 		if kind != "brokerage" { // a brokerage has no timeline (idle cash only)
 			d.HistoryHref = "/reports?tab=timeline&account=" + editID
 		}
@@ -434,6 +450,16 @@ func (s *Server) editGet(w http.ResponseWriter, r *http.Request, c *reqCtx) erro
 		v.Set("tenure", strconv.Itoa(l.TenureMonths))
 		v.Set("start", l.StartOn)
 		v.Set("emi", amountText(l.EMI))
+		entries, err := s.Records.List(ctx, c.Scope, a.ID)
+		if err != nil {
+			return err
+		}
+		for _, e := range entries {
+			v.Set(e.Type, amountText(e.Amount))
+			if e.Type == "down_payment" {
+				v.Set("down_date", e.OnDate)
+			}
+		}
 	}
 	d, err := s.drawerFor(r, c, v, string(a.ID), nil)
 	if err != nil {
@@ -550,6 +576,7 @@ func (s *Server) accountSave(w http.ResponseWriter, r *http.Request, c *reqCtx) 
 		}
 	}
 	var terms *models.LoanTerms
+	var fields record.LoanFields
 	if kindOK && k.Class == "loan" {
 		terms = &models.LoanTerms{}
 		var ok bool
@@ -578,17 +605,24 @@ func (s *Server) accountSave(w http.ResponseWriter, r *http.Request, c *reqCtx) 
 		} else if f, ok := emiFor(v); ok {
 			terms.EMI = int64(math.Round(f)) * 100 // not typed: the formula's figure
 		}
+		fields = loanFields(v, errs)
 	}
 	if len(errs) == 0 {
 		var err error
+		id := editID
 		if editID != "" {
 			err = s.Ledger.EditAccount(ctx, editID, ledger.EditAccountInput{Name: name, Kind: cur.Kind, TagID: tagID, CreditLimit: limit, CatalogueItemID: cur.CatalogueItemID})
 			if err == nil && terms != nil {
 				err = s.Loans.EditTerms(ctx, editID, loan.TermsInput{Principal: terms.Principal, TenureMonths: terms.TenureMonths, StartOn: terms.StartOn, EMI: terms.EMI})
 			}
 		} else {
-			_, err = s.Ledger.CreateAccount(ctx, ledger.CreateAccountInput{ProfileID: models.ID(v.Get("owner")), Name: name, Kind: v.Get("kind"),
+			var a models.Account
+			a, err = s.Ledger.CreateAccount(ctx, ledger.CreateAccountInput{ProfileID: models.ID(v.Get("owner")), Name: name, Kind: v.Get("kind"),
 				Currency: v.Get("currency"), TagID: tagID, CreditLimit: limit, ParentID: models.ID(v.Get("parent")), CatalogueItemID: v.Get("catalogue_id"), Loan: terms})
+			id = a.ID
+		}
+		if err == nil && terms != nil {
+			err = s.Records.SetLoanFields(ctx, c.Scope, id, fields)
 		}
 		switch {
 		case err == nil:

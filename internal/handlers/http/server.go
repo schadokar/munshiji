@@ -24,6 +24,7 @@ import (
 	"github.com/schadokar/munshiji/internal/usecase/ledger"
 	"github.com/schadokar/munshiji/internal/usecase/loan"
 	"github.com/schadokar/munshiji/internal/usecase/market"
+	"github.com/schadokar/munshiji/internal/usecase/record"
 	"github.com/schadokar/munshiji/internal/usecase/report"
 	"github.com/schadokar/munshiji/web"
 )
@@ -36,6 +37,7 @@ type Deps struct {
 	Ledger      *ledger.Service
 	Checkins    *checkin.Service
 	Loans       *loan.Service
+	Records     *record.Service
 	Commitments *commitment.Service
 	Goals       *goal.Service
 	Report      *report.Service
@@ -111,6 +113,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /accounts/{id}/edit", s.guarded(s.editGet))
 	mux.HandleFunc("POST /accounts", s.guarded(s.accountSave))
 	mux.HandleFunc("POST /accounts/{id}/archive", s.guarded(s.accountArchive))
+	mux.HandleFunc("POST /accounts/{id}/entries", s.guarded(s.entryAdd))
+	mux.HandleFunc("POST /accounts/{id}/entries/{eid}/delete", s.guarded(s.entryDelete))
 	mux.HandleFunc("GET /catalogue/search", s.guarded(s.catalogueSearch))
 
 	mux.HandleFunc("GET /loans", s.guarded(s.loansPage))
