@@ -664,7 +664,8 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
   .card table.emit td[data-col=paid],.card table.emit td[data-col=principal],.card table.emit td[data-col=rate]{text-align:right}
   .card table.emit td[data-col=paid]{font-weight:600}
   .emit td[data-label]::before{content:attr(data-label) " ";color:var(--muted);font-size:12px}
-  .emit .isplit{display:none}
+  .emit .isplit,.card table.emit tr:has(>th){display:none}
+  .two:has(>.terms){grid-template-columns:minmax(0,1fr)}
   /* goal drawer funding rows: name + value, then usage + %, no header */
   .atable .ar{grid-template-columns:minmax(0,1fr) 84px 28px;grid-template-areas:"n v x" "s p p"}
   .atable .ar.h{display:none}
