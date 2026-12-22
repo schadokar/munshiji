@@ -17,9 +17,19 @@ type Store interface {
 	ReplaceEmergencyAccounts(ctx context.Context, scope models.Scope, ids []models.ID) error
 }
 
-type Service struct{ store Store }
+type Service struct {
+	store       Store
+	commitments Commitments
+	ledger      Ledger
+	loans       Loans
+	report      Report
+	packs       Packs
+	clock       models.Clock
+}
 
-func New(store Store) *Service { return &Service{store} }
+func New(store Store, c Commitments, l Ledger, loans Loans, r Report, p Packs, clk models.Clock) *Service {
+	return &Service{store, c, l, loans, r, p, clk}
+}
 
 // SetAssumptions validates the whole set (the page saves all seven together) and stores it.
 func (s *Service) SetAssumptions(ctx context.Context, a models.Assumptions) error {

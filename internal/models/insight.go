@@ -10,3 +10,37 @@ type Assumptions struct {
 	InflationPPM         int64
 	ExpectedReturnPPM    int64
 }
+
+// Ratio is one discipline ratio against its target. Value and Target are basis points of income or assets,
+// except emergency cover, which is tenths of a month. Empty means there was nothing to divide by; Reason says why.
+type Ratio struct {
+	Value  int64
+	Target int64
+	OK     bool
+	Ideal  bool // emergency cover only: at or above the ideal months
+	Empty  bool
+	Reason string
+}
+
+// Change is a move between two net worth points. BP is 0 when the earlier point is not above zero.
+type Change struct {
+	Minor int64
+	BP    int64
+	OK    bool // false: no earlier point to compare with
+}
+
+// Growth is read from the net worth series. CAGR is a fraction (0.5 = 50%) and only meaningful when HasCAGR.
+type Growth struct {
+	MoM, YoY       Change
+	CAGR           float64
+	HasCAGR        bool
+	ShortHistory   bool  // under 12 months between the first and latest point
+	AvgMonthlyGain int64 // over the last 12 months, or the whole history when shorter; rounded to the rupee
+}
+
+// Insights is the Scope's ratios and growth. Essentials (monthly) and AvgIncome are kept for the future-needs step.
+type Insights struct {
+	Essentials, AvgIncome                              int64
+	EmergencyCover, EMIIncome, SavingsRate, DebtAssets Ratio
+	Growth                                             Growth
+}

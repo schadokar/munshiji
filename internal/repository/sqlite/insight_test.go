@@ -46,7 +46,7 @@ func TestInsight_T78_2_SetValidates(t *testing.T) {
 	e := newLedgerEnv(t)
 	ctx := context.Background()
 	store := NewInsightStore(e.db)
-	svc := insight.New(store)
+	svc := insight.New(store, nil, nil, nil, nil, nil, nil) // SetAssumptions needs only the store
 	ok := models.Assumptions{EmergencyMonthsMin: 6, EmergencyMonthsIdeal: 12, EMIIncomeMaxBP: 3000, SavingsRateMinBP: 2000, DebtAssetsMaxBP: 4000, InflationPPM: 60000, ExpectedReturnPPM: 120000}
 	bad := map[string]func(a *models.Assumptions){
 		"min 0":            func(a *models.Assumptions) { a.EmergencyMonthsMin = 0 },
