@@ -51,6 +51,7 @@ test('T-70.4 Take snapshot sits in the Dashboard header, not the top bar', async
   await expect(b).toBeVisible();
   const box = (await b.boundingBox())!;
   expect(box.width).toBeGreaterThan(390 - 2 * 24 - 2);
+  expect(box.height).toBeGreaterThanOrEqual(44);
 });
 
 test('T-70.5 inputs and selects are at least 16px and 44px', async ({ page }) => {

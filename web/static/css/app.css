@@ -548,7 +548,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
   .content{padding:16px 14px}
   .phead{flex-direction:column;align-items:stretch;gap:12px}
   .phead>div+*{display:flex;gap:8px}
-  .phead>div+*>*,.phead>.btn{flex:1}
+  .phead>div+*>*{flex:1}
   input:not([type=checkbox]):not([type=radio]),select{font-size:16px;height:44px}
   button,.btn{height:44px}
   /* tab bar; More and the scope menu open as bottom sheets */
