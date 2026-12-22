@@ -18,9 +18,9 @@ func txt(s string) InsightPart { return InsightPart{Text: s} }
 
 // InsightRatio is one health card. Status: ok | short | empty.
 type InsightRatio struct {
-	ID, Label, Value, Status, Text string
-	Note                           []InsightPart // the figures behind the value; Title is the full amount
-	PickLink                       bool          // empty emergency cover: link to the picker
+	ID, Label, Value, Status, Text, Tip string
+	Note                                []InsightPart // the figures behind the value; Title is the full amount
+	PickLink                            bool          // empty emergency cover: link to the picker
 }
 
 type InsightChange struct {
@@ -44,6 +44,7 @@ type InsightForm struct{ MinMonths, IdealMonths, EMIMax, SavingsMin, DebtMax, In
 
 // InsightChart is the projection chart's JSON. Points are [month, rupees]; the page uses a log axis only when every value is above zero.
 type InsightChart struct {
+	Log     bool            `json:"log"` // every value above zero
 	History [][2]any        `json:"history"`
 	Path    [][2]any        `json:"path"`
 	Markers []InsightMarker `json:"markers"`
@@ -52,7 +53,8 @@ type InsightChart struct {
 type InsightMarker struct {
 	Label   string `json:"label"`
 	Target  int64  `json:"target"`
-	Month   string `json:"month"` // "" when reached or no ETA
+	Month   string `json:"month"`  // "" when reached or no ETA
+	Months  int    `json:"months"` // from now
 	Reached bool   `json:"reached"`
 }
 
@@ -113,8 +115,8 @@ func change(c models.Change) InsightChange {
 func NewInsights(in models.Insights, a models.Assumptions) InsightsPage {
 	pg := InsightsPage{MinMonths: a.EmergencyMonthsMin, IdealMonths: a.EmergencyMonthsIdeal, Inflation: ppm(a.InflationPPM)}
 	months := func(tenths int64) string { return trim(float64(tenths)/10) + " mo" }
-	add := func(id, label string, r models.Ratio, value, target string, note ...InsightPart) {
-		c := InsightRatio{ID: id, Label: label, Value: "—", Note: note}
+	add := func(id, label, tip string, r models.Ratio, value, target string, note ...InsightPart) {
+		c := InsightRatio{ID: id, Label: label, Tip: tip, Value: "—", Note: note}
 		switch {
 		case r.Empty:
 			c.Status, c.Text = "empty", strings.ToUpper(r.Reason[:1])+r.Reason[1:]
@@ -129,11 +131,11 @@ func NewInsights(in models.Insights, a models.Assumptions) InsightsPage {
 		pg.Ratios = append(pg.Ratios, c)
 	}
 	er, ei, sr, dr := in.EmergencyCover, in.EMIIncome, in.SavingsRate, in.DebtAssets
-	add("emergency", "Emergency cover", er, months(er.Value), fmt.Sprintf("%d mo (ideal %d)", a.EmergencyMonthsMin, a.EmergencyMonthsIdeal),
+	add("emergency", "Emergency cover", fmt.Sprintf("How many months your emergency money lasts if income stops.\nLatest balance of the accounts you picked ÷ monthly essentials.\nEssentials: your commitments as a monthly amount (rent, bills, EMIs, subscriptions); SIPs left out.\nTarget: at least %d months, ideally %d. Pick the accounts under Assumptions.", a.EmergencyMonthsMin, a.EmergencyMonthsIdeal), er, months(er.Value), fmt.Sprintf("%d mo (ideal %d)", a.EmergencyMonthsMin, a.EmergencyMonthsIdeal),
 		amt(er.Part), txt(fmt.Sprintf(" in %d picked accounts ÷ ", er.Count)), amt(er.Whole), txt(" essentials"))
-	add("emi", "EMI ÷ income", ei, percent(ei.Value)+"%", "≤ "+percent(a.EMIIncomeMaxBP)+"%", amt(ei.Part), txt(" EMI ÷ "), amt(ei.Whole), txt(" avg income"))
-	add("savings", "Savings rate", sr, percent(sr.Value)+"%", "≥ "+percent(a.SavingsRateMinBP)+"%", txt("last 3 months"))
-	add("debt", "Debt ÷ assets", dr, percent(dr.Value)+"%", "≤ "+percent(a.DebtAssetsMaxBP)+"%", amt(dr.Part), txt(" ÷ "), amt(dr.Whole))
+	add("emi", "EMI ÷ income", "Share of income that goes to loan EMIs.\nEMIs of loans still outstanding ÷ average monthly income of the last 3 check-ins.\nTarget: "+percent(a.EMIIncomeMaxBP)+"% or less.", ei, percent(ei.Value)+"%", "≤ "+percent(a.EMIIncomeMaxBP)+"%", amt(ei.Part), txt(" EMI ÷ "), amt(ei.Whole), txt(" avg income"))
+	add("savings", "Savings rate", "Share of income you keep.\nSaved ÷ income over the last 3 check-ins, counted the same way as the Dashboard savings rate.\nTarget: "+percent(a.SavingsRateMinBP)+"% or more.", sr, percent(sr.Value)+"%", "≥ "+percent(a.SavingsRateMinBP)+"%", txt("last 3 months"))
+	add("debt", "Debt ÷ assets", "How much of what you own is owed.\nLatest liabilities (loans, card dues) ÷ latest assets.\nTarget: "+percent(a.DebtAssetsMaxBP)+"% or less.", dr, percent(dr.Value)+"%", "≤ "+percent(a.DebtAssetsMaxBP)+"%", amt(dr.Part), txt(" ÷ "), amt(dr.Whole))
 	if in.EmergencyCover.OK && in.EmergencyCover.Ideal {
 		pg.Ratios[0].Text = "✓ OK · ideal reached (target " + strconv.FormatInt(a.EmergencyMonthsMin, 10) + " mo)"
 	}
@@ -170,8 +172,17 @@ func NewInsights(in models.Insights, a models.Assumptions) InsightsPage {
 	if pr.Basis == models.BasisSavings {
 		pg.Basis = "at " + ppm(a.ExpectedReturnPPM) + "% return + " + inrShort(in.AvgSaved) + " saved a month"
 	}
+	pg.Chart.Log = true
+	for _, p := range append(append([]models.Point{}, pr.History...), pr.Path...) {
+		if p.Minor <= 0 {
+			pg.Chart.Log = false
+		}
+	}
 	if len(pr.Path) > 0 {
-		pg.PaceNote = "Solid: actual. Dashed: " + pg.Basis + ", compounded monthly. Log scale, so each crore step stays readable."
+		pg.PaceNote = "Solid: actual. Dashed: " + pg.Basis + ", compounded monthly."
+		if pg.Chart.Log {
+			pg.PaceNote += " Log scale, so each crore step stays readable."
+		}
 	}
 	for _, p := range pr.History {
 		pg.Chart.History = append(pg.Chart.History, [2]any{p.Month, p.Minor / 100})
@@ -181,7 +192,7 @@ func NewInsights(in models.Insights, a models.Assumptions) InsightsPage {
 	}
 	for _, m := range pr.Markers {
 		label := "₹" + strconv.FormatInt(m.Target/crore, 10) + " Cr"
-		pg.Chart.Markers = append(pg.Chart.Markers, InsightMarker{Label: label, Target: m.Target / 100, Month: m.Month, Reached: m.Reached})
+		pg.Chart.Markers = append(pg.Chart.Markers, InsightMarker{Label: label, Target: m.Target / 100, Month: m.Month, Months: m.Months, Reached: m.Reached})
 		eta := InsightETA{Label: label, Reached: m.Reached, NoETA: !m.Reached && m.Month == ""}
 		if m.Month != "" {
 			eta.Text, eta.Years = monthName(m.Month), strconv.FormatFloat(float64(m.Months)/12, 'f', 1, 64)+" yrs"

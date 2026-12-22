@@ -357,6 +357,10 @@ body.open .drawer{transform:none}
 .insgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
 .insgrid.growth{grid-template-columns:2fr 1fr 1fr}
 .inscard{display:flex;flex-direction:column;gap:4px;min-width:0;font-variant-numeric:tabular-nums}
+.inscard .lbl,.inssec{position:relative}
+.inscard .lbl .tip,.inssec .tip{text-transform:none;letter-spacing:normal;font-weight:400;left:0;right:auto;width:min(280px,calc(100vw - 32px))}
+.inscard:not(:first-child) .lbl .tip{left:auto;right:0}
+@media (max-width:1023px){.insgrid:not(.growth) .inscard:nth-child(odd) .lbl .tip,.growth .inscard:nth-child(2) .lbl .tip{left:0;right:auto}}
 .inscard .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
 .inscard .big{font-size:24px;font-weight:600}
 .inscard .muted,.inscard .st{font-size:12px}
@@ -366,6 +370,11 @@ body.open .drawer{transform:none}
 .inspace .muted{font-size:12px}
 .insrow{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:var(--outline);font-variant-numeric:tabular-nums}
 .insrow:first-child{border-top:0}
+.etas{width:auto;margin-left:auto;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+.etas th{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);text-align:left}
+.etas th,.etas td{padding:6px 0 6px 24px;border-top:var(--outline)}
+.etas thead th{border-top:0}
+@media (max-width:640px){.etas{width:100%}.etas th,.etas td{padding-left:0;padding-right:16px}}
 .insform{margin-top:16px}
 .insform summary{cursor:pointer}
 .insform .twocol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;margin-top:12px}

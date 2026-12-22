@@ -6,7 +6,7 @@
 <h2 class="inssec">Health</h2>
 <div class="insgrid" data-testid="insight-health">
   {{range .Ratios}}<div class="card inscard" data-testid="insight-ratio" data-id="{{.ID}}">
-    <div class="lbl">{{.Label}}</div>
+    <div class="lbl">{{.Label}}{{template "info" dict "ID" (print "ins-" .ID) "Label" .Label "Text" .Tip}}</div>
     <div class="big">{{.Value}}</div>
     <div class="st {{.Status}}">{{if .PickLink}}<a href="#assumptions">{{.Text}}</a>{{else}}{{.Text}}{{end}}</div>
     <div class="muted">{{if ne .Status "empty"}}{{range .Note}}{{if .Title}}<span title="{{.Title}}">{{.Text}}</span>{{else}}{{.Text}}{{end}}{{end}}{{end}}</div>
@@ -17,28 +17,29 @@
 {{if .HasHistory}}
 <div class="insgrid growth" data-testid="insight-growth">
   <div class="card inscard wide" data-testid="insight-networth">
-    <div class="lbl">Net worth</div>
+    <div class="lbl">Net worth{{template "info" dict "ID" "ins-networth" "Label" "Net worth" "Text" "Assets − liabilities at the latest check-in.\nChange vs last month and vs the same month last year."}}</div>
     <div class="big" title="{{inr .NetWorth}}">{{inrShort .NetWorth}}</div>
     <div class="muted">{{if .MoM.Has}}{{template "change" .MoM}} this month{{end}}{{if .YoY.Has}} · {{template "change" .YoY}} vs {{.YoYMonth}}{{end}}</div>
   </div>
-  <div class="card inscard" data-testid="insight-cagr"><div class="lbl">CAGR</div><div class="big">{{.CAGR}}</div><div class="muted">{{.CAGRNote}}</div></div>
-  <div class="card inscard" data-testid="insight-gain"><div class="lbl">Avg monthly gain</div><div class="big" title="{{inr .AvgGain}}">{{inrShort .AvgGain}}</div><div class="muted">{{.GainNote}}</div></div>
+  <div class="card inscard" data-testid="insight-cagr"><div class="lbl">CAGR{{template "info" dict "ID" "ins-cagr" "Label" "CAGR" "Text" "Compound annual growth rate of net worth, from the first check-in to the latest.\nShown once you have 12 months of check-ins; shorter histories swing too much."}}</div><div class="big">{{.CAGR}}</div><div class="muted">{{.CAGRNote}}</div></div>
+  <div class="card inscard" data-testid="insight-gain"><div class="lbl">Avg monthly gain{{template "info" dict "ID" "ins-gain" "Label" "Avg monthly gain" "Text" "Average change in net worth per month over the last 12 months, or since the first check-in if shorter."}}</div><div class="big" title="{{inr .AvgGain}}">{{inrShort .AvgGain}}</div><div class="muted">{{.GainNote}}</div></div>
 </div>
 
-<h2 class="inssec">If this pace holds</h2>
+<h2 class="inssec">If this pace holds{{template "info" dict "ID" "ins-pace" "Label" "If this pace holds" "Text" "Where net worth goes if the current pace holds.\nWith 12+ months of check-ins it compounds at your CAGR; before that at the expected return plus your average monthly savings.\nAn estimate, not a forecast."}}</h2>
 <div class="card inspace">
   <div id="insight-chart" role="img" aria-label="Net worth projection"></div>
   <script type="application/json" id="insight-projection">{{.Chart}}</script>
   {{with .PaceNote}}<p class="muted">{{.}}</p>{{end}}
   <p class="muted" data-testid="insight-basis">ETAs {{.Basis}}</p>
-  <div data-testid="insight-etas">{{range .ETAs}}<div class="insrow" data-testid="insight-eta"><b>{{.Label}}</b>
-    <span>{{if .Reached}}Reached{{else if .NoETA}}<span class="muted">No ETA at the current pace</span>{{else}}{{.Text}} <span class="muted">· {{.Years}}</span>{{end}}</span></div>{{end}}</div>
+  <table class="etas" data-testid="insight-etas"><thead><tr><th>Target</th><th>Date</th><th>Years</th></tr></thead><tbody>{{range .ETAs}}
+    <tr data-testid="insight-eta"><td><b>{{.Label}}</b></td>{{if .Reached}}<td colspan="2">Reached</td>{{else if .NoETA}}<td colspan="2" class="muted">No ETA at the current pace</td>{{else}}<td>{{.Text}}</td><td class="muted">{{.Years}}</td>{{end}}</tr>{{end}}
+  </tbody></table>
 </div>
 {{else}}
 <div class="card empty" data-testid="insight-nohistory">No check-ins in this Scope yet, so there is no growth to show.</div>
 {{end}}
 
-<h2 class="inssec">Future needs at {{.Inflation}}% inflation</h2>
+<h2 class="inssec">Future needs at {{.Inflation}}% inflation{{template "info" dict "ID" "ins-future" "Label" "Future needs" "Text" "Today's essentials and emergency targets grown at the inflation rate set under Assumptions."}}</h2>
 <div class="card inspace" data-testid="insight-future">
   <div class="insrow muted"><span></span><span>Essentials a month · {{.MinMonths}} mo · {{.IdealMonths}} mo</span></div>
   {{range .Future}}<div class="insrow" data-testid="insight-need"><span>{{.Label}}</span>

@@ -1,14 +1,23 @@
 // Draws the Insights projection from the JSON the server embedded: solid history, dashed path, log y-axis, a line and a dot per crore level.
 (function () {
+  // (i) popovers: a click pins one open; a second click, a click elsewhere or Esc closes it
+  const closeInfo = (except) => document.querySelectorAll('.info[aria-expanded="true"]').forEach((b) => b !== except && b.setAttribute("aria-expanded", "false"));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeInfo(); document.activeElement.closest?.(".info")?.blur(); } });
+  document.addEventListener("click", (e) => {
+    const info = e.target.closest(".info");
+    closeInfo(info);
+    if (info) info.setAttribute("aria-expanded", String(info.getAttribute("aria-expanded") !== "true"));
+  });
+
   const s = document.getElementById("insight-projection");
   if (!s) return;
   const d = JSON.parse(s.textContent), hist = d.history || [], path = d.path || [];
   const muted = { fontFamily: 'Inter, system-ui, sans-serif', fontSize: 11, color: "#71717a" };
-  const short = (r) => (r >= 1e7 ? "₹" + +(r / 1e7).toFixed(1) + " Cr" : r >= 1e5 ? "₹" + +(r / 1e5).toFixed(1) + " L" : "₹" + Math.round(r).toLocaleString("en-IN"));
+  const short = (r) => (r < 0 ? "−" + short(-r) : r >= 1e7 ? "₹" + +(r / 1e7).toFixed(1) + " Cr" : r >= 1e5 ? "₹" + +(r / 1e5).toFixed(1) + " L" : "₹" + Math.round(r).toLocaleString("en-IN"));
   const full = (r) => "₹" + Math.round(r).toLocaleString("en-IN");
   const day = (p) => [p[0] + "-01", p[1]];
   // a log axis cannot draw zero or negative values: fall back to linear, and keep only the Cr lines near the data
-  const log = [...hist, ...path].every((p) => p[1] > 0);
+  const log = d.log;
   const top = Math.max(0, ...hist.map((p) => p[1]), ...path.map((p) => p[1]));
   const shown = d.markers.filter((m) => log || m.target <= 2 * top);
   const accent = "#4f46e5";
@@ -25,7 +34,8 @@
           data: shown.map((m) => ({ name: m.label, yAxis: m.target })) } },
       { name: "Projected", type: "line", data: path.map(day), symbol: "none", lineStyle: { width: 2, type: "dashed", color: accent }, itemStyle: { color: accent } },
       { name: "Milestones", type: "scatter", symbolSize: 9, itemStyle: { color: accent }, tooltip: { valueFormatter: full },
-        data: shown.filter((m) => m.month).map((m) => [m.month + "-01", m.target]) },
+        label: { show: true, ...muted, color: "#27272a", position: "top", align: "right", distance: 6, offset: [-6, -4], padding: [2, 6], borderRadius: 4, backgroundColor: "rgba(255,255,255,.92)", formatter: (p) => p.data[2] },
+        data: shown.filter((m) => m.month).map((m) => [m.month + "-01", m.target, m.label + " · " + m.months + " mo"]) },
     ],
   });
   window.addEventListener("resize", () => c.resize());

@@ -69,6 +69,17 @@ func TestInsights_T81_01_Page(t *testing.T) {
 	if got := today.Find(`[title]`).First().AttrOr("title", ""); got != "₹20,000.00" && got != "₹20,000" {
 		t.Errorf("essentials title = %q", got)
 	}
+	// every card carries an info tip with its target filled in
+	for id, want := range map[string]string{"emergency": "at least 6 months, ideally 12", "emi": "Target: 30% or less", "savings": "Target: 20% or more", "debt": "Target: 40% or less"} {
+		if got := d.Find(`[data-testid=insight-ratio][data-id=` + id + `] .tip`).Text(); !strings.Contains(got, want) {
+			t.Errorf("%s tip = %q, want %q", id, got, want)
+		}
+	}
+	for _, id := range []string{"ins-networth", "ins-cagr", "ins-gain", "ins-pace", "ins-future"} {
+		if d.Find(`#tip-`+id).Length() != 1 {
+			t.Errorf("missing tip %s", id)
+		}
+	}
 	if got := text(d, `[data-testid=insight-ratio][data-id=emergency] .st`); got != "Pick emergency accounts" {
 		t.Errorf("emergency = %q", got)
 	}
@@ -88,7 +99,7 @@ func TestInsights_T81_02_Assumptions(t *testing.T) {
 		t.Fatalf("save = %d %s", resp.StatusCode, body)
 	}
 	d, _ := e.page("/insights")
-	if got := text(d, ".inssec:nth-of-type(4)"); got != "Future needs at 7% inflation" {
+	if got := text(d, ".inssec:nth-of-type(4)"); !strings.HasPrefix(got, "Future needs at 7% inflation") {
 		t.Errorf("heading = %q", got)
 	}
 	// 20,000 at 7% for 5 years is 28,051 (rounded to the rupee)

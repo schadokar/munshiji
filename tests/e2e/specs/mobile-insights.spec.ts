@@ -17,3 +17,21 @@ test('T-81.5 cards 2x2, no horizontal overflow, reachable from More', async ({ p
   await page.setViewportSize({ width: 360, height: 800 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+// Every tip opens inside the viewport at 360px.
+test('tips open without horizontal overflow at 360px', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/insights');
+  const btns = page.locator('.inscard .info, .inssec .info');
+  const n = await btns.count();
+  expect(n).toBe(9);
+  for (let i = 0; i < n; i++) {
+    await btns.nth(i).evaluate((el) => el.scrollIntoView({ block: 'center' })); // clear of the fixed tab bar
+    await btns.nth(i).click();
+    const b = await page.locator('.tip:visible').boundingBox();
+    expect(b!.x).toBeGreaterThanOrEqual(0);
+    expect(b!.x + b!.width).toBeLessThanOrEqual(360);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.keyboard.press('Escape'); // a tip left open would cover the next icon
+  }
+});

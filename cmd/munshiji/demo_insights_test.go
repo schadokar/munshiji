@@ -16,7 +16,7 @@ func TestDemo_T82_1_InsightsFilled(t *testing.T) {
 	}
 	txt := regexp.MustCompile(`<[^>]*>`).ReplaceAllString(body, " ")
 	txt = strings.Join(strings.Fields(txt), " ")
-	if !strings.Contains(txt, "CAGR — needs 12 months of check-ins") { // T-83.4
+	if !regexp.MustCompile(`CAGR.* — needs 12 months of check-ins`).MatchString(txt) { // T-83.4
 		t.Error("CAGR card should read a dash with the 12-month note")
 	}
 	if strings.Count(txt, "—") != 1 {
@@ -27,7 +27,7 @@ func TestDemo_T82_1_InsightsFilled(t *testing.T) {
 			t.Errorf("page lacks %q", want)
 		}
 	}
-	if !regexp.MustCompile(`₹1 Cr \w+ \d{4} · [\d.]+ yrs`).MatchString(txt) {
+	if !regexp.MustCompile(`₹1 Cr \w+ \d{4} [\d.]+ yrs`).MatchString(txt) {
 		t.Error("no Cr marker with an ETA")
 	}
 }
