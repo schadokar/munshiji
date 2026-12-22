@@ -537,7 +537,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
 .tabbar,.toplogo,.phoneonly{display:none}
 .dact{display:contents}
 @media (max-width:640px){
-  .side,.burger,.desk{display:none}
+  .side,.burger,.desk,details:not([open])>.menu{display:none}
   .app,.collapsed .app{display:block}
   .toplogo{display:block;height:32px}
   .top{padding:10px 14px;gap:10px}
