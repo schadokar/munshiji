@@ -16,6 +16,8 @@
     b.setAttribute("aria-expanded", narrow ? on : !on);
     if (!narrow) localStorage.setItem("munshiji.nav", on ? "1" : "0");
   });
+  // A select[data-nav] opens the URL in its value.
+  document.addEventListener("change", (e) => { if (e.target.matches("select[data-nav]")) location = e.target.value; });
   // Phones: menus are bottom sheets; a tap on the scrim (the details itself) or outside closes them.
   document.addEventListener("click", (e) => {
     if (!matchMedia("(max-width:640px)").matches) return;

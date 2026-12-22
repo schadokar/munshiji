@@ -26,7 +26,7 @@
   {{range .KPIs}}{{template "kpi" .}}{{end}}
   <div class="card kpi"><div class="label"><i class="sq" style="background:var(--cash)"></i>{{icon "piggy-bank"}}Savings rate</div>
     <div class="value" data-testid="kpi-rate">{{.SavingsRate}}%</div>
-    <div class="delta muted">(invested + loan principal + added to cash) ÷ income</div></div>
+    <div class="delta muted">(invested + added to cash) ÷ income</div></div>
   {{end}}
 </div>
 

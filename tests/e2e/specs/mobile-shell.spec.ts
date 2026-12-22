@@ -31,6 +31,13 @@ test('T-70.2 More sheet lists Loans, Commitments, Settings, Sign out, backup and
   await expect(page).toHaveURL(/\/loans$/);
 });
 
+test('T-70.2 every sidebar page is reachable on a phone: a tab or a More item', async ({ page }) => {
+  await page.goto('/');
+  const side = await page.locator('.side .nav a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+  const phone = await page.locator('.tabbar > a, .more .menu a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+  for (const h of side) expect(phone, `${h} missing on phones`).toContain(h);
+});
+
 test('T-70.3 scope pill opens a bottom sheet; picking a profile keeps the page', async ({ page }) => {
   await page.goto('/goals');
   await page.locator('[data-testid=scope-current]').click();

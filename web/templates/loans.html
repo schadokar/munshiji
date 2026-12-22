@@ -5,6 +5,7 @@
 <div class="card empty" data-testid="loans-empty"><p>No loans. <a href="/accounts">Add one in Snapshot.</a></p></div>
 {{else}}
 <div class="loans">
+  <label class="loansel field"><span>Loan</span><select data-nav>{{range .Items}}<option value="/loans?loan={{.ID}}"{{if .Selected}} selected{{end}}>{{.Name}} · {{inrShort .Outstanding}} left</option>{{end}}</select></label>
   <div class="card llist" aria-label="Loans">
     {{range .Items}}<a class="litem{{if .Selected}} on{{end}}" data-testid="loan-item" href="/loans?loan={{.ID}}">
       <div class="t">{{icon .Icon}}{{.Name}}</div>
