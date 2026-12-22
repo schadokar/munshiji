@@ -82,8 +82,8 @@ func TestIcons_T40_02_KindIconOf(t *testing.T) {
 		}
 	}
 	kinds := e.deps.Market.Pack().Kinds
-	if len(kinds) != 19 {
-		t.Errorf("pack kinds = %d, want 19", len(kinds))
+	if len(kinds) != 20 {
+		t.Errorf("pack kinds = %d, want 20", len(kinds))
 	}
 	for _, k := range kinds {
 		id, ok := kindIcons[k.ID]
