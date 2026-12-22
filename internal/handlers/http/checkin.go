@@ -674,8 +674,8 @@ func (s *Server) pickRows(ctx context.Context, c *reqCtx) ([]view.PickRow, error
 		return nil, err
 	}
 	last := map[models.ID]string{}
-	for _, v := range views { // newest first
-		if _, seen := last[v.ProfileID]; !seen {
+	for _, v := range views { // keep the latest date; ISO dates compare as strings
+		if v.CheckedOn > last[v.ProfileID] {
 			last[v.ProfileID] = v.CheckedOn
 		}
 	}

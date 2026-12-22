@@ -104,6 +104,10 @@ func TestCheckin_T13_03_FormPages(t *testing.T) {
 	if d.Find(`[data-testid=pick-profile] .pickdesk a`).Length() != 2 {
 		t.Errorf("profile picker = %d links", d.Find(`[data-testid=pick-profile] .pickdesk a`).Length())
 	}
+	// phone rows show each profile's latest check-in (Feb), not the first one (Jan baseline)
+	if got := d.Find(`.pickrow[href$="` + string(e.sir.ID) + `"] small`).Text(); !strings.Contains(got, "Feb") {
+		t.Errorf("picker row last check-in = %q, want the Feb check-in", got)
+	}
 
 	// a new check-in in March is prefilled from February (D-043); an account added since is new
 	wallet, err := e.deps.Ledger.CreateAccount(t.Context(), ledger.CreateAccountInput{ProfileID: e.sir.ID, Name: "Wallet", Kind: "cash_in_hand"})
