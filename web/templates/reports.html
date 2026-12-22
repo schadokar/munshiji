@@ -28,26 +28,27 @@ The card part is already in Expenses.`}}<span class="sub">EMI / card</span></th>
 = cash now − cash at the last check-in
 cash = bank + cash in hand + money lent − credit card owed`}}</th><th>Expenses % of income{{template "info" dict "ID" "rep-exp-pct" "Label" "Expenses % of income" "Text" "Expenses ÷ income"}}</th><th>Invested % of income{{template "info" dict "ID" "rep-inv-pct" "Label" "Invested % of income" "Text" "Invested ÷ income"}}</th><th>Bills % of income{{template "info" dict "ID" "rep-bills-pct" "Label" "Bills % of income" "Text" "Bills ÷ income"}}</th></tr></thead>
     <tbody>
-    {{range .Rows}}<tr data-testid="sum-row">
+    {{range .Rows}}<tr class="mo" data-testid="sum-row">
       <td>{{.Month}}{{if .MissingText}}<span class="missing">no check-in: {{.MissingText}}</span>{{end}}</td>
       {{if .HasData}}
-      <td data-col="income">{{inr .Income}}</td>
-      <td data-col="expenses">{{inr .Expenses}}{{if txOn}} <span class="sub">{{inrShort .Tracked}} / {{inrShort .Untracked}}</span>{{end}}</td>
+      <td data-col="income" data-label="Income">{{inr .Income}}</td>
+      <td data-col="expenses" data-label="Expenses">{{inr .Expenses}}{{if txOn}} <span class="sub">{{inrShort .Tracked}} / {{inrShort .Untracked}}</span>{{end}}</td>
+      <td data-col="emi" data-label="Loan EMI">{{inr .EMI}}</td>
       <td data-col="bills">{{if .Bills}}{{inr .Bills}} <span class="sub">{{inrShort .EMI}} / {{inrShort .Card}}</span>{{else}}—{{end}}</td>
-      <td data-col="invested">{{inr .Invested}}</td>
+      <td data-col="invested" data-label="Invested">{{inr .Invested}}</td>
       <td data-col="cash"{{if lt .Cash 0}} class="down"{{end}}>{{inr .Cash}}</td>
       <td data-col="exp-pct">{{.ExpPct}}%<span class="pctbar"><i style="width:{{.ExpPct}}%;background:var(--spending)"></i></span></td>
       <td data-col="inv-pct">{{.InvPct}}%<span class="pctbar"><i style="width:{{.InvPct}}%;background:var(--invested)"></i></span></td>
       <td data-col="bills-pct">{{.BillsPct}}%<span class="pctbar"><i style="width:{{.BillsPct}}%;background:var(--loans)"></i></span></td>
       {{else}}
-      <td data-col="income">—</td><td data-col="expenses">—</td><td data-col="bills">—</td><td data-col="invested">—</td><td data-col="cash">—</td><td data-col="exp-pct">—</td><td data-col="inv-pct">—</td><td data-col="bills-pct">—</td>
+      <td data-col="income" data-label="Income">—</td><td data-col="expenses" data-label="Expenses">—</td><td data-col="emi" data-label="Loan EMI">—</td><td data-col="bills">—</td><td data-col="invested" data-label="Invested">—</td><td data-col="cash">—</td><td data-col="exp-pct">—</td><td data-col="inv-pct">—</td><td data-col="bills-pct">—</td>
       {{end}}
     </tr>{{end}}
     </tbody>
-    {{with .Total}}<tfoot><tr data-testid="sum-total">
+    {{with .Total}}<tfoot><tr class="mo" data-testid="sum-total">
       <td>{{$.Summary.TotalLabel}}</td>
-      <td data-col="income">{{inr .Income}}</td><td data-col="expenses">{{inr .Expenses}}</td>
-      <td data-col="bills">{{inr .Bills}}</td><td data-col="invested">{{inr .Invested}}</td>
+      <td data-col="income" data-label="Income">{{inr .Income}}</td><td data-col="expenses" data-label="Expenses">{{inr .Expenses}}</td><td data-col="emi" data-label="Loan EMI">{{inr .EMI}}</td>
+      <td data-col="bills">{{inr .Bills}}</td><td data-col="invested" data-label="Invested">{{inr .Invested}}</td>
       <td data-col="cash"{{if lt .Cash 0}} class="down"{{end}}>{{inr .Cash}}</td>
       <td data-col="exp-pct">{{.ExpPct}}%</td><td data-col="inv-pct">{{.InvPct}}%</td><td data-col="bills-pct">{{.BillsPct}}%</td>
     </tr></tfoot>{{end}}
@@ -76,7 +77,7 @@ cash = bank + cash in hand + money lent − credit card owed`}}</th><th>Expenses
   <table class="rtable">
     {{if .Loan}}<tr data-testid="tl-head"><th>Check-in</th><th>Outstanding</th><th>Change</th><th>EMI paid</th><th>Interest</th><th>Principal</th><th>Rate</th></tr>
     {{else}}<tr data-testid="tl-head"><th>Check-in</th><th>{{if .Liab}}Outstanding{{else}}Value{{end}}</th><th>Change</th><th>Contributions</th><th>{{if .Liab}}Expenses charged to it{{else}}Expenses paid from it{{end}}</th><th>Withdrawals in</th><th>Withdrawals out</th></tr>{{end}}
-    {{range .Rows}}<tr data-testid="tl-row">
+    {{range .Rows}}<tr class="tl" data-testid="tl-row">
       <td>{{.Date}}{{if .Baseline}}<span class="missing">baseline</span>{{end}}</td><td>{{inr .Value}}</td>
       <td class="chg">{{if .HasChange}}<span class="{{if .Good}}good{{else}}bad{{end}}">{{if ge .Change 0}}▲{{else}}▼{{end}} {{inr (abs .Change)}}</span>{{else}}<span class="muted">—</span>{{end}}</td>
       {{if $.Timeline.Sel.Loan}}<td>{{inr .Paid}}</td><td>{{if .Baseline}}<span class="muted">—</span>{{else}}{{inr .Interest}}{{end}}</td><td>{{if .Baseline}}<span class="muted">—</span>{{else}}{{inr .Principal}}{{end}}</td><td>{{printf "%.2f" .Rate}}%</td>

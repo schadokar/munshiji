@@ -1,4 +1,5 @@
 {{define "title"}}Dashboard{{end}}
+{{define "actions"}}<a class="btn phoneonly" data-testid="checkin-btn-m" href="{{.CheckinHref}}">Take snapshot</a>{{end}}
 {{define "content"}}
 {{if .Welcome}}
 <section class="card welcome" data-testid="dash-welcome"><h2>Welcome to Munshiji</h2>
