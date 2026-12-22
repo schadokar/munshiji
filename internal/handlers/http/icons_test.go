@@ -160,9 +160,9 @@ func TestIcons_T41_01_AllUsedExist(t *testing.T) {
 func TestIcons_T41_02_Nav(t *testing.T) {
 	d, _ := newSeeded(t).page("/")
 	want := map[string]string{"/": "layout-dashboard", "/accounts": "landmark", "/transactions": "arrow-left-right",
-		"/loans": "badge-indian-rupee", "/goals": "target", "/commitments": "repeat", "/reports": "chart-column", "/settings": "settings"}
+		"/loans": "badge-indian-rupee", "/goals": "target", "/commitments": "repeat", "/reports": "chart-column", "/insights": "trending-up", "/settings": "settings"}
 	links := d.Find("nav.nav a")
-	if links.Length() != 8 {
+	if links.Length() != 9 {
 		t.Fatalf("nav links = %d", links.Length())
 	}
 	for _, a := range links.EachIter() {

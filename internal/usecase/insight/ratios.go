@@ -40,9 +40,9 @@ const (
 // ratio is part/whole in basis points (scale 10000) or tenths (scale 10), rounded half up; Empty with reason when whole is not above zero.
 func ratio(part, whole, scale int64, reason string) models.Ratio {
 	if whole <= 0 {
-		return models.Ratio{Empty: true, Reason: reason}
+		return models.Ratio{Empty: true, Reason: reason, Part: part, Whole: whole}
 	}
-	return models.Ratio{Value: roundDiv(part*scale, whole)}
+	return models.Ratio{Value: roundDiv(part*scale, whole), Part: part, Whole: whole}
 }
 
 // roundDiv is a/b (b > 0) rounded half away from zero.
@@ -105,6 +105,7 @@ func (s *Service) Insights(ctx context.Context, scope models.Scope) (models.Insi
 	} else {
 		in.EmergencyCover = atLeast(ratio(cash, in.Essentials, 10, "no commitments"), a.EmergencyMonthsMin*10)
 		in.EmergencyCover.Ideal = in.EmergencyCover.OK && in.EmergencyCover.Value >= a.EmergencyMonthsIdeal*10
+		in.EmergencyCover.Count = len(picks)
 	}
 
 	emi, err := s.emis(ctx, scope, toBase)

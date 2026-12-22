@@ -19,7 +19,7 @@ var nav = []navItem{
 	{"/", "Dashboard", "layout-dashboard", false}, {"/accounts", "Snapshot", "landmark", false},
 	{"/transactions", "Transactions", "arrow-left-right", false}, {"/loans", "Loans", "badge-indian-rupee", false}, {"/goals", "Goals", "target", false},
 	{"/commitments", "Commitments", "repeat", false},
-	{"/reports", "Reports", "chart-column", false}, {"/settings", "Settings", "settings", true},
+	{"/reports", "Reports", "chart-column", false}, {"/insights", "Insights", "trending-up", false}, {"/settings", "Settings", "settings", true},
 }
 
 // transactionsEnabled is the one switch for the transactions UI (D-121). A var so tests can turn it on.

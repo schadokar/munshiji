@@ -137,6 +137,10 @@ func (s *Server) Handler() http.Handler {
 
 	mux.HandleFunc("GET /reports", s.guarded(s.reportsPage))
 
+	mux.HandleFunc("GET /insights", s.guarded(s.insightsPage))
+	mux.HandleFunc("POST /insights/assumptions", s.guarded(s.saveAssumptions))
+	mux.HandleFunc("POST /insights/emergency", s.guarded(s.saveEmergency))
+
 	mux.HandleFunc("GET /settings", s.guarded(s.settingsPage))
 	mux.HandleFunc("GET /settings/{section}", s.guarded(s.settingsPage))
 	mux.HandleFunc("GET /settings/drawer", s.guarded(s.settingsDrawer))

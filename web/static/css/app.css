@@ -352,6 +352,27 @@ body.open .drawer{transform:none}
 .gsum .big{font-size:20px;font-weight:600}
 .gsum .muted{font-size:12px;min-height:1.2em}
 .gsum .bar{margin:2px 0 0}
+/* Insights (D-130) */
+.inssec{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:20px 0 8px}
+.insgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.insgrid.growth{grid-template-columns:2fr 1fr 1fr}
+.inscard{display:flex;flex-direction:column;gap:4px;min-width:0;font-variant-numeric:tabular-nums}
+.inscard .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.inscard .big{font-size:24px;font-weight:600}
+.inscard .muted,.inscard .st{font-size:12px}
+.inscard .st.ok,.inscard .up{color:var(--income-ink)}
+.inscard .st.short,.inscard .down{color:var(--spending-ink)}
+#insight-chart{height:300px}
+.inspace .muted{font-size:12px}
+.insrow{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:var(--outline);font-variant-numeric:tabular-nums}
+.insrow:first-child{border-top:0}
+.insform{margin-top:16px}
+.insform summary{cursor:pointer}
+.insform .twocol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;margin-top:12px}
+.insform .pick{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:var(--outline);cursor:pointer;font-weight:400;color:inherit;font-size:14px}
+.insacct{margin-top:8px}
+@media (max-width:1023px){.insgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.insgrid.growth{grid-template-columns:repeat(2,minmax(0,1fr))}.inscard.wide{grid-column:1/-1}}
+@media (max-width:640px){.inscard{padding:12px 14px}.inscard .big{font-size:20px}#insight-chart{height:240px}}
 @media (max-width:640px){
   .gsum{grid-template-columns:repeat(2,minmax(0,1fr))}
   .gsum>div:nth-child(odd){border-left:0}

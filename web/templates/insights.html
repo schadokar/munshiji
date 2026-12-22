@@ -1,0 +1,73 @@
+{{define "title"}}Insights{{end}}
+{{define "subtitle"}}<p>Read-only · from your check-ins and commitments</p>{{end}}
+{{define "change"}}{{if .Has}}<span class="{{if .Zero}}muted{{else if .Down}}down{{else}}up{{end}}" title="{{.Title}}">{{.Text}}</span>{{end}}{{end}}
+
+{{define "content"}}
+<h2 class="inssec">Health</h2>
+<div class="insgrid" data-testid="insight-health">
+  {{range .Ratios}}<div class="card inscard" data-testid="insight-ratio" data-id="{{.ID}}">
+    <div class="lbl">{{.Label}}</div>
+    <div class="big">{{.Value}}</div>
+    <div class="st {{.Status}}">{{if .PickLink}}<a href="#assumptions">{{.Text}}</a>{{else}}{{.Text}}{{end}}</div>
+    <div class="muted">{{if ne .Status "empty"}}{{range .Note}}{{if .Title}}<span title="{{.Title}}">{{.Text}}</span>{{else}}{{.Text}}{{end}}{{end}}{{end}}</div>
+  </div>{{end}}
+</div>
+
+<h2 class="inssec">Growth</h2>
+{{if .HasHistory}}
+<div class="insgrid growth" data-testid="insight-growth">
+  <div class="card inscard wide" data-testid="insight-networth">
+    <div class="lbl">Net worth</div>
+    <div class="big" title="{{inr .NetWorth}}">{{inrShort .NetWorth}}</div>
+    <div class="muted">{{if .MoM.Has}}{{template "change" .MoM}} this month{{end}}{{if .YoY.Has}} · {{template "change" .YoY}} vs {{.YoYMonth}}{{end}}</div>
+  </div>
+  <div class="card inscard" data-testid="insight-cagr"><div class="lbl">CAGR</div><div class="big">{{.CAGR}}</div><div class="muted">{{.CAGRNote}}</div></div>
+  <div class="card inscard" data-testid="insight-gain"><div class="lbl">Avg monthly gain</div><div class="big" title="{{inr .AvgGain}}">{{inrShort .AvgGain}}</div><div class="muted">{{.GainNote}}</div></div>
+</div>
+
+<h2 class="inssec">If this pace holds</h2>
+<div class="card inspace">
+  <div id="insight-chart" role="img" aria-label="Net worth projection"></div>
+  <script type="application/json" id="insight-projection">{{.Chart}}</script>
+  {{with .PaceNote}}<p class="muted">{{.}}</p>{{end}}
+  <div data-testid="insight-etas">{{range .ETAs}}<div class="insrow" data-testid="insight-eta"><b>{{.Label}}</b>
+    <span>{{if .Reached}}Reached{{else if .NoETA}}<span class="muted">No ETA at the current pace</span>{{else}}{{.Text}} <span class="muted">· {{.Years}}</span>{{end}}</span></div>{{end}}</div>
+</div>
+{{else}}
+<div class="card empty" data-testid="insight-nohistory">No check-ins in this Scope yet, so there is no growth to show.</div>
+{{end}}
+
+<h2 class="inssec">Future needs at {{.Inflation}}% inflation</h2>
+<div class="card inspace" data-testid="insight-future">
+  <div class="insrow muted"><span></span><span>Essentials a month · {{.MinMonths}} mo · {{.IdealMonths}} mo</span></div>
+  {{range .Future}}<div class="insrow" data-testid="insight-need"><span>{{.Label}}</span>
+    <span><span title="{{inr .Essentials}}">{{inrShort .Essentials}}</span> · <span title="{{inr .EmergencyMin}}">{{inrShort .EmergencyMin}}</span> · <span title="{{inr .Ideal}}">{{inrShort .Ideal}}</span></span></div>{{end}}
+</div>
+
+<details class="card insform" id="assumptions" data-testid="insight-assumptions"{{if .AssumptionsOpen}} open{{end}}>
+  <summary><b>Assumptions</b> <span class="muted">household · edit</span></summary>
+  {{with .Error}}<p class="warning" role="alert" data-testid="insight-error">{{.}}</p>{{end}}
+  <form method="post" action="/insights/assumptions">
+    <div class="twocol">
+      <label class="field"><span>Emergency min (months)</span><input name="min_months" inputmode="numeric" value="{{.Form.MinMonths}}"></label>
+      <label class="field"><span>Emergency ideal (months)</span><input name="ideal_months" inputmode="numeric" value="{{.Form.IdealMonths}}"></label>
+      <label class="field"><span>EMI ÷ income max (%)</span><input name="emi_max" inputmode="decimal" value="{{.Form.EMIMax}}"></label>
+      <label class="field"><span>Savings rate min (%)</span><input name="savings_min" inputmode="decimal" value="{{.Form.SavingsMin}}"></label>
+      <label class="field"><span>Debt ÷ assets max (%)</span><input name="debt_max" inputmode="decimal" value="{{.Form.DebtMax}}"></label>
+      <label class="field"><span>Inflation (% a year)</span><input name="inflation" inputmode="decimal" value="{{.Form.Inflation}}"></label>
+      <label class="field"><span>Expected return (% a year)</span><input name="return" inputmode="decimal" value="{{.Form.Return}}"></label>
+    </div>
+    <button type="submit" data-testid="insight-save">Save assumptions</button>
+  </form>
+  <form method="post" action="/insights/emergency" class="insacct">
+    <div class="field"><span>Emergency accounts</span>
+      {{with .EmergencyError}}<p class="warning" role="alert" data-testid="insight-emergency-error">{{.}}</p>{{end}}
+      {{range .Accounts}}<label class="pick" data-testid="insight-account"><input type="checkbox" name="account" value="{{.ID}}"{{if .Picked}} checked{{end}}>
+        <span><b>{{.Name}}</b> <span class="muted">{{if .Owner}}{{.Owner}} · {{end}}<span title="{{inr .Value}}">{{inrShort .Value}}</span></span></span></label>
+      {{else}}<p class="muted">No asset accounts in this Scope.</p>{{end}}
+    </div>
+    <button type="submit" data-testid="insight-save-emergency">Save emergency accounts</button>
+  </form>
+</details>
+<script src="/static/js/insights.js" defer></script>
+{{end}}

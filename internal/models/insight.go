@@ -20,6 +20,9 @@ type Ratio struct {
 	Ideal  bool // emergency cover only: at or above the ideal months
 	Empty  bool
 	Reason string
+	// Part ÷ Whole is what the value was worked out from, in minor units (savings and EMI: Whole is income; cover: Whole is monthly essentials).
+	Part, Whole int64
+	Count       int // emergency cover only: picked accounts
 }
 
 // Change is a move between two net worth points. BP is 0 when the earlier point is not above zero.

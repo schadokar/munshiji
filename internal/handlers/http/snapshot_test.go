@@ -19,7 +19,7 @@ func TestSnapshot_T62(t *testing.T) {
 			t.Error("nav still links /checkins")
 		}
 	}
-	if got := strings.Join(labels, ","); got != "Dashboard,Snapshot,Transactions,Loans,Goals,Commitments,Reports,Settings" {
+	if got := strings.Join(labels, ","); got != "Dashboard,Snapshot,Transactions,Loans,Goals,Commitments,Reports,Insights,Settings" {
 		t.Errorf("T-62.1 nav = %s", got)
 	}
 	if d.Find(`nav.nav a[href="/accounts"]`).HasClass("on") == false && d.Find(`nav.nav a[href="/accounts"][aria-current]`).Length() == 0 {
