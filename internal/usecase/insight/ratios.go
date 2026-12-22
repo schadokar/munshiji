@@ -82,11 +82,11 @@ func (s *Service) Insights(ctx context.Context, scope models.Scope) (models.Insi
 	if in.Essentials, err = s.essentials(ctx, scope, toBase); err != nil {
 		return in, err
 	}
-	income, saved, avg, err := s.income(ctx, scope)
+	income, saved, avg, avgSaved, err := s.income(ctx, scope)
 	if err != nil {
 		return in, err
 	}
-	in.AvgIncome = avg
+	in.AvgIncome, in.AvgSaved = avg, avgSaved
 	for _, y := range []int{0, 5, 10, 20} {
 		e := Inflate(in.Essentials, a.InflationPPM, y)
 		in.Future = append(in.Future, models.FutureNeed{Years: y, Essentials: e, EmergencyMin: e * a.EmergencyMonthsMin, EmergencyIdeal: e * a.EmergencyMonthsIdeal})
@@ -129,7 +129,7 @@ func (s *Service) Insights(ctx context.Context, scope models.Scope) (models.Insi
 	last := pts[len(pts)-1]
 	in.DebtAssets = atMost(ratio(last.Liabilities, last.Assets, 10000, "no assets"), a.DebtAssetsMaxBP)
 	in.Growth = growth(pts)
-	in.Projection = project(pts, in.Growth)
+	in.Projection = project(pts, in.Growth, avgSaved, a.ExpectedReturnPPM)
 	return in, nil
 }
 
@@ -167,8 +167,8 @@ func (s *Service) essentials(ctx context.Context, scope models.Scope, toBase con
 	return o.Monthly - o.ByType["sip"], nil
 }
 
-// income returns the summed income and saved of the last three check-in months and the average income.
-func (s *Service) income(ctx context.Context, scope models.Scope) (income, saved, avg int64, err error) {
+// income returns the summed income and saved of the last three check-in months, and their monthly averages.
+func (s *Service) income(ctx context.Context, scope models.Scope) (income, saved, avg, avgSaved int64, err error) {
 	now := s.clock.Now()
 	sum, err := s.report.MonthlySummary(ctx, scope, now.AddDate(0, -(lookback-1), 0).Format("2006-01"), now.Format("2006-01"))
 	if err != nil {
@@ -185,7 +185,7 @@ func (s *Service) income(ctx context.Context, scope models.Scope) (income, saved
 		saved += m.Invested.Minor + m.PrincipalRepaid.Minor + m.AddedToCash.Minor
 	}
 	if n > 0 {
-		avg = income / int64(n)
+		avg, avgSaved = income/int64(n), saved/int64(n)
 	}
 	return
 }
@@ -234,8 +234,9 @@ func growth(pts []report.NetWorthPoint) models.Growth {
 	if n >= 13 {
 		g.YoY = change(last, pts[n-13])
 	}
-	g.CAGR, g.HasCAGR = CAGR(net(pts[0]), net(last), span)
-	g.ShortHistory = span < 12
+	if span >= 12 { // a shorter history says too little (D-132)
+		g.CAGR, g.HasCAGR = CAGR(net(pts[0]), net(last), span)
+	}
 	if span > 0 {
 		m := min(span, 12)
 		g.AvgMonthlyGain = roundDiv(net(last)-net(pts[n-1-m]), int64(m)*100) * 100 // nearest rupee

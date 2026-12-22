@@ -32,23 +32,28 @@ type Change struct {
 	OK    bool // false: no earlier point to compare with
 }
 
-// Growth is read from the net worth series. CAGR is a fraction (0.5 = 50%) and only meaningful when HasCAGR.
+// Growth is read from the net worth series. CAGR is a fraction (0.5 = 50%) and only meaningful when HasCAGR (history of 12 months or more).
 type Growth struct {
 	MoM, YoY       Change
 	CAGR           float64
 	HasCAGR        bool
-	ShortHistory   bool  // under 12 months between the first and latest point
 	AvgMonthlyGain int64 // over the last 12 months, or the whole history when shorter; rounded to the rupee
 }
 
 // Insights is the Scope's ratios and growth. Essentials (monthly) and AvgIncome are kept for the future-needs step.
 type Insights struct {
-	Essentials, AvgIncome                              int64
+	Essentials, AvgIncome, AvgSaved                    int64
 	EmergencyCover, EMIIncome, SavingsRate, DebtAssets Ratio
 	Growth                                             Growth
 	Projection                                         Projection
 	Future                                             []FutureNeed
 }
+
+// Projection bases.
+const (
+	BasisCAGR    = "cagr"
+	BasisSavings = "savings"
+)
 
 // Point is net worth (minor units) in a month "2006-01".
 type Point struct {
@@ -56,7 +61,7 @@ type Point struct {
 	Minor int64
 }
 
-// Marker is a net worth target. Reached: already passed. Otherwise Months is the ETA at the CAGR (0 when NoETA) and Month the month it lands in.
+// Marker is a net worth target. Reached: already passed. Otherwise Months is the ETA (0 when none) and Month the month it lands in.
 type Marker struct {
 	Target  int64
 	Reached bool
@@ -64,8 +69,9 @@ type Marker struct {
 	Month   string
 }
 
-// Projection is the actual net worth followed by the path at the CAGR (D-130). NoETA: no growth to project.
+// Projection is the actual net worth followed by the path (D-130, D-132). Basis is BasisCAGR, or BasisSavings under 12 months of history. NoETA: no unreached marker gets an ETA.
 type Projection struct {
+	Basis         string
 	History, Path []Point
 	Markers       []Marker
 	NoETA         bool

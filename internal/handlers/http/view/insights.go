@@ -65,7 +65,7 @@ type InsightsPage struct {
 	CAGR, CAGRNote, GainNote string
 	Chart                    InsightChart
 	ETAs                     []InsightETA
-	PaceNote                 string
+	PaceNote, Basis          string
 	Inflation                string
 	Future                   []InsightNeed
 	MinMonths, IdealMonths   int64
@@ -157,9 +157,8 @@ func NewInsights(in models.Insights, a models.Assumptions) InsightsPage {
 	pg.CAGR, pg.CAGRNote = "—", "needs two months of history starting above zero"
 	if g.HasCAGR {
 		pg.CAGR, pg.CAGRNote = percent(int64(math.Round(g.CAGR*10000)))+"%", "since "+monthName(h[0].Month)
-		if g.ShortHistory {
-			pg.CAGRNote = "short history (under 12 months), since " + monthName(h[0].Month)
-		}
+	} else if len(h) < 13 {
+		pg.CAGRNote = "needs 12 months of check-ins"
 	}
 	pg.GainNote = "last 12 months"
 	if len(h) < 13 {
@@ -167,8 +166,12 @@ func NewInsights(in models.Insights, a models.Assumptions) InsightsPage {
 	}
 
 	pr := in.Projection
-	if g.HasCAGR && g.CAGR > 0 {
-		pg.PaceNote = fmt.Sprintf("Solid: actual. Dashed: %s%% a year, compounded monthly. Log scale, so each crore step stays readable.", percent(int64(math.Round(g.CAGR*10000))))
+	pg.Basis = "at " + percent(int64(math.Round(g.CAGR*10000))) + "% a year (CAGR)"
+	if pr.Basis == models.BasisSavings {
+		pg.Basis = "at " + ppm(a.ExpectedReturnPPM) + "% return + " + inrShort(in.AvgSaved) + " saved a month"
+	}
+	if len(pr.Path) > 0 {
+		pg.PaceNote = "Solid: actual. Dashed: " + pg.Basis + ", compounded monthly. Log scale, so each crore step stays readable."
 	}
 	for _, p := range pr.History {
 		pg.Chart.History = append(pg.Chart.History, [2]any{p.Month, p.Minor / 100})

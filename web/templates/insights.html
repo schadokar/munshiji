@@ -30,6 +30,7 @@
   <div id="insight-chart" role="img" aria-label="Net worth projection"></div>
   <script type="application/json" id="insight-projection">{{.Chart}}</script>
   {{with .PaceNote}}<p class="muted">{{.}}</p>{{end}}
+  <p class="muted" data-testid="insight-basis">ETAs {{.Basis}}</p>
   <div data-testid="insight-etas">{{range .ETAs}}<div class="insrow" data-testid="insight-eta"><b>{{.Label}}</b>
     <span>{{if .Reached}}Reached{{else if .NoETA}}<span class="muted">No ETA at the current pace</span>{{else}}{{.Text}} <span class="muted">· {{.Years}}</span>{{end}}</span></div>{{end}}</div>
 </div>

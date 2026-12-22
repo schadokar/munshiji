@@ -16,8 +16,11 @@ func TestDemo_T82_1_InsightsFilled(t *testing.T) {
 	}
 	txt := regexp.MustCompile(`<[^>]*>`).ReplaceAllString(body, " ")
 	txt = strings.Join(strings.Fields(txt), " ")
-	if strings.Contains(txt, "—") {
-		t.Error("a ratio or CAGR shows a dash")
+	if !strings.Contains(txt, "CAGR — needs 12 months of check-ins") { // T-83.4
+		t.Error("CAGR card should read a dash with the 12-month note")
+	}
+	if strings.Count(txt, "—") != 1 {
+		t.Error("a ratio shows a dash")
 	}
 	for _, want := range []string{"Emergency cover", "EMI ÷ income", "Savings rate", "Debt ÷ assets", "CAGR", "₹1 Cr"} {
 		if !strings.Contains(txt, want) {

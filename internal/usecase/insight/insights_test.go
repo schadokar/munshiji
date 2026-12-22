@@ -209,7 +209,7 @@ func TestGrowth_T79_4(t *testing.T) {
 	if g.MoM != (models.Change{Minor: rs(500000), BP: 2000, OK: true}) || g.YoY != (models.Change{Minor: rs(1000000), BP: 5000, OK: true}) {
 		t.Errorf("MoM %+v YoY %+v", g.MoM, g.YoY)
 	}
-	if !g.HasCAGR || g.CAGR < 0.4999999 || g.CAGR > 0.5000001 || g.ShortHistory || g.AvgMonthlyGain != rs(83333) {
+	if !g.HasCAGR || g.CAGR < 0.4999999 || g.CAGR > 0.5000001 || g.AvgMonthlyGain != rs(83333) {
 		t.Errorf("growth = %+v", g)
 	}
 }
@@ -222,9 +222,11 @@ func TestShortHistory_T79_5(t *testing.T) {
 	}
 	f.net[A]["2026-12"] = report.NetWorthPoint{Assets: rs(2500000)}
 	g := f.insights(t, A).Growth
-	// odd value: 6 months annualised, 1.25^2 - 1 = 56.25%
-	if !g.HasCAGR || g.CAGR < 0.5624999 || g.CAGR > 0.5625001 || !g.ShortHistory || g.YoY.OK {
+	if g.HasCAGR || g.YoY.OK { // T-83.1: under 12 months there is no CAGR
 		t.Errorf("short = %+v", g)
+	}
+	if pr := f.insights(t, A).Projection; pr.Basis != models.BasisSavings {
+		t.Errorf("basis = %q", pr.Basis)
 	}
 	if g.AvgMonthlyGain != rs(83333) { // 5 L over the 6 months of history
 		t.Errorf("gain = %d", g.AvgMonthlyGain)
@@ -376,5 +378,53 @@ func TestRatioParts_T81(t *testing.T) {
 	}
 	if r := in.DebtAssets; r.Part != rs(2000000) || r.Whole != rs(5000000) {
 		t.Errorf("debt = %+v", r)
+	}
+}
+
+// short sets profile A's net worth to rupees at Dec 2026 after a flat start in Jun, with saved a month.
+func (f *fakes) short(rupees, saved int64) {
+	f.net[A] = map[string]report.NetWorthPoint{"2026-06": {Assets: rs(rupees)}, "2026-12": {Assets: rs(rupees)}}
+	for m := range f.saved[A] {
+		f.saved[A][m] = rs(saved)
+	}
+}
+
+func eta(p models.Projection) (out []int) {
+	for _, m := range p.Markers {
+		out = append(out, m.Months)
+	}
+	return
+}
+
+func TestSavingsETA_T83_2(t *testing.T) {
+	f := setup()
+	f.short(5000000, 100000)
+	in := f.insights(t, A)
+	p := in.Projection
+	if in.AvgSaved != rs(100000) || p.Basis != models.BasisSavings || p.NoETA {
+		t.Errorf("saved %d, projection %+v", in.AvgSaved, p)
+	}
+	if got := eta(p); got[0] != 50 || got[1] != 150 || p.Markers[0].Month != "2031-02" {
+		t.Errorf("etas %v, first %+v", got, p.Markers[0])
+	}
+	if p.Path[0].Minor != rs(5000000) || p.Path[1].Minor != rs(5100000) || p.Path[0].Month != "2026-12" {
+		t.Errorf("path starts %+v", p.Path[:2])
+	}
+}
+
+func TestSavingsReturn_T83_3(t *testing.T) {
+	f := setup()
+	f.short(5000000, 0)
+	f.a.ExpectedReturnPPM = 120000 // odd: compounding; ceil(12·ln2 ÷ ln1.12) = 74, as the CAGR formula at 12%
+	if m := f.insights(t, A).Projection.Markers[0]; m.Months != 74 {
+		t.Errorf("1 Cr marker %+v", m)
+	}
+	f.a.ExpectedReturnPPM = 0
+	if p := f.insights(t, A).Projection; !p.NoETA || len(p.Path) != 0 || p.Markers[0].Months != 0 {
+		t.Errorf("no saving, no return: %+v", p)
+	}
+	f.short(-200000, 100000) // negative start: 2 L debt, 1 L a month
+	if m := f.insights(t, A).Projection.Markers[0]; m.Months != 102 {
+		t.Errorf("negative start: %+v", m)
 	}
 }

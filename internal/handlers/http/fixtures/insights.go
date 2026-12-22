@@ -36,6 +36,7 @@ func Insights() (models.Insights, models.Assumptions) {
 			break
 		}
 	}
+	in.Projection.Basis = models.BasisCAGR
 	in.Essentials, in.AvgIncome = paise(52_000), paise(200_000)
 	in.EmergencyCover = models.Ratio{Value: 42, Target: 60}
 	in.EMIIncome = models.Ratio{Value: 2400, Target: 3000, OK: true}
