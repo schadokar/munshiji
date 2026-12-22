@@ -282,4 +282,20 @@ CREATE TABLE IF NOT EXISTS commitments (
 ) STRICT;
 CREATE INDEX IF NOT EXISTS commitments_profile ON commitments(profile_id);
 
+-- ===== Group 8: insights (D-130) =====
+-- One set of assumptions for the household. Targets in basis points, rates in parts per million.
+
+CREATE TABLE IF NOT EXISTS insight_assumptions (
+  key   TEXT PRIMARY KEY,
+  value INTEGER NOT NULL
+) STRICT;
+INSERT OR IGNORE INTO insight_assumptions (key, value) VALUES
+  ('emergency_months_min', 6), ('emergency_months_ideal', 12), ('emi_income_max_bp', 3000),
+  ('savings_rate_min_bp', 2000), ('debt_assets_max_bp', 4000), ('inflation_ppm', 60000), ('expected_return_ppm', 120000);
+
+-- Accounts Sir picked as the emergency fund; nothing is inferred.
+CREATE TABLE IF NOT EXISTS insight_emergency_accounts (
+  account_id TEXT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE
+) STRICT;
+
 -- End of P1 schema. F-4 summary is read-only; packs/overlay and backups are files.
