@@ -43,7 +43,7 @@ type MarketInfo struct{ Market, Currency, Pack, Catalogue, App, Overlay string }
 // SettingsPage is the Settings shell plus one section's content.
 type SettingsPage struct {
 	Section, Heading, AddLabel, AddHref, Note, CatType string
-	Owner                                              bool
+	Owner, Explicit                                    bool // Explicit: the URL named the section
 	Menu                                               []SetMenu
 	Rows                                               []SetRow
 	Logins                                             []LoginRow
@@ -58,4 +58,10 @@ type SettingsDrawer struct {
 	Hidden                                                              []Pair
 	ShowName, ShowType, ShowUsername, ShowPassword                      bool
 	Errors                                                              map[string]string
+}
+
+// PickRow is one profile on the "Whose snapshot?" page.
+type PickRow struct {
+	Slug, Name, Initials, Last string
+	Due                        bool
 }

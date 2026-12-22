@@ -374,7 +374,7 @@ func TestCheckinButton(t *testing.T) { // UT-2.3, X-07; the button is on the Das
 	// Household asks which profile: active ones only
 	d := page(e, "/checkins/new", c)
 	var who []string
-	d.Find(`[data-testid="pick-profile"] a`).Each(func(_ int, a *goquery.Selection) { who = append(who, a.Text()) })
+	d.Find(`[data-testid="pick-profile"] .pickdesk a`).Each(func(_ int, a *goquery.Selection) { who = append(who, a.Text()) })
 	if strings.Join(who, ",") != "Self,Spouse,Mom" {
 		t.Errorf("profile choices %v", who)
 	}

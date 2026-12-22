@@ -4,7 +4,8 @@
 {{else}}
 <section class="card" data-testid="pick-profile">
   <h2>Whose snapshot?</h2>
-  <p>{{range .Profiles}}<a href="/checkins/new?profile={{.Slug}}">{{.Name}}</a> {{end}}</p>
+  <div class="pickrows">{{range .Picks}}<a class="pickrow" href="/checkins/new?profile={{.Slug}}"><span class="pav">{{.Initials}}</span><span class="ptx"><b>{{.Name}}</b><small>{{.Last}}</small></span>{{if .Due}}<span class="pchip">due</span>{{end}}<span class="pgo">›</span></a>{{end}}</div>
+  <p class="pickdesk">{{range .Profiles}}<a href="/checkins/new?profile={{.Slug}}">{{.Name}}</a> {{end}}</p>
 </section>
 {{end}}
 {{end}}

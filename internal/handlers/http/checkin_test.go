@@ -101,8 +101,8 @@ func TestCheckin_T13_03_FormPages(t *testing.T) {
 	}
 	// Household scope asks which profile
 	d, _ = e.page("/checkins/new")
-	if d.Find(`[data-testid=pick-profile] a`).Length() != 2 {
-		t.Errorf("profile picker = %d links", d.Find(`[data-testid=pick-profile] a`).Length())
+	if d.Find(`[data-testid=pick-profile] .pickdesk a`).Length() != 2 {
+		t.Errorf("profile picker = %d links", d.Find(`[data-testid=pick-profile] .pickdesk a`).Length())
 	}
 
 	// a new check-in in March is prefilled from February (D-043); an account added since is new

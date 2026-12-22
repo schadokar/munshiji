@@ -20,6 +20,7 @@ type checkinView struct {
 	shellPage
 	view.CheckinForm
 	ExistsID, Month string
+	Picks           []view.PickRow // "Whose snapshot?" rows
 }
 
 // ---- building the form ----
@@ -658,6 +659,40 @@ func (s *Server) existingInMonth(ctx context.Context, profile models.ID, date st
 	return views[0].ID, true, nil
 }
 
+// pickRows: each profile with its last check-in date; due when none this month.
+func (s *Server) pickRows(ctx context.Context, c *reqCtx) ([]view.PickRow, error) {
+	ids := make([]models.ID, len(c.Profiles))
+	for i, p := range c.Profiles {
+		ids[i] = p.ID
+	}
+	sc, err := models.NewScope(ids...)
+	if err != nil {
+		return nil, err
+	}
+	views, err := s.Checkins.List(ctx, sc, "", "")
+	if err != nil {
+		return nil, err
+	}
+	last := map[models.ID]string{}
+	for _, v := range views { // newest first
+		if _, seen := last[v.ProfileID]; !seen {
+			last[v.ProfileID] = v.CheckedOn
+		}
+	}
+	month := s.Clock.Now().UTC().Format("2006-01")
+	rows := make([]view.PickRow, len(c.Profiles))
+	for i, p := range c.Profiles {
+		r := view.PickRow{Slug: string(p.ID), Name: p.Name, Initials: strings.ToUpper(string([]rune(p.Name)[:min(2, len([]rune(p.Name)))])), Due: true}
+		if d := last[p.ID]; d != "" {
+			r.Last, r.Due = "last check-in "+parseDay(d).Format("2 Jan"), d[:7] != month
+		} else {
+			r.Last = "no check-in yet"
+		}
+		rows[i] = r
+	}
+	return rows, nil
+}
+
 // checkinNew opens the form for ?profile=<id>, or asks which profile (Household scope).
 func (s *Server) checkinNew(w http.ResponseWriter, r *http.Request, c *reqCtx) error {
 	ctx := r.Context()
@@ -667,7 +702,11 @@ func (s *Server) checkinNew(w http.ResponseWriter, r *http.Request, c *reqCtx) e
 		p, ok = c.Profiles[0], true
 	}
 	if !ok {
-		return s.render(w, http.StatusOK, "checkin_new.html", checkinView{shellPage: sp})
+		picks, err := s.pickRows(ctx, c)
+		if err != nil {
+			return err
+		}
+		return s.render(w, http.StatusOK, "checkin_new.html", checkinView{shellPage: sp, Picks: picks})
 	}
 	date := s.Clock.Now().UTC().Format("2006-01-02")
 	if t, err := time.Parse("2006-01-02", r.URL.Query().Get("date")); err == nil {
