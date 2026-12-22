@@ -124,7 +124,7 @@ type EntryRow struct {
 
 // Records is the "Additional details" block of a holding, swapped in place after each add or delete.
 type Records struct {
-	AccountID, Unit, QtyLabel, PriceLabel string
+	AccountID, QtyLabel, PriceLabel string
 	Types                                 []string
 	Rows                                  []EntryRow
 	V                                     url.Values // the add form as typed

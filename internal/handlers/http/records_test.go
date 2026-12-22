@@ -101,14 +101,14 @@ func TestRecords_T69_03_BuyList(t *testing.T) {
 	if d.Find(`#acctform details[data-testid=extra]`).Length() != 0 || d.Find(`#acctform form`).Length() != 0 {
 		t.Error("the add form must sit outside #acctform")
 	}
-	if d.Find(`select[name=type]`).Length() != 0 || !strings.Contains(d.Find(`[data-testid=entry-form]`).Text(), "Price per gram") {
+	if d.Find(`select[name=type]`).Length() != 0 || !strings.Contains(d.Find(`.rec .rh`).Text(), "₹/gm") {
 		t.Error("gold: no type select, price per gram label")
 	}
 	add := url.Values{"date": {"2024-03-10"}, "amount": {"60,000"}, "qty": {"10"}, "price": {"6,000"}}
 	resp, body := e.post("/accounts/"+string(gold)+"/entries", add)
 	d = doc(t, body)
 	if resp.StatusCode != 200 || d.Find(`[data-testid=entry-row]`).Length() != 1 || d.Find(`details[open]`).Length() != 1 ||
-		!strings.Contains(text(d, `[data-testid=entry-row]`), "₹60,000") || !strings.Contains(text(d, `[data-testid=entry-row]`), "10 g") || !strings.Contains(text(d, "summary"), "· 1 record") {
+		!strings.Contains(text(d, `[data-testid=entry-row]`), "60k") || !strings.Contains(text(d, `[data-testid=entry-row]`), "10-Mar-24") || !strings.Contains(text(d, "summary"), "· 1 record") {
 		t.Fatalf("after add: %d %q", resp.StatusCode, text(d, "details"))
 	}
 	if got := e.entries("Coin gold"); len(got) != 1 || got[0].Quantity != 10000 || got[0].UnitPrice != 600000 {
@@ -129,7 +129,7 @@ func TestRecords_T69_03_BuyList(t *testing.T) {
 	}
 	// stocks and funds pick buy or sell; labels follow
 	d, _ = e.page("/accounts/" + string(e.acc["Reliance"]) + "/edit")
-	if d.Find(`select[name=type] option`).Length() != 2 || !strings.Contains(d.Find(`[data-testid=entry-form]`).Text(), "NAV / price") {
+	if d.Find(`select[name=type] option`).Length() != 2 || !strings.Contains(d.Find(`.rec .rh`).Text(), "NAV ₹") {
 		t.Error("stock add form")
 	}
 	d, _ = e.page("/accounts/" + string(e.acc["PPFAS Flexi Cap"]) + "/edit")

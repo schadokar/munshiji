@@ -86,20 +86,21 @@
 {{end}}
 
 {{/* buys and sells of a holding (D-127); also returned by the entry routes, which swap #extra in place */}}
-{{define "records"}}<details id="extra" class="loanblock extra" data-testid="extra"{{if .Open}} open{{end}}><summary>Additional details (optional){{if .Rows}} · {{len .Rows}} record{{if ne (len .Rows) 1}}s{{end}}{{end}}</summary>
-  {{range .Rows}}<div class="entry" data-testid="entry-row"><span>{{.Date}}</span> <span>{{if eq .Type "buy"}}Buy{{else}}Sell{{end}}</span> <span>{{inr .Amount}}</span>{{if .Qty}} <span>{{.Qty}} {{$.Unit}}</span>{{end}}{{if .Price}} <span>@ {{inr .Price}}</span>{{end}}
-    <button type="button" class="linkbtn" hx-post="/accounts/{{$.AccountID}}/entries/{{.ID}}/delete" hx-target="#extra" hx-swap="outerHTML">Delete</button></div>{{end}}
-  <form data-testid="entry-form" hx-post="/accounts/{{.AccountID}}/entries" hx-target="#extra" hx-swap="outerHTML">
-    <div class="two">
-      {{if gt (len .Types) 1}}<label class="field"><span>Type</span><select name="type" aria-label="Type">{{range .Types}}<option value="{{.}}"{{if eq . ($.V.Get "type")}} selected{{end}}>{{if eq . "buy"}}Buy{{else}}Sell{{end}}</option>{{end}}</select></label>{{end}}
-      <label class="field"><span>Date</span><input type="text" data-pick="date" pattern="\d{4}-\d{2}-\d{2}" placeholder="YYYY-MM-DD" inputmode="numeric" autocomplete="off" name="date" value="{{.V.Get "date"}}">{{template "err" dict "E" .Errors "K" "date"}}</label>
-      <label class="field"><span>Amount</span><input name="amount" value="{{.V.Get "amount"}}" inputmode="decimal">{{template "err" dict "E" .Errors "K" "amount"}}</label>
-      <label class="field"><span>{{.QtyLabel}}</span><input name="qty" value="{{.V.Get "qty"}}" inputmode="decimal">{{template "err" dict "E" .Errors "K" "qty"}}</label>
-      <label class="field"><span>{{.PriceLabel}}</span><input name="price" value="{{.V.Get "price"}}" inputmode="decimal">{{template "err" dict "E" .Errors "K" "price"}}</label>
-    </div>
-    <label class="field"><span>Note (optional)</span><input name="note" value="{{.V.Get "note"}}"></label>
-    <button type="submit">Add</button>
-  </form>
+{{define "records"}}{{$t := gt (len .Types) 1}}<details id="extra" class="loanblock extra" data-testid="extra"{{if .Open}} open{{end}}><summary>Additional details (optional){{if .Rows}} · {{len .Rows}} record{{if ne (len .Rows) 1}}s{{end}}{{end}}</summary>
+  <div class="rec{{if $t}} t{{end}}">
+    <div class="rh"><span>Date</span>{{if $t}}<span>Type</span>{{end}}<span class="r">₹</span><span class="r">{{.QtyLabel}}</span><span class="r">{{.PriceLabel}}</span><span></span></div>
+    {{range .Rows}}<div class="rr" data-testid="entry-row"><span>{{.Date}}</span>{{if $t}}<span>{{if eq .Type "buy"}}Buy{{else}}Sell{{end}}</span>{{end}}<span class="r">{{compact .Amount}}</span><span class="r">{{or .Qty "—"}}</span><span class="r">{{if .Price}}{{compact .Price}}{{else}}—{{end}}</span>
+      <button type="button" class="del" aria-label="Delete" title="Delete" hx-post="/accounts/{{$.AccountID}}/entries/{{.ID}}/delete" hx-target="#extra" hx-swap="outerHTML">×</button></div>{{end}}
+    <form class="rr add" data-testid="entry-form" hx-post="/accounts/{{.AccountID}}/entries" hx-target="#extra" hx-swap="outerHTML">
+      <input type="text" data-pick="date" pattern="\d{4}-\d{2}-\d{2}" placeholder="Date" inputmode="numeric" autocomplete="off" name="date" aria-label="Date" value="{{.V.Get "date"}}">
+      {{if $t}}<select name="type" aria-label="Type">{{range .Types}}<option value="{{.}}"{{if eq . ($.V.Get "type")}} selected{{end}}>{{if eq . "buy"}}Buy{{else}}Sell{{end}}</option>{{end}}</select>{{end}}
+      <input name="amount" aria-label="Amount" placeholder="₹" inputmode="decimal" value="{{.V.Get "amount"}}">
+      <input name="qty" aria-label="{{.QtyLabel}}" placeholder="{{.QtyLabel}}" inputmode="decimal" value="{{.V.Get "qty"}}">
+      <input name="price" aria-label="{{.PriceLabel}}" placeholder="{{.PriceLabel}}" inputmode="decimal" value="{{.V.Get "price"}}">
+      <button type="submit" class="add" aria-label="Add" title="Add">+</button>
+    </form>
+    {{range $k, $v := .Errors}}<small class="err" data-testid="err-{{$k}}">{{$v}}</small>{{end}}
+  </div>
 </details>{{end}}
 
 {{/* returned by /accounts/emi: the hint, plus the EMI field swapped in unless the user typed their own */}}

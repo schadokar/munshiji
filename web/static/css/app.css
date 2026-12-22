@@ -295,8 +295,18 @@ body.open .drawer{transform:none}
 .archive{padding:0 18px 18px}
 .extra{margin:8px 18px}
 .extra summary{cursor:pointer}
-.entry{display:flex;gap:10px;align-items:baseline;padding:4px 0}
-.entry .linkbtn{margin-left:auto}
+.rec{--cols:92px 1fr 1fr 1fr 24px;font-size:13px;margin-top:8px}
+.rec.t{--cols:92px 64px 1fr 1fr 1fr 24px}
+.rec .rh,.rec .rr{display:grid;grid-template-columns:var(--cols);gap:8px;align-items:center;padding:4px 0}
+.rec .rh{color:var(--muted);font-size:11px;font-weight:500;border-bottom:1px solid var(--line)}
+.rec .rr{border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.rec .r{text-align:right}
+.rec .rr .del{height:24px;width:24px;padding:0;border:0;background:none;box-shadow:none;color:var(--muted);font-size:16px;line-height:1}
+.rec .rr .del:hover{color:var(--ink)}
+.rec .add input,.rec .add select{height:30px;min-width:0;width:100%;padding:0 6px;font-size:13px}
+.rec .add input:not([name=date]){text-align:right}
+.rec .add button.add{height:24px;width:24px;padding:0;font-size:16px;line-height:1}
+.rec .err{display:block;margin-top:4px}
 
 /* loans */
 .loans{display:grid;grid-template-columns:260px minmax(0,1fr);gap:18px;align-items:start}

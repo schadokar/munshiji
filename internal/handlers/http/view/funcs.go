@@ -13,7 +13,7 @@ import (
 )
 
 // Funcs are the template funcs available to every page.
-var Funcs = template.FuncMap{"inr": inr, "inrShort": inrShort, "inrWhole": inrWhole, "pct": pct, "date": date, "abs": abs, "sub100": func(n int) int { return 100 - n }, "lower": strings.ToLower,
+var Funcs = template.FuncMap{"inr": inr, "inrShort": inrShort, "compact": compact, "inrWhole": inrWhole, "pct": pct, "date": date, "abs": abs, "sub100": func(n int) int { return 100 - n }, "lower": strings.ToLower,
 	"add": func(a, b int64) int64 { return a + b }, "hx": hx, "hasprefix": strings.HasPrefix, "has": has, "dict": dict, "icon": icon, "demo": func() bool { return false }, "txOn": func() bool { return false }}
 
 // inr formats paise as ₹12,34,567 (models.FormatINR) with a typographic minus.
@@ -24,6 +24,24 @@ func inrWhole(paise int64) string { return inr((paise + 50) / 100 * 100) }
 
 // inrShort is the card form, ₹12.3 L / ₹1.2 Cr (models.FormatINRShort).
 func inrShort(paise int64) string { return minus(models.FormatINRShort(paise)) }
+
+// compact is a bare amount for tight tables: 150, 4.8k, 48k, 1.5L, 1.2Cr (one decimal, ".0" dropped).
+func compact(paise int64) string {
+	r := paise / 100
+	for _, u := range []struct {
+		n int64
+		s string
+	}{{10_000_000, "Cr"}, {100_000, "L"}, {1_000, "k"}} {
+		if r >= u.n {
+			t := (r*10 + u.n/2) / u.n
+			if t%10 == 0 {
+				return fmt.Sprintf("%d%s", t/10, u.s)
+			}
+			return fmt.Sprintf("%d.%d%s", t/10, t%10, u.s)
+		}
+	}
+	return fmt.Sprint(r)
+}
 
 // hx is the attribute set that makes an input refresh the Live panel (300 ms after typing stops).
 func hx() template.HTMLAttr {

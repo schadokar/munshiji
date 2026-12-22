@@ -38,12 +38,12 @@ func (s *Server) recordsFor(r *http.Request, c *reqCtx, a models.Account, v url.
 	if err != nil {
 		return nil, err
 	}
-	rec := &view.Records{AccountID: string(a.ID), Types: record.Types(a.Kind, a.Class), Unit: "units", QtyLabel: "Units", PriceLabel: "NAV / price", V: v, Errors: errs, Open: open}
+	rec := &view.Records{AccountID: string(a.ID), Types: record.Types(a.Kind, a.Class), QtyLabel: "Units", PriceLabel: "NAV ₹", V: v, Errors: errs, Open: open}
 	if strings.HasSuffix(a.Kind, "gold") {
-		rec.Unit, rec.QtyLabel, rec.PriceLabel = "g", "Grams", "Price per gram"
+		rec.QtyLabel, rec.PriceLabel = "Q (gm)", "₹/gm"
 	}
 	for _, e := range entries {
-		row := view.EntryRow{ID: string(e.ID), Date: e.OnDate, Type: e.Type, Amount: e.Amount, Price: e.UnitPrice}
+		row := view.EntryRow{ID: string(e.ID), Date: parseDay(e.OnDate).Format("02-Jan-06"), Type: e.Type, Amount: e.Amount, Price: e.UnitPrice}
 		if e.Quantity > 0 {
 			row.Qty = qtyText(e.Quantity)
 		}

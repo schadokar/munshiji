@@ -37,5 +37,5 @@ test('T-69.6 a gold buy is saved under Additional details and survives a reload'
   await expect(extra).not.toHaveAttribute('open', '');
   await expect(extra.locator('summary')).toContainText('· 1 record');
   await extra.locator('summary').click();
-  await expect(extra.locator('[data-testid="entry-row"]')).toContainText('₹60,000');
+  await expect(extra.locator('[data-testid="entry-row"]')).toContainText('60k');
 });
