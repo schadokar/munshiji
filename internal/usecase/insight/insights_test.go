@@ -360,3 +360,21 @@ func TestNoCheckinsProjection(t *testing.T) {
 		t.Errorf("projection = %+v", p)
 	}
 }
+
+// Part and Whole are the figures each ratio was worked out from (the page prints them).
+func TestRatioParts_T81(t *testing.T) {
+	f := setup()
+	in := f.insights(t, A)
+	if c := in.EmergencyCover; c.Part != rs(306000) || c.Whole != rs(51000) || c.Count != len(f.picks[A]) || c.Count == 0 {
+		t.Errorf("cover = %+v", c)
+	}
+	if r := in.EMIIncome; r.Part != rs(30000) || r.Whole != rs(100000) {
+		t.Errorf("emi = %+v", r)
+	}
+	if r := in.SavingsRate; r.Part != rs(60000) || r.Whole != rs(300000) {
+		t.Errorf("savings = %+v", r)
+	}
+	if r := in.DebtAssets; r.Part != rs(2000000) || r.Whole != rs(5000000) {
+		t.Errorf("debt = %+v", r)
+	}
+}

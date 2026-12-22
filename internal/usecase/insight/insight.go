@@ -55,3 +55,17 @@ func (s *Service) SetAssumptions(ctx context.Context, a models.Assumptions) erro
 	}
 	return s.store.SetAssumptions(ctx, a)
 }
+
+func (s *Service) Assumptions(ctx context.Context) (models.Assumptions, error) {
+	return s.store.Assumptions(ctx)
+}
+
+// EmergencyAccounts are the Scope's picked accounts.
+func (s *Service) EmergencyAccounts(ctx context.Context, scope models.Scope) ([]models.ID, error) {
+	return s.store.EmergencyAccounts(ctx, scope)
+}
+
+// SetEmergencyAccounts replaces the Scope's picks; an account that is not an active asset of the Scope is ErrInvalid.
+func (s *Service) SetEmergencyAccounts(ctx context.Context, scope models.Scope, ids []models.ID) error {
+	return s.store.ReplaceEmergencyAccounts(ctx, scope, ids)
+}

@@ -31,6 +31,7 @@ import (
 	"github.com/schadokar/munshiji/internal/usecase/export"
 	"github.com/schadokar/munshiji/internal/usecase/goal"
 	"github.com/schadokar/munshiji/internal/usecase/household"
+	"github.com/schadokar/munshiji/internal/usecase/insight"
 	"github.com/schadokar/munshiji/internal/usecase/ledger"
 	"github.com/schadokar/munshiji/internal/usecase/loan"
 	"github.com/schadokar/munshiji/internal/usecase/market"
@@ -79,8 +80,12 @@ func newEnv(t *testing.T) *env {
 	loans := loan.New(sqlite.NewLoanStore(db), ck, profiles, clk)
 	dataDir := t.TempDir()
 	bk := backup.New(backup.Config{DataDir: dataDir, AppVersion: "v-test"}, sqlite.NewBackupStore(db), sqlite.NewAuthStore(db), backupdir.FS{}, clk, packs, catalogueSvc)
+	cm := commitment.New(sqlite.NewCommitmentStore(db), ledgerStore, profiles, clk)
+	led := ledger.New(ledgerStore, profiles, tags, sqlite.NewCatalogueStore(db), packs, clk)
+	rep := report.New(ck, ledgerStore, profiles, loans, packs)
 	deps := Deps{
-		Backup: bk, DataDir: dataDir, Export: export.New(ck, ledgerStore, ledgerStore, profiles, packs, csvexport.Encoder{}),
+		Insights: insight.New(sqlite.NewInsightStore(db), cm, led, loans, rep, packs, clk),
+		Backup:   bk, DataDir: dataDir, Export: export.New(ck, ledgerStore, ledgerStore, profiles, packs, csvexport.Encoder{}),
 		Auth: auth.New(sqlite.NewAuthStore(db), clk, packs, catalogueSvc), Household: household.New(profiles, tags, clk),
 		Ledger: ledger.New(ledgerStore, profiles, tags, sqlite.NewCatalogueStore(db), packs, clk), Checkins: ck, Loans: loans, Records: record.New(sqlite.NewRecordStore(db), ledgerStore, clk),
 		Commitments: commitment.New(sqlite.NewCommitmentStore(db), ledgerStore, profiles, clk),

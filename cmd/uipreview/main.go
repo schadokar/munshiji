@@ -130,6 +130,8 @@ func (a *app) handler() http.Handler {
 	mux.HandleFunc("POST /settings/backup/auto", a.settingsGuard(true, a.saveAuto))
 	mux.HandleFunc("POST /settings/backup/restore", a.settingsGuard(true, a.restore))
 	mux.HandleFunc("GET /reports", a.guarded(a.reportsPage))
+	mux.HandleFunc("GET /insights", a.guarded(a.insightsPage))
+	mux.HandleFunc("POST /insights/{what}", a.guarded(a.insightsSave))
 	mux.HandleFunc("GET /goals", a.guarded(a.goalsPage))
 	mux.HandleFunc("GET /goals/drawer", a.guarded(a.goalDrawerGet))
 	mux.HandleFunc("POST /goals/preview", a.guarded(a.goalPreview))
@@ -238,7 +240,7 @@ type navItem struct {
 var nav = []navItem{
 	{"/", "Dashboard", "layout-dashboard", false}, {"/accounts", "Snapshot", "landmark", false},
 	{"/transactions", "Transactions", "arrow-left-right", false}, {"/loans", "Loans", "badge-indian-rupee", false}, {"/goals", "Goals", "target", false},
-	{"/reports", "Reports", "chart-column", false}, {"/settings", "Settings", "settings", true},
+	{"/reports", "Reports", "chart-column", false}, {"/insights", "Insights", "trending-up", false}, {"/settings", "Settings", "settings", true},
 }
 
 // transactionsEnabled mirrors the app's switch (D-121).
