@@ -281,3 +281,82 @@ func TestForeignEMI(t *testing.T) {
 		t.Errorf("USD EMI = %+v", r)
 	}
 }
+
+// flat sets profile A's net worth to rupees in Dec 2026 after a year at 0, so CAGR comes from the two points given.
+func (f *fakes) growing(from, to int64) {
+	f.net[A] = map[string]report.NetWorthPoint{"2025-12": {Assets: rs(from)}, "2026-12": {Assets: rs(to)}}
+}
+
+func TestProjectionETA_T80_1(t *testing.T) {
+	f := setup()
+	f.growing(2500000, 5000000) // odd: CAGR 100%, so ETAs are whole doublings
+	p := f.insights(t, A).Projection
+	want := []struct {
+		months int
+		month  string
+	}{{12, "2027-12"}, {24, "2028-12"}, {40, "2030-04"}, {52, "2031-04"}}
+	for i, w := range want {
+		if m := p.Markers[i]; m.Reached || m.Months != w.months || m.Month != w.month {
+			t.Errorf("marker %d = %+v, want %+v", i, m, w)
+		}
+	}
+	if p.NoETA {
+		t.Error("NoETA set")
+	}
+}
+
+func TestProjectionReachedAndNoETA_T80_2(t *testing.T) {
+	f := setup()
+	f.growing(10000000, 15000000)
+	p := f.insights(t, A).Projection
+	if !p.Markers[0].Reached || p.Markers[1].Reached || p.Markers[1].Months == 0 {
+		t.Errorf("markers = %+v", p.Markers)
+	}
+	for _, flat := range []int64{15000000, 20000000} { // CAGR 0, then negative
+		f.growing(flat, 15000000)
+		p = f.insights(t, A).Projection
+		if !p.NoETA || len(p.Path) != 0 || len(p.History) != 13 || !p.Markers[0].Reached || p.Markers[1].Months != 0 {
+			t.Errorf("from %d: %+v", flat, p)
+		}
+	}
+}
+
+func TestProjectionPath_T80_3(t *testing.T) {
+	f := setup()
+	f.growing(2500000, 5000000)
+	p := f.insights(t, A).Projection
+	first, last := p.Path[0], p.Path[len(p.Path)-1]
+	if first.Month != "2026-12" || first.Minor != rs(5000000) || len(p.Path) != 53 || last.Month != "2031-04" || last.Minor < rs(10_00_00_000) {
+		t.Errorf("path %+v ... %+v (%d points)", first, last, len(p.Path))
+	}
+	f.growing(1000000, 1010000) // odd: 1% a year never gets near 10 Cr, so the 50-year cap ends it
+	if p = f.insights(t, A).Projection; len(p.Path) != 601 || p.Path[600].Month != "2076-12" {
+		t.Errorf("capped path has %d points, ends %+v", len(p.Path), p.Path[len(p.Path)-1])
+	}
+}
+
+func TestFutureNeeds_T80_4(t *testing.T) {
+	f := setup()
+	f.commits[A] = []models.Commitment{{Amount: rs(50000), Payment: "fixed", Frequency: "monthly", Type: "bills", Active: true}}
+	f.a.InflationPPM = 60000 // odd: compounding at 6%
+	want := []int64{50000, 66911, 89542, 160357}
+	for i, fn := range f.insights(t, A).Future {
+		if fn.Essentials != rs(want[i]) || fn.EmergencyMin != 6*rs(want[i]) || fn.EmergencyIdeal != 12*rs(want[i]) {
+			t.Errorf("row %d = %+v", i, fn)
+		}
+	}
+	f.a.InflationPPM = 0
+	for _, fn := range f.insights(t, A).Future {
+		if fn.Essentials != rs(50000) {
+			t.Errorf("no inflation: %+v", fn)
+		}
+	}
+}
+
+func TestNoCheckinsProjection(t *testing.T) {
+	f := setup()
+	f.net[A] = map[string]report.NetWorthPoint{}
+	if p := f.insights(t, A).Projection; len(p.History) != 0 || len(p.Markers) != 0 {
+		t.Errorf("projection = %+v", p)
+	}
+}

@@ -43,4 +43,33 @@ type Insights struct {
 	Essentials, AvgIncome                              int64
 	EmergencyCover, EMIIncome, SavingsRate, DebtAssets Ratio
 	Growth                                             Growth
+	Projection                                         Projection
+	Future                                             []FutureNeed
+}
+
+// Point is net worth (minor units) in a month "2006-01".
+type Point struct {
+	Month string
+	Minor int64
+}
+
+// Marker is a net worth target. Reached: already passed. Otherwise Months is the ETA at the CAGR (0 when NoETA) and Month the month it lands in.
+type Marker struct {
+	Target  int64
+	Reached bool
+	Months  int
+	Month   string
+}
+
+// Projection is the actual net worth followed by the path at the CAGR (D-130). NoETA: no growth to project.
+type Projection struct {
+	History, Path []Point
+	Markers       []Marker
+	NoETA         bool
+}
+
+// FutureNeed is today's essentials (Years 0) or their inflated cost, with the emergency fund they call for.
+type FutureNeed struct {
+	Years                                    int
+	Essentials, EmergencyMin, EmergencyIdeal int64
 }

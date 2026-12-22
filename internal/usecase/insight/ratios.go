@@ -87,6 +87,10 @@ func (s *Service) Insights(ctx context.Context, scope models.Scope) (models.Insi
 		return in, err
 	}
 	in.AvgIncome = avg
+	for _, y := range []int{0, 5, 10, 20} {
+		e := Inflate(in.Essentials, a.InflationPPM, y)
+		in.Future = append(in.Future, models.FutureNeed{Years: y, Essentials: e, EmergencyMin: e * a.EmergencyMonthsMin, EmergencyIdeal: e * a.EmergencyMonthsIdeal})
+	}
 
 	picks, err := s.store.EmergencyAccounts(ctx, scope)
 	if err != nil {
@@ -124,6 +128,7 @@ func (s *Service) Insights(ctx context.Context, scope models.Scope) (models.Insi
 	last := pts[len(pts)-1]
 	in.DebtAssets = atMost(ratio(last.Liabilities, last.Assets, 10000, "no assets"), a.DebtAssetsMaxBP)
 	in.Growth = growth(pts)
+	in.Projection = project(pts, in.Growth)
 	return in, nil
 }
 
