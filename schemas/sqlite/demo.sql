@@ -91,6 +91,9 @@ INSERT INTO loan_rates (account_id, effective_from, annual_rate_ppm, created_at)
   ('a-m-edu', date((SELECT today FROM demo_anchor), 'start of month', '-36 months', '+4 days'), 100000, '2026-01-01T00:00:00Z'),
   ('a-a-car', date((SELECT today FROM demo_anchor), 'start of month', '-18 months', '+4 days'), 95000, '2026-01-01T00:00:00Z');
 
+-- Emergency fund picks for Insights (D-130): each profile's emergency savings and a liquid or debt fund.
+INSERT INTO insight_emergency_accounts (account_id) VALUES ('a-m-sav2'), ('a-m-liq'), ('a-a-sav3'), ('a-a-debt');
+
 -- ===== Check-ins: one per profile per month-end =====
 INSERT INTO checkins (id, profile_id, checked_on, created_at, updated_at)
 SELECT 'ck-m-' || n, 'p-1-meera', on_date, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z' FROM demo_month;

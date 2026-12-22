@@ -1,0 +1,30 @@
+package main
+
+import (
+	"regexp"
+	"strings"
+	"testing"
+)
+
+// T-82.1: the demo's Household Insights page has every card filled.
+func TestDemo_T82_1_InsightsFilled(t *testing.T) {
+	a := demoApp(t, "2027-03-15")
+	c, base := signedIn(t, a, true)
+	code, body := get(t, c, base+"/insights")
+	if code != 200 {
+		t.Fatalf("status %d", code)
+	}
+	txt := regexp.MustCompile(`<[^>]*>`).ReplaceAllString(body, " ")
+	txt = strings.Join(strings.Fields(txt), " ")
+	if strings.Contains(txt, "—") {
+		t.Error("a ratio or CAGR shows a dash")
+	}
+	for _, want := range []string{"Emergency cover", "EMI ÷ income", "Savings rate", "Debt ÷ assets", "CAGR", "₹1 Cr"} {
+		if !strings.Contains(txt, want) {
+			t.Errorf("page lacks %q", want)
+		}
+	}
+	if !regexp.MustCompile(`₹1 Cr \w+ \d{4} · [\d.]+ yrs`).MatchString(txt) {
+		t.Error("no Cr marker with an ETA")
+	}
+}
