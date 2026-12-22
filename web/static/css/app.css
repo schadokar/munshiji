@@ -532,3 +532,34 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
   .dbody select[name=add]::picker(select){width:anchor-size(width);max-width:calc(100vw - 24px);box-sizing:border-box}
   .dbody select[name=add] option{white-space:normal}
 }
+
+/* phone (D-128) */
+.tabbar,.toplogo,.phoneonly{display:none}
+@media (max-width:640px){
+  .side,.burger,.desk{display:none}
+  .app,.collapsed .app{display:block}
+  .toplogo{display:block;height:32px}
+  .top{padding:10px 14px;gap:10px}
+  .top .select{border-radius:99px;max-width:55vw;overflow:hidden;white-space:nowrap}
+  .phoneonly{display:inline-flex}
+  .main{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+  .content{padding:16px 14px}
+  .phead{flex-direction:column;align-items:stretch;gap:12px}
+  .phead>div+*{display:flex;gap:8px}
+  .phead>div+*>*,.phead>.btn{flex:1}
+  input:not([type=checkbox]):not([type=radio]),select{font-size:16px;height:44px}
+  button,.btn{height:44px}
+  /* tab bar; More and the scope menu open as bottom sheets */
+  .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:15;display:grid;grid-template-columns:repeat(5,1fr);height:calc(64px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--surface);border-top:var(--outline)}
+  .tabbar>a,.tabbar summary{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:500;color:var(--muted);text-decoration:none;cursor:pointer}
+  .tabbar .ic{width:22px;height:22px}
+  .tabbar .on{color:var(--accent);font-weight:600}
+  .more summary{list-style:none;height:64px}
+  .more summary::-webkit-details-marker{display:none}
+  .more[open]::before,.top .dd:not(.right)[open]::before{content:"";position:fixed;inset:0;z-index:21;background:rgba(24,24,27,.35)}
+  .more .menu,.top .dd:not(.right) .menu{position:fixed;z-index:22;left:0;right:0;top:auto;bottom:0;border:0;border-radius:16px 16px 0 0;padding:8px 0 calc(12px + env(safe-area-inset-bottom))}
+  .more .menu a,.more .menu .link,.top .dd:not(.right) .menu a{display:flex;align-items:center;gap:12px;height:52px;padding:0 18px;border-radius:0;font-weight:500}
+  .more .menu form{display:contents}
+  .more .menu .link{width:100%;justify-content:flex-start;color:var(--spending-ink)}
+  .mfoot{padding:8px 18px 0;font-size:12px;color:var(--muted)}
+}

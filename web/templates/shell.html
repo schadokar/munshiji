@@ -1,3 +1,4 @@
+{{define "tab"}}<a href="{{.Href}}"{{if or (eq .Href .Path) (and (ne .Href "/") (hasprefix .Path (print .Href "/")))}} class="on" aria-current="page"{{end}}>{{icon .Icon}}<span>{{.Label}}</span></a>{{end}}
 {{define "body"}}
 <div class="app">
   <aside class="side">
@@ -10,6 +11,7 @@
   </aside>
   <div class="main">
     <header class="top">
+      <a class="toplogo" href="/" aria-label="Dashboard"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8" fill="#4f46e5"/><text x="16" y="21" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">मु</text></svg></a>
       <button type="button" class="burger secondary" data-testid="nav-toggle" aria-label="Toggle menu" aria-expanded="true">{{icon "menu"}}</button>
       <details class="dd">
         <summary class="select" data-testid="scope-current"><span class="dot"></span>{{.ScopeName}} ▾</summary>
@@ -18,7 +20,7 @@
         </div>
       </details>
       <span class="spacer"></span>
-      {{if eq .Path "/"}}<a class="btn" data-testid="checkin-btn" href="{{.CheckinHref}}">Take snapshot</a>{{end}}
+      {{if eq .Path "/"}}<a class="btn desk" data-testid="checkin-btn" href="{{.CheckinHref}}">Take snapshot</a>{{end}}
       {{if txOn}}<button type="button" data-testid="add-tx-btn" hx-get="/transactions/drawer?next={{.Here | urlquery}}" hx-target="#drawer-body">+ Add transaction</button>{{end}}
       <details class="dd right">
         <summary class="avatar" data-testid="avatar">{{.Initials}}</summary>
@@ -30,6 +32,20 @@
       {{with .Flash}}<p class="notice" data-testid="flash">{{.}}</p>{{end}}
       {{template "content" .}}
     </main>
+  </div>
+  <div class="tabbar" role="navigation" aria-label="Main"><!-- not a <nav>: the sidebar is the nav -->
+    {{template "tab" dict "Href" "/" "Label" "Dashboard" "Icon" "layout-dashboard" "Path" .Path}}
+    {{template "tab" dict "Href" "/accounts" "Label" "Snapshot" "Icon" "landmark" "Path" .Path}}
+    {{template "tab" dict "Href" "/reports" "Label" "Reports" "Icon" "chart-column" "Path" .Path}}
+    {{template "tab" dict "Href" "/goals" "Label" "Goals" "Icon" "target" "Path" .Path}}
+    <details class="more">
+      <summary{{if or (hasprefix .Path "/loans") (hasprefix .Path "/commitments") (hasprefix .Path "/settings")}} class="on" aria-current="page"{{end}}>{{icon "menu"}}<span>More</span></summary>
+      <div class="menu">
+        {{range .Nav}}{{if and (or txOn (ne .Href "/transactions")) (or (eq .Href "/transactions") (eq .Href "/loans") (eq .Href "/commitments") (eq .Href "/settings"))}}<a href="{{.Href}}">{{icon .Icon}}{{.Label}}</a>{{end}}{{end}}
+        <form method="post" action="/logout"><button type="submit" class="link">Sign out</button></form>
+        <div class="mfoot"><span data-testid="more-backup">Last backup: {{.LastBackup}}</span><br><span data-testid="more-version">{{.Version}}</span></div>
+      </div>
+    </details>
   </div>
 </div>
 <div class="scrim" id="scrim"></div>
