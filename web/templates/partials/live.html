@@ -1,4 +1,5 @@
 {{define "live"}}
+<div class="livebar"><div><span>Net worth</span> <b data-testid="bar-networth">{{inr .NetWorth}}</b></div><small data-testid="bar-nwchange" class="{{if ge .NWChange 0}}good{{else}}bad{{end}}">{{if ge .NWChange 0}}▲{{else}}▼{{end}} {{inr (abs .NWChange)}} {{.Since}}</small></div>
 <h3><span>Live</span><span class="muted">updates as you type</span></h3>
 {{range .Notices}}<p class="warn bad" data-testid="live-notice">{{.}}</p>{{end}}
 <div class="kv"><span class="k">Total assets</span><span data-testid="live-assets">{{inr .Assets}}</span></div>

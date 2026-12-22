@@ -535,7 +535,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
 }
 
 /* phone (D-128) */
-.tabbar,.toplogo,.phoneonly{display:none}
+.tabbar,.toplogo,.phoneonly,.livebar{display:none}
 .dact{display:contents}
 @media (max-width:640px){
   .side,.burger,.desk,details:not([open])>.menu{display:none}
@@ -621,9 +621,19 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
   .srow2{display:flex;justify-content:space-between;gap:10px;font-size:14px;margin-top:10px}
   .sbar{height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden;margin-top:4px}
   .sbar i{display:block;height:100%;border-radius:99px}
-  .row,.row.hasinv,.row.rm,.row.con{grid-template-columns:minmax(0,1fr) 120px;gap:4px 10px}
+  /* check-in: name on its own line, input right-aligned at 130px; live net worth and Save pinned (tab bar hidden) */
+  .row,.row.hasinv,.row.con{grid-template-columns:minmax(0,1fr) 130px;gap:4px 10px}
+  .row.rm{grid-template-columns:minmax(0,1fr) 130px 28px;gap:4px 10px}
   .row>.name,.row.con>.entries{grid-column:1/-1}
-  .row .amt{width:100%;min-width:0}
+  .row>.amt{grid-column:2;width:100%;min-width:0}
+  .row.hasinv .prev{grid-row:span 2}
+  body:has(#checkin) .tabbar{display:none}
+  body:has(#checkin) .main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+  .livebar{position:fixed;left:0;right:0;bottom:0;z-index:3;display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:68px;box-sizing:border-box;padding:8px 160px calc(8px + env(safe-area-inset-bottom)) 14px;background:var(--surface);border-top:var(--outline)}
+  .livebar b{font-size:18px}
+  .livebar small{font-size:12px}
+  #checkin>.actions{position:fixed;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:4}
+  #checkin>.actions .btn{display:none}
   .card .field input.wideinput{width:100%}
   .setpanel .kv{gap:2px 12px;padding:8px 14px}
   .setpanel .kv>:last-child{min-width:0;overflow-wrap:anywhere;text-align:right}
