@@ -612,6 +612,15 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
   .srow>div:first-child{flex:1 1 140px;min-width:140px}
   .setwrap,.loans,.cipage{grid-template-columns:minmax(0,1fr)}
   .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kpi:has([data-testid=nw-value]),.kpi:has([data-testid=kpi-rate]){grid-column:1/-1}
+  .kpi .value{font-size:20px;white-space:nowrap}
+  .kpi .value:not([data-testid=nw-value]):has(.short) .full,[data-testid=nw-value] .short{display:none}
+  .kpi .short{font-size:inherit;font-weight:inherit;color:inherit}
+  #sankey{display:none}
+  .sbars>p{font-size:12px;margin:10px 0}
+  .srow2{display:flex;justify-content:space-between;gap:10px;font-size:14px;margin-top:10px}
+  .sbar{height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden;margin-top:4px}
+  .sbar i{display:block;height:100%;border-radius:99px}
   .row,.row.hasinv,.row.rm,.row.con{grid-template-columns:minmax(0,1fr) 120px;gap:4px 10px}
   .row>.name,.row.con>.entries{grid-column:1/-1}
   .row .amt{width:100%;min-width:0}

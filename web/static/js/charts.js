@@ -5,7 +5,23 @@
   const charts = [];
 
   const sk = read("sankey-data");
-  if (sk) {
+  const phone = matchMedia("(max-width:640px)");
+  let skChart, skBars;
+  // phone (D-128): the same JSON as ranked bars, largest first; the right-hand nodes are where the money went
+  const esc = (t) => t.replace(/[&<>"]/g, (c) => "&#" + c.charCodeAt(0) + ";");
+  const drawBars = () => {
+    const to = Object.fromEntries(sk.links.filter((l) => l.source === "Income").map((l) => [l.target, l.value]));
+    const mid = sk.nodes.find((n) => n.side === "middle");
+    skBars = document.createElement("div");
+    skBars.className = "sbars";
+    skBars.innerHTML = `<p class="muted">${esc(mid.label)}</p>` + sk.nodes.filter((n) => n.side === "right").sort((a, b) => to[b.name] - to[a.name]).map((n) => {
+      const i = n.label.lastIndexOf(" · "), j = n.label.indexOf("  "); // label = "Name  ₹amount · NN%"
+      const pct = n.label.slice(i + 3), amt = n.label.slice(j + 2, i);
+      return `<div class="srow2"><span>${esc(n.name)}</span><span><b>${esc(amt)}</b> <span class="muted">${pct}</span></span></div><div class="sbar"><i style="width:${pct};background:${n.colour}"></i></div>`;
+    }).join("");
+    document.getElementById("sankey").after(skBars);
+  };
+  const drawSankey = () => {
     const colour = Object.fromEntries(sk.nodes.map((n) => [n.name, n.colour]));
     // margins sized to the longest label on each side, so the bands get the rest of the width
     const ctx = document.createElement("canvas").getContext("2d");
@@ -48,8 +64,15 @@
         links: sk.links.map((l) => ({ ...l, lineStyle: { color: colour[l.source === "Income" ? l.target : l.source] } })),
       }],
     });
+    skChart = c;
     charts.push(c);
-  }
+  };
+  const pick = () => {
+    if (skChart) { charts.splice(charts.indexOf(skChart), 1); skChart.dispose(); skChart = null; }
+    if (skBars) { skBars.remove(); skBars = null; }
+    phone.matches ? drawBars() : drawSankey();
+  };
+  if (sk) { pick(); phone.addEventListener("change", pick); }
 
   const nw = read("nw-data");
   if (nw) {
