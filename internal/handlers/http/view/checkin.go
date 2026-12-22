@@ -11,8 +11,9 @@ type CheckinRow struct {
 }
 
 type CheckinGroup struct {
-	Title, Icon string
-	Rows        []CheckinRow
+	Title, Icon  string
+	Rows         []CheckinRow
+	HasBrokerage bool // the group lists a brokerage: show its cash/holdings hint
 }
 
 // ConEntry is one dated contribution entry (D-084); Key is unique within its account's entries.

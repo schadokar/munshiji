@@ -62,7 +62,7 @@ func TestCheckinSectionsAndGroups(t *testing.T) { // C-01, C-03, C-04, UT-4.1-4.
 		d.Find(sel + " .group b").Each(func(_ int, s *goquery.Selection) { g = append(g, s.Text()) })
 		return strings.Join(g, ",")
 	}
-	if got := groups("#s1"); got != "Cash & bank,Brokerages,Investments,Money lent" {
+	if got := groups("#s1"); got != "Cash & bank,Investments,Money lent" {
 		t.Errorf("asset groups %q", got)
 	}
 	if got := groups("#s2"); got != "Credit cards,Loans" {

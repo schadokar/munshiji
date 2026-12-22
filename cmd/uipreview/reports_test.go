@@ -163,7 +163,7 @@ func TestTimelineInvestment(t *testing.T) { // R-07, R-10 (H), UT-9.4
 	d := reportsPage(t, e, "?tab=timeline")
 	var groups []string
 	d.Find(`select[name=account] optgroup`).Each(func(_ int, g *goquery.Selection) { groups = append(groups, g.AttrOr("label", "")) })
-	if strings.Join(groups, ",") != "Cash & bank,Brokerages,Investments,Money lent,Credit cards,Loans" {
+	if strings.Join(groups, ",") != "Cash & bank,Investments,Money lent,Credit cards,Loans" {
 		t.Errorf("picker groups %v", groups)
 	}
 	if d.Find(`select[name=account] option[selected]`).AttrOr("value", "") != "axis-bluechip" {

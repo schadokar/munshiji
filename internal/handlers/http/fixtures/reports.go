@@ -128,7 +128,7 @@ func historyOf(a Acct) []hist {
 // selected account's timeline. Loan figures come from the same code as the Loans page.
 func ReportsTimeline(scope, selID string, accts []Acct, kinds map[string]models.Kind, loans []Loan) view.TimelinePage {
 	var pg view.TimelinePage
-	order := []string{"Cash & bank", "Brokerages", "Investments", "Money lent", "Credit cards", "Loans"}
+	order := []string{"Cash & bank", "Investments", "Money lent", "Credit cards", "Loans"}
 	groups := map[string][]Acct{}
 	var inScope []Acct
 	for _, a := range accts {

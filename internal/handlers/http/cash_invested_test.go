@@ -41,8 +41,8 @@ func TestCashInvested_T63_01_to_03_Accounts(t *testing.T) {
 	if p := rowOf(d, "PPFAS"); !strings.Contains(p.Text(), "₹8,000") || !strings.Contains(p.Text(), "+₹2,000 (25%)") {
 		t.Errorf("holding lost invested or gain: %q", p.Text())
 	}
-	if got := grp("Brokerages").Find(`[data-testid=grp-basis]`).Text(); got != "₹8,000" {
-		t.Errorf("brokerages basis = %q", got)
+	if got := grp("Investments").Find(`[data-testid=grp-basis]`).Text(); got != "₹58,000" {
+		t.Errorf("investments basis (brokerage 8,000 + FD1 50,000) = %q", got)
 	}
 	if fd := rowOf(d, "FD1"); fd.Find(".basis").Text() != "₹50,000" { // T-63.3
 		t.Errorf("FD1 basis = %q", fd.Find(".basis").Text())

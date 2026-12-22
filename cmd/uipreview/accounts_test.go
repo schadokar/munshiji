@@ -36,7 +36,7 @@ func TestAccountsBalanceSheet(t *testing.T) { // A-01..A-04, UT-5.1, UT-5.6
 		s.Find(".grp b").Each(func(_ int, x *goquery.Selection) { g = append(g, x.Text()) })
 		sheets = append(sheets, s.Find(".sheet-title").Text()+":"+strings.Join(g, "/"))
 	})
-	if strings.Join(sheets, " ") != "Assets:Cash & bank/Brokerages/Investments/Money lent Liabilities:Credit cards/Loans" {
+	if strings.Join(sheets, " ") != "Assets:Cash & bank/Investments/Money lent Liabilities:Credit cards/Loans" {
 		t.Errorf("sheets %v", sheets)
 	}
 	if got := txt(d.Find(`[data-testid="sheet"]`).First().Find(".grp").First()); got != "Cash & bank₹3,25,700" {

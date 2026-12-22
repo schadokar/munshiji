@@ -63,7 +63,7 @@ func SeedAccounts() []Acct {
 func groupOf(a Acct, k models.Kind) string {
 	switch {
 	case a.Parent != "" || k.ID == "brokerage":
-		return "Brokerages"
+		return "Investments"
 	case k.Class == "loan":
 		return "Loans"
 	case k.Nature == "liability":
@@ -111,12 +111,17 @@ func AccountsPage(accts []Acct, kinds map[string]models.Kind, scope string, show
 	}
 	var assets, liabs = view.AcctSheet{Title: "Assets"}, view.AcctSheet{Title: "Liabilities"}
 	groups := map[string]*view.AcctGroup{}
-	for _, t := range []string{"Cash & bank", "Brokerages", "Investments", "Money lent", "Credit cards", "Loans"} {
+	for _, t := range []string{"Cash & bank", "Investments", "Money lent", "Credit cards", "Loans"} {
 		groups[t] = &view.AcctGroup{Title: t}
 	}
+	var brkRows []view.AcctRow // brokerages come before the other investments (D-125)
 	add := func(a Acct) {
 		g := groups[groupOf(a, kinds[a.Kind])]
-		g.Rows = append(g.Rows, row(a))
+		if a.Kind == "brokerage" || a.Parent != "" {
+			brkRows = append(brkRows, row(a))
+		} else {
+			g.Rows = append(g.Rows, row(a))
+		}
 		g.Total += a.Value
 	}
 	for _, a := range accts {
@@ -135,7 +140,8 @@ func AccountsPage(accts []Acct, kinds map[string]models.Kind, scope string, show
 			}
 		}
 	}
-	for _, t := range []string{"Cash & bank", "Brokerages", "Investments", "Money lent"} {
+	groups["Investments"].Rows = append(brkRows, groups["Investments"].Rows...)
+	for _, t := range []string{"Cash & bank", "Investments", "Money lent"} {
 		if g := groups[t]; len(g.Rows) > 0 {
 			assets.Groups, assets.Total = append(assets.Groups, *g), assets.Total+g.Total
 		}

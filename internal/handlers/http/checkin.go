@@ -295,7 +295,6 @@ func (s *Server) buildForm(ctx context.Context, d *ciData, lv lastValues, dateIS
 		liab  bool
 	}{
 		{"Cash & bank", func(a models.AccountRow) bool { return a.Nature == "asset" && a.Class == "cash" && plain(a) }, rows, false},
-		{"Brokerages", func(models.AccountRow) bool { return true }, brokerage, false},
 		{"Investments", func(a models.AccountRow) bool { return a.Class == "investment" && plain(a) }, rows, false},
 		{"Money lent", func(a models.AccountRow) bool { return a.Class == "receivable" }, rows, false},
 		{"Credit cards", func(a models.AccountRow) bool { return a.Nature == "liability" && a.Class == "cash" }, rows, true},
@@ -304,6 +303,13 @@ func (s *Server) buildForm(ctx context.Context, d *ciData, lv lastValues, dateIS
 		g, err := group(spec.title, spec.keep, spec.list)
 		if err != nil {
 			return f, err
+		}
+		if spec.title == "Investments" { // brokerages first, then the other investments (D-125)
+			b, err := group(spec.title, func(models.AccountRow) bool { return true }, brokerage)
+			if err != nil {
+				return f, err
+			}
+			g.Rows, g.HasBrokerage = append(b.Rows, g.Rows...), len(b.Rows) > 0
 		}
 		if len(g.Rows) == 0 {
 			continue

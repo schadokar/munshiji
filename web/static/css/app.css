@@ -251,6 +251,7 @@ button.link:hover{background:var(--surface-2);color:var(--ink)}
 .arow[data-id]:not(.h){cursor:pointer}
 .arow[data-id]:not(.h):hover{background:var(--surface-2)}
 .arow.h{min-height:36px;font-size:11px;font-weight:500;letter-spacing:.04em;color:var(--muted);text-transform:uppercase;border-top:0;cursor:default}
+.arow.grp .gt{display:flex;align-items:center;gap:8px}
 .arow.child .nm{padding-left:26px}
 .arow.sum{cursor:pointer;list-style:none}
 .arow.sum::-webkit-details-marker{display:none}

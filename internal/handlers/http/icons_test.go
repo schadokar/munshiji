@@ -209,7 +209,7 @@ func TestIcons_T41_03_Dashboard(t *testing.T) {
 // T-41.4: account group headers (Accounts page and check-in) and the six check-in section headers show icons.
 func TestIcons_T41_04_Groups(t *testing.T) {
 	e := newSeeded(t)
-	groups := map[string]string{"Cash & bank": "landmark", "Brokerages": "chart-line", "Investments": "sprout", "Money lent": "hand-coins",
+	groups := map[string]string{"Cash & bank": "landmark", "Investments": "sprout", "Money lent": "hand-coins",
 		"Credit cards": "credit-card", "Loans": "badge-indian-rupee"}
 	d, _ := e.page("/accounts")
 	seen := 0

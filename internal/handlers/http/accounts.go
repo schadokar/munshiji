@@ -45,13 +45,13 @@ func rowsOf(as []models.AccountRow, f func(models.AccountRow) view.AcctRow) []vi
 }
 
 // groupKind is the kind "+ New" preselects in a group (D-124).
-var groupKind = map[string]string{"Cash & bank": "savings", "Brokerages": "brokerage", "Investments": "fixed_deposit",
+var groupKind = map[string]string{"Cash & bank": "savings", "Investments": "fixed_deposit",
 	"Money lent": "money_lent", "Credit cards": "credit_card", "Loans": "home_loan"}
 
 func groupOf(a models.AccountRow) string {
 	switch {
 	case a.ParentID != "" || a.Kind == "brokerage":
-		return "Brokerages"
+		return "Investments" // brokerages and their holdings sit under Investments (D-125)
 	case a.Class == "loan":
 		return "Loans"
 	case a.Nature == "liability":
@@ -163,14 +163,19 @@ func (s *Server) accountsPage(w http.ResponseWriter, r *http.Request, c *reqCtx)
 		return row
 	}
 	groups := map[string]*view.AcctGroup{}
-	order := []string{"Cash & bank", "Brokerages", "Investments", "Money lent", "Credit cards", "Loans"}
+	order := []string{"Cash & bank", "Investments", "Money lent", "Credit cards", "Loans"}
 	for _, t := range order {
 		groups[t] = &view.AcctGroup{Title: t, Icon: groupIcons[t], NewKind: groupKind[t]}
 	}
 	// add puts a row in its group and counts it in the subtotals; the row shown may differ (a brokerage summary, D-065).
+	var brkRows []view.AcctRow // brokerages are listed before the other investments (D-125)
 	add := func(a models.AccountRow, shown view.AcctRow) {
 		g := groups[groupOf(a)]
-		g.Rows = append(g.Rows, shown)
+		if a.Kind == "brokerage" {
+			brkRows = append(brkRows, shown)
+		} else {
+			g.Rows = append(g.Rows, shown)
+		}
 		g.Total += vals.ByAccount[a.ID].Value
 		if r := toRow(a); r.HasBasis {
 			g.Basis, g.BasisValue, g.HasBasis = g.Basis+r.Basis, g.BasisValue+r.Value, true
@@ -222,13 +227,14 @@ func (s *Server) accountsPage(w http.ResponseWriter, r *http.Request, c *reqCtx)
 			}
 		}
 	}
+	groups["Investments"].Rows = append(brkRows, groups["Investments"].Rows...)
 	assets, liabs := view.AcctSheet{Title: "Assets", Solo: solo}, view.AcctSheet{Title: "Liabilities", Solo: solo}
-	for _, t := range order[:4] {
+	for _, t := range order[:3] {
 		if g := groups[t]; len(g.Rows) > 0 {
 			assets.Groups, assets.Total = append(assets.Groups, *g), assets.Total+g.Total
 		}
 	}
-	for _, t := range order[4:] {
+	for _, t := range order[3:] {
 		if g := groups[t]; len(g.Rows) > 0 {
 			liabs.Groups, liabs.Total = append(liabs.Groups, *g), liabs.Total+g.Total
 		}

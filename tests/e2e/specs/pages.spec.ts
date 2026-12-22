@@ -34,7 +34,7 @@ test.skip('T-04 Transactions: the Withdrawals switch shows only withdrawals', as
 test('R-10 Reports: the account picker is grouped as on Accounts', async ({ page }) => {
   await page.goto('/reports?tab=timeline');
   const labels = await page.locator('select[name=account] optgroup').evaluateAll((els) => els.map((e) => (e as HTMLOptGroupElement).label));
-  expect(labels).toEqual(['Cash & bank', 'Brokerages', 'Investments', 'Money lent', 'Credit cards', 'Loans']);
+  expect(labels).toEqual(['Cash & bank', 'Investments', 'Money lent', 'Credit cards', 'Loans']);
   await page.selectOption('select[name=account]', { label: 'Home loan · Shubham' });
   await expect(page).toHaveURL(/account=/);
   await expect(page.locator('[data-testid="tl-head"]')).toContainText('EMI paid');

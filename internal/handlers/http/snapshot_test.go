@@ -105,7 +105,7 @@ func TestSnapshot_T65(t *testing.T) {
 func TestSnapshot_T66(t *testing.T) {
 	e := newSeeded(t)
 	d, _ := e.page("/accounts")
-	want := map[string]string{"Cash & bank": "savings", "Brokerages": "brokerage", "Investments": "fixed_deposit",
+	want := map[string]string{"Cash & bank": "savings", "Investments": "fixed_deposit",
 		"Money lent": "money_lent", "Credit cards": "credit_card", "Loans": "home_loan"}
 	n := 0
 	d.Find(".arow.grp").Each(func(_ int, g *goquery.Selection) {
@@ -126,5 +126,82 @@ func TestSnapshot_T66(t *testing.T) {
 	d, _ = e.page("/accounts/drawer?kind=home_loan")
 	if d.Find(`[data-testid=loan-terms]`).Length() != 1 {
 		t.Error("T-66.2 home_loan: no loan terms")
+	}
+}
+
+// T-67.1 to T-67.4: three asset sections; brokerages sit first under Investments (D-125).
+func TestSnapshot_T67(t *testing.T) {
+	e := newSeeded(t)
+	e.editFeb(map[string]string{"acc." + string(e.acc["Zerodha Coin"]): "5,000"}) // brokerage cash
+	d, _ := e.page("/accounts")
+	var titles []string
+	for _, g := range d.Find(".arow.grp").EachIter() {
+		titles = append(titles, strings.TrimSpace(g.Find(".gt b").Text()))
+	}
+	if got := strings.Join(titles, ","); got != "Cash & bank,Investments,Money lent,Credit cards,Loans" { // T-67.1
+		t.Errorf("T-67.1 groups = %s", got)
+	}
+
+	// T-67.2: brokerage first, then FD1; holdings stay inside it; totals follow the rows
+	inv := d.Find(".arow.grp").FilterFunction(func(_ int, s *goquery.Selection) bool { return strings.Contains(s.Text(), "Investments") })
+	var order []string
+	for _, n := range inv.NextUntil(".arow.grp").EachIter() {
+		if n.Is("details") || n.Is("[data-testid=acct-row]") {
+			order = append(order, strings.TrimSpace(n.Find("b").First().Text()))
+		}
+	}
+	if got := strings.Join(order, ","); got != "Zerodha Coin,FD1" {
+		t.Errorf("T-67.2 order = %s", got)
+	}
+	brk := d.Find(`details[data-testid=brk]`).First()
+	if brk.Find(`[data-testid=acct-row]`).Length() != 2 || rowOf(d, "PPFAS").Closest("details").Length() != 1 {
+		t.Error("T-67.2 holdings left their brokerage")
+	}
+	grpTotal := func(title string) string {
+		g := d.Find(".arow.grp").FilterFunction(func(_ int, s *goquery.Selection) bool { return strings.Contains(s.Text(), title) })
+		return g.Find(`[data-testid=grp-total]`).Text()
+	}
+	// 5,000 cash + 61,000 holding + 1,00,000 FD1
+	if got := grpTotal("Investments"); got != "₹1,66,000" {
+		t.Errorf("T-67.2 investments total = %q", got)
+	}
+	if got := grpTotal("Cash & bank"); got != "₹2,90,000" {
+		t.Errorf("T-67.2 cash total = %q", got)
+	}
+	if got := text(d, `[data-testid=nw-assets]`); got != "₹4,56,000" {
+		t.Errorf("T-67.2 assets = %q", got)
+	}
+
+	// T-67.3: the snapshot form has the same sections, brokerage first, hint on Investments
+	f, _ := e.page("/checkins/new?profile=" + string(e.sir.ID) + "&date=2027-03-31")
+	titles = nil
+	for _, g := range f.Find("#s1 .group").EachIter() {
+		titles = append(titles, strings.TrimSpace(g.Find("b").Text()))
+	}
+	if got := strings.Join(titles, ","); got != "Cash & bank,Investments,Money lent" {
+		t.Errorf("T-67.3 form groups = %s", got)
+	}
+	var names []string
+	for _, b := range f.Find("#s1 .group").Eq(1).NextUntil(".group").Find(".name b").EachIter() {
+		names = append(names, b.Text())
+	}
+	if got := strings.Join(names, ","); got != "Zerodha Coin,PPFAS Flexi Cap,FD1" {
+		t.Errorf("T-67.3 investment rows = %s", got)
+	}
+	if !strings.Contains(f.Find("#s1 .group").Eq(1).Text(), "holdings sit underneath") || strings.Contains(f.Find("#s1 .group").Eq(0).Text(), "holdings") {
+		t.Error("T-67.3 hint not on Investments only")
+	}
+
+	// T-67.4: "+ New" sits in the first cell, Investments opens fixed_deposit, none opens brokerage
+	for _, g := range d.Find(".arow.grp").EachIter() {
+		if g.Children().First().Find(`[data-testid=grp-new]`).Length() != 1 || g.Find(`[data-testid=grp-new]`).Length() != 1 {
+			t.Errorf("T-67.4 %q: + New not in the first cell", g.Text())
+		}
+	}
+	if got := inv.Find(`[data-testid=grp-new]`).AttrOr("hx-get", ""); got != "/accounts/drawer?kind=fixed_deposit" {
+		t.Errorf("T-67.4 investments + New = %q", got)
+	}
+	if d.Find(`[data-testid=grp-new][hx-get$="kind=brokerage"]`).Length() != 0 {
+		t.Error("T-67.4 a + New still opens brokerage")
 	}
 }

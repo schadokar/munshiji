@@ -54,7 +54,7 @@ var kindIcons = map[string]string{"savings": "landmark", "current_account": "bui
 	"personal_loan": "user-round", "education_loan": "graduation-cap", "money_lent": "hand-coins"}
 
 // groupIcons are the D-077 icons of the account groups, by title (Accounts page and check-in).
-var groupIcons = map[string]string{"Cash & bank": "landmark", "Brokerages": "chart-line", "Investments": "sprout", "Money lent": "hand-coins",
+var groupIcons = map[string]string{"Cash & bank": "landmark", "Investments": "sprout", "Money lent": "hand-coins",
 	"Credit cards": "credit-card", "Loans": "badge-indian-rupee"}
 
 func kindIconOf(kind string) string {
