@@ -143,7 +143,7 @@ func fillMonth(pg *view.DashboardPage, scope string, month time.Time, t totals) 
 		kpi("Spent", "spending", t.spent, prev.spent, false),
 	}
 	if t.income > 0 {
-		pg.SavingsRate = int(math.Round(float64(t.invested+t.principal+t.toCash-t.withdrawals) * 100 / float64(t.income)))
+		pg.SavingsRate = int(math.Round(float64(t.invested+t.toCash) * 100 / float64(t.income)))
 	}
 
 	var src []view.Line

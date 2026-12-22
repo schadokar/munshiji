@@ -28,7 +28,7 @@ func TestDashboard_T13_03(t *testing.T) {
 	if paise("income") != "15000000" || paise("spent") != "5000000" || d.Find(`[data-testid=kpi-invested]`).Length() != 0 {
 		t.Errorf("KPIs = income %s spent %s", paise("income"), paise("spent"))
 	}
-	if got := text(d, `[data-testid=kpi-rate]`); got != "67%" { // (10,000 + 5,000 + 85,000) / 1,50,000
+	if got := text(d, `[data-testid=kpi-rate]`); got != "63%" { // (10,000 + 85,000) / 1,50,000 (D-131)
 		t.Errorf("savings rate = %q", got)
 	}
 	// the funnel adds up per D-057 and names every sink (UT-3.2)

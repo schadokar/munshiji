@@ -94,8 +94,8 @@ func TestSummary_T10_01_T10_05_T10_07_FebruaryForShubham(t *testing.T) {
 		}
 	}
 	identity(t, feb)
-	// 50,000 / 1,50,000 = 33.33%; (10,000 + 5,000 + 85,000) / 1,50,000 = 66.67% (T-10.7)
-	if feb.SpentBP != 3333 || feb.InvestedBP != 667 || feb.PrincipalBP != 333 || feb.SavingsRateBP != 6667 {
+	// 50,000 / 1,50,000 = 33.33%; (10,000 + 85,000) / 1,50,000 = 63.33% (T-10.7, D-131)
+	if feb.SpentBP != 3333 || feb.InvestedBP != 667 || feb.PrincipalBP != 333 || feb.SavingsRateBP != 6333 {
 		t.Errorf("percentages = spent %d invested %d principal %d savings %d", feb.SpentBP, feb.InvestedBP, feb.PrincipalBP, feb.SavingsRateBP)
 	}
 	// 25,000 / 1,50,000 = 16.67%; 55,000 / 1,50,000 = 36.67%

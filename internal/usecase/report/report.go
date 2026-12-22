@@ -81,7 +81,7 @@ type Month struct {
 	BillsBP         int64
 	InvestedBP      int64
 	PrincipalBP     int64
-	SavingsRateBP   int64 // (invested + principal repaid + added to cash) / income
+	SavingsRateBP   int64 // (invested + added to cash) / income; principal repaid is not saving (D-131)
 	NoIncome        bool
 	Checkins        int
 	Baselines       []models.ID // profiles whose check-in this month is a baseline: balances only, no flows
@@ -164,9 +164,6 @@ func percentages(m *Month) error {
 	cash := models.Money{Currency: m.Income.Currency}
 	var err error
 	if cash, err = cash.Add(m.Invested); err != nil {
-		return err
-	}
-	if cash, err = cash.Add(m.PrincipalRepaid); err != nil {
 		return err
 	}
 	if cash, err = cash.Add(m.AddedToCash); err != nil {
