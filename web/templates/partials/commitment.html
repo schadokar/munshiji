@@ -37,7 +37,7 @@
   {{end}}
   <label class="field"><span><input type="checkbox" name="autopay" value="1"{{if .Autopay}} checked{{end}}> Autopay enabled</span></label>
   <label class="field"><span><input type="checkbox" name="active" value="1"{{if .Active}} checked{{end}}> Active (inactive ones never prefill a check-in)</span></label>
-  <div class="actions"><button type="submit">Save</button></div>
+  <div class="actions"><button type="button" class="secondary phoneonly" data-close>Cancel</button><button type="submit">Save</button></div>
   {{if .ID}}<footer class="dfoot"><button type="submit" class="linkbtn" form="cdelete">Delete commitment</button></footer>{{end}}
 </form>
 {{if .ID}}<form id="cdelete" method="post" action="/commitments/{{.ID}}/delete"></form>{{end}}
