@@ -71,3 +71,20 @@ func TestSwitchOff_T61_4_5_EditKeepsRowsAndFlash(t *testing.T) {
 		t.Errorf("flash = %q", text(d, `[data-testid=flash]`))
 	}
 }
+
+// T-84.2: the scope menu marks exactly one entry, the one in the pill; switching moves the mark.
+func TestScopeMenu_T84_2_CurrentTicked(t *testing.T) {
+	e := newSeeded(t)
+	check := func(want string) {
+		t.Helper()
+		d, _ := e.page("/")
+		cur := d.Find(`[data-testid=scope-menu] a[aria-current]`)
+		pill := strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(d.Find(`[data-testid=scope-current]`).Text()), "▾"))
+		if cur.Length() != 1 || !strings.HasPrefix(strings.TrimSpace(cur.Text()), want) || pill != want || cur.Find(".tick").Text() != "✓" {
+			t.Errorf("want one ticked %q matching the pill %q, got %d: %q", want, pill, cur.Length(), cur.Text())
+		}
+	}
+	check("Household")
+	e.get("/scope?to=" + string(e.sir.ID))
+	check(e.sir.Name)
+}

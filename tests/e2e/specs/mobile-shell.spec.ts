@@ -78,3 +78,12 @@ test('T-70.1 bottom padding: the last line of a page clears the tab bar', async 
   const bar = (await page.locator('.tabbar').boundingBox())!;
   expect(last).toBeLessThanOrEqual(bar.y);
 });
+
+test('T-84.2 scope sheet ticks the current scope', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('[data-testid=scope-current]').click();
+  const cur = page.locator('[data-testid=scope-menu] a[aria-current]');
+  await expect(cur).toHaveCount(1);
+  await expect(cur).toContainText('Household');
+  await expect(cur.locator('.tick')).toHaveText('✓');
+});

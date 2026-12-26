@@ -10,7 +10,7 @@ test.afterEach(async ({ page }) => { await page.goto('/scope?to=household&next=/
 test('X-05 the Scope switcher lists Household first, then profiles in the order they were created', async ({ page }) => {
   await page.goto('/');
   await switcher(page).click();
-  await expect(page.locator('[data-testid="scope-menu"] a')).toHaveText(['Household', 'Shubham', 'Priya']);
+  await expect(page.locator('[data-testid="scope-menu"] a')).toHaveText(['Household✓', 'Shubham', 'Priya']);
 });
 
 test('X-05 Household → Shubham: every page follows, and the switcher keeps saying Shubham', async ({ page }) => {

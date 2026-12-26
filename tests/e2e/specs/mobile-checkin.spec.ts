@@ -57,3 +57,15 @@ test('T-74.3 page height at 390 is under 3x the desktop height', async ({ page }
   console.log('heights', phone, desk);
   expect(phone).toBeLessThan(3 * desk);
 });
+
+test('T-84.1 phone-only "‹ Cancel" above the title leaves without saving; hidden at 1440px', async ({ page }) => {
+  await page.goto(url());
+  const back = page.locator('.cicol .setback');
+  await expect(back).toBeVisible();
+  await back.click();
+  await expect(page).toHaveURL(/\/accounts$/);
+  await page.goto(url());
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(back).toBeHidden();
+  await expect(page.locator('.actions').getByText('Cancel')).toBeVisible();
+});

@@ -25,7 +25,10 @@ var nav = []navItem{
 // transactionsEnabled is the one switch for the transactions UI (D-121). A var so tests can turn it on.
 var transactionsEnabled = false
 
-type scopeOpt struct{ Slug, Name string } // Slug is the profile ID, or "household"
+type scopeOpt struct {
+	Slug, Name string // Slug is the profile ID, or "household"
+	Current    bool   // the Scope in use, ticked in the menu (D-133)
+}
 
 // shellPage is what every signed-in page renders with: sidebar, top bar and Scope switcher.
 // Pages embed it next to their own view model.
@@ -40,7 +43,7 @@ type shellPage struct {
 func (s *Server) shell(r *http.Request, c *reqCtx, title string) shellPage {
 	sp := shellPage{Title: title, Path: r.URL.Path, ScopeName: c.ScopeName, Nav: nav, CheckinHref: "/checkins/new",
 		Version: s.versionLabel(), LastBackup: s.lastBackupText(r.Context()),
-		Initials: strings.ToUpper(c.Login.Username[:min(2, len(c.Login.Username))]), Scopes: []scopeOpt{{"household", "Household"}}}
+		Initials: strings.ToUpper(c.Login.Username[:min(2, len(c.Login.Username))]), Scopes: []scopeOpt{{"household", "Household", c.ScopeID == "household"}}}
 	q := r.URL.Query()
 	switch {
 	case transactionsEnabled && q.Get("saved") == "tx" && r.URL.Path != "/transactions": // /transactions shows its own notices
@@ -58,9 +61,10 @@ func (s *Server) shell(r *http.Request, c *reqCtx, title string) shellPage {
 		sp.CheckinHref += "?profile=" + c.ScopeID
 	}
 	for _, p := range c.Profiles {
-		o := scopeOpt{string(p.ID), p.Name}
-		sp.Scopes = append(sp.Scopes, o)
+		o := scopeOpt{string(p.ID), p.Name, false}
 		sp.Profiles = append(sp.Profiles, o)
+		o.Current = string(p.ID) == c.ScopeID
+		sp.Scopes = append(sp.Scopes, o)
 	}
 	return sp
 }

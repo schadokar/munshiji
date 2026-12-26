@@ -246,7 +246,10 @@ var nav = []navItem{
 // transactionsEnabled mirrors the app's switch (D-121).
 var transactionsEnabled = false
 
-type scopeOpt struct{ Slug, Name string }
+type scopeOpt struct {
+	Slug, Name string
+	Current    bool
+}
 
 // shellPage is what every signed-in page renders with; later pages add their own fields.
 type shellPage struct {
@@ -275,9 +278,9 @@ func newShell(r *http.Request, user string) shellPage {
 		sp.Solo = true
 		sp.CheckinHref += "?profile=" + slug
 	}
-	sp.Scopes = []scopeOpt{{"household", "Household"}}
+	sp.Scopes = []scopeOpt{{"household", "Household", slug == "household"}}
 	for _, p := range sp.Profiles {
-		sp.Scopes = append(sp.Scopes, scopeOpt{p.Slug(), p.Name})
+		sp.Scopes = append(sp.Scopes, scopeOpt{p.Slug(), p.Name, p.Slug() == slug})
 	}
 	return sp
 }

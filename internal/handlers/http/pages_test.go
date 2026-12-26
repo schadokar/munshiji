@@ -238,7 +238,7 @@ func TestScope_Cookie(t *testing.T) {
 		t.Fatal("signing in does not reset the scope to the login's profile")
 	}
 	var names []string
-	d.Find(`[data-testid=scope-menu] a`).Each(func(_ int, s *goquery.Selection) { names = append(names, s.Text()) })
+	d.Find(`[data-testid=scope-menu] a`).Each(func(_ int, s *goquery.Selection) { names = append(names, strings.TrimSuffix(s.Text(), "✓")) })
 	if strings.Join(names, ",") != "Household,Shubham,Priya" {
 		t.Fatalf("scope menu = %v", names)
 	}
@@ -344,7 +344,7 @@ func TestProfiles_AreListedInCreationOrder(t *testing.T) {
 	}
 	d, _ := e.page("/accounts")
 	var names []string
-	d.Find(`[data-testid=scope-menu] a`).Each(func(_ int, s *goquery.Selection) { names = append(names, s.Text()) })
+	d.Find(`[data-testid=scope-menu] a`).Each(func(_ int, s *goquery.Selection) { names = append(names, strings.TrimSuffix(s.Text(), "✓")) })
 	if strings.Join(names, ",") != "Household,Shubham,Priya,Aaron" {
 		t.Errorf("scope menu = %v", names)
 	}
