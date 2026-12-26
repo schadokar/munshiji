@@ -100,6 +100,8 @@ test('T-71.1 edit account with Additional details stays usable', async ({ page }
   await expectDrawerOpen(page);
   await htmxIdle(page);
   await page.locator('#drawer input[name=name]').fill(name);
+  await page.locator('#drawer input[name=invested]').fill('4,000');
+  await page.locator('#drawer input[name=current]').fill('5,000');
   await page.locator('#drawer button[type=submit]:not(.linkbtn)').first().click();
   const row = page.locator('[data-testid="acct-row"]', { hasText: name });
   await expect(row).toBeVisible();

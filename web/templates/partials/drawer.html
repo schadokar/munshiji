@@ -67,9 +67,9 @@
     </div>
   </details>
   {{end}}
-  {{if .ShowInvested}}<label class="field"><span>Invested</span><input name="invested" value="{{.Invested}}" inputmode="decimal">{{template "err" dict "E" .Errors "K" "invested"}}</label>{{end}}
-  <label class="field"><span>{{if .Owed}}Amount owed{{else}}Current{{end}}</span><input name="current" value="{{.Current}}" inputmode="decimal">{{template "err" dict "E" .Errors "K" "current"}}</label>
-  <p class="hint">Saved into this month's snapshot.{{if not .Edit}} Leave Current blank and it opens at 0 in the next snapshot.{{end}}</p>
+  {{if .ShowInvested}}<label class="field"><span>Invested</span><input name="invested" value="{{.Invested}}" inputmode="decimal" required>{{template "err" dict "E" .Errors "K" "invested"}}</label>{{end}}
+  <label class="field"><span>{{if .Owed}}Amount owed{{else}}Current{{end}}</span><input name="current" value="{{.Current}}" inputmode="decimal" required>{{template "err" dict "E" .Errors "K" "current"}}</label>
+  <p class="hint">Saved into this month's snapshot.</p>
 
   <footer class="dfoot">
     {{if and .Edit .HistoryHref}}<a class="hist" data-testid="history" href="{{.HistoryHref}}">View history in Reports →</a>{{end}}
