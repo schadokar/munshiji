@@ -56,7 +56,7 @@ func TestDatepick_T28_02_TypedValuesAreStillChecked(t *testing.T) {
 		t.Errorf("bad typed goal month = %d", resp.StatusCode)
 	}
 	sir := string(e.sir.ID)
-	resp, body = e.post("/accounts", url.Values{"name": {"Car"}, "kind": {"car_loan"}, "owner": {sir}, "principal": {"6,50,000"}, "rate": {"8.75"},
+	resp, body = e.post("/accounts", url.Values{"current": {"5,000"}, "name": {"Car"}, "kind": {"car_loan"}, "owner": {sir}, "principal": {"6,50,000"}, "rate": {"8.75"},
 		"tenure": {"60"}, "start": {"05/03/2027"}, "emi": {"13,414"}})
 	if resp.StatusCode != http.StatusUnprocessableEntity || !strings.Contains(body, "Enter the start date.") {
 		t.Errorf("bad typed loan start = %d", resp.StatusCode)

@@ -69,6 +69,7 @@ test('A-05b + New on Cash & bank opens the drawer with Savings selected', async 
   await expect(page.locator('#drawer select[name=kind]')).toHaveValue('savings');
   const name = `Test Bank ${info.project.name}`;
   await page.locator('#drawer input[name=name]').fill(name);
+  await page.locator('#drawer input[name=current]').fill('5,000');
   await page.locator('#drawer button[type=submit]').click();
   await expect(sheet.locator('[data-testid="acct-row"]', { hasText: name })).toBeVisible(); // under Cash & bank
 });
@@ -90,6 +91,7 @@ test('A-06 a loan kind shows the loan terms, A-07 switching back hides and drops
 
   const name = `Plain savings ${info.project.name}`;
   await page.locator('#drawer input[name=name]').fill(name);
+  await page.locator('#drawer input[name=current]').fill('5,000');
   await page.locator('#drawer button[type=submit]').click();
   await expect(page.locator('[data-testid="acct-row"]', { hasText: name })).toBeVisible();
   await page.goto('/loans');
@@ -120,6 +122,7 @@ test('A-08 the EMI is prefilled from the formula and the bank figure is kept', a
 
   const name = `Car loan ${info.project.name}`;
   await page.locator('#drawer input[name=name]').fill(name);
+  await page.locator('#drawer input[name=current]').fill('5,000');
   await terms.locator('input[name=start]').fill('2026-12-01');
   await page.locator('#drawer button[type=submit]').click();
   const row = page.locator('[data-testid="acct-row"]', { hasText: name });

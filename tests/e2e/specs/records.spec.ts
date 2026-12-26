@@ -14,6 +14,8 @@ test('T-69.6 a gold buy is saved under Additional details and survives a reload'
   await htmxIdle(page);
   await expect(page.locator('#drawer [data-testid="extra"]'), 'no buy list on create').toHaveCount(0);
   await page.locator('#drawer input[name=name]').fill(name);
+  await page.locator('#drawer input[name=invested]').fill('4,000');
+  await page.locator('#drawer input[name=current]').fill('5,000');
   await page.locator('#drawer button[type=submit]').click();
   const row = page.locator('[data-testid="acct-row"]', { hasText: name });
   await expect(row).toBeVisible();

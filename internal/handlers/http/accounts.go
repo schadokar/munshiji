@@ -599,19 +599,21 @@ func (s *Server) accountSave(w http.ResponseWriter, r *http.Request, c *reqCtx) 
 			errs["limit"] = "Enter the credit limit, or leave it blank."
 		}
 	}
-	// Current and Invested go into this month's snapshot (D-134); blank means not given.
+	// Current (and Invested for investments) go into this month's snapshot (D-134); both are required.
 	var current int64
 	var invested *int64
-	curGiven := strings.TrimSpace(v.Get("current")) != ""
-	invGiven := kindOK && k.Class == "investment" && strings.TrimSpace(v.Get("invested")) != ""
-	if x, ok := parseAmount(v.Get("current")); !ok {
-		errs["current"] = "Enter the current value as a number, or leave it blank."
+	if strings.TrimSpace(v.Get("current")) == "" {
+		errs["current"] = "Enter the current value."
+	} else if x, ok := parseAmount(v.Get("current")); !ok {
+		errs["current"] = "Enter the current value as a number."
 	} else {
 		current = x
 	}
-	if invGiven {
-		if x, ok := parseAmount(v.Get("invested")); !ok {
-			errs["invested"] = "Enter the amount invested as a number, or leave it blank."
+	if kindOK && k.Class == "investment" {
+		if strings.TrimSpace(v.Get("invested")) == "" {
+			errs["invested"] = "Enter the amount invested."
+		} else if x, ok := parseAmount(v.Get("invested")); !ok {
+			errs["invested"] = "Enter the amount invested as a number."
 		} else {
 			invested = &x
 		}
@@ -666,20 +668,20 @@ func (s *Server) accountSave(w http.ResponseWriter, r *http.Request, c *reqCtx) 
 			err = s.Records.SetLoanFields(ctx, c.Scope, id, fields)
 		}
 		if err == nil {
-			write := editID == "" && curGiven
-			if editID != "" && (curGiven || invGiven) { // blank on edit = keep the saved value
+			write := true // an edit writes only when a value changed
+			if editID != "" {
 				line, has, lerr := s.latestLine(ctx, cur)
 				if lerr != nil {
 					return lerr
-				}
-				if has && !curGiven {
-					current = line.Amount
 				}
 				write = !has || line.Amount != current || (line.Invested == nil) != (invested == nil) || line.Invested != nil && *line.Invested != *invested
 			}
 			if write {
 				err = s.Checkins.SetBalance(ctx, id, current, invested)
 			}
+		}
+		if err != nil && editID == "" && id != "" {
+			editID = id // created but not finished: reopen as its edit so a resubmit doesn't duplicate
 		}
 		switch {
 		case err == nil:

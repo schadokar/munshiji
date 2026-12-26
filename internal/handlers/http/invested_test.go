@@ -142,7 +142,7 @@ func TestInvested_T22_05_Drawer(t *testing.T) {
 			t.Errorf("limit field for %s", k)
 		}
 	}
-	resp, body := e.post("/accounts", url.Values{"edit": {string(e.acc["ICICI Card"])}, "name": {"ICICI Card"}, "limit": {"5,00,000"}})
+	resp, body := e.post("/accounts", url.Values{"current": {"5,000"}, "edit": {string(e.acc["ICICI Card"])}, "name": {"ICICI Card"}, "limit": {"5,00,000"}})
 	if resp.StatusCode != http.StatusSeeOther {
 		t.Fatalf("save = %d\n%s", resp.StatusCode, body)
 	}
@@ -150,7 +150,7 @@ func TestInvested_T22_05_Drawer(t *testing.T) {
 	if got := d.Find(`input[name=limit]`).AttrOr("value", ""); got != "5,00,000" {
 		t.Errorf("limit on edit = %q", got)
 	}
-	resp, body = e.post("/accounts", url.Values{"edit": {string(e.acc["ICICI Card"])}, "name": {"ICICI Card"}, "limit": {"lots"}})
+	resp, body = e.post("/accounts", url.Values{"current": {"5,000"}, "edit": {string(e.acc["ICICI Card"])}, "name": {"ICICI Card"}, "limit": {"lots"}})
 	if resp.StatusCode != 422 || doc(t, body).Find(`[data-testid=err-limit]`).Length() != 1 {
 		t.Errorf("bad limit = %d", resp.StatusCode)
 	}

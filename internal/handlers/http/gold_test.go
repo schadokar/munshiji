@@ -30,7 +30,7 @@ func TestGold_T68_01_Drawer(t *testing.T) {
 	if !phys || !dig || plain {
 		t.Errorf("kind list: physical=%v digital=%v plain=%v", phys, dig, plain)
 	}
-	resp, body := e.post("/accounts", url.Values{"name": {"SafeGold"}, "kind": {"digital_gold"}, "owner": {sir}})
+	resp, body := e.post("/accounts", url.Values{"current": {"5,000"}, "invested": {"4,000"}, "name": {"SafeGold"}, "kind": {"digital_gold"}, "owner": {sir}})
 	if resp.StatusCode != http.StatusSeeOther {
 		t.Fatalf("save digital gold = %d\n%s", resp.StatusCode, body)
 	}

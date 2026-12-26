@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"github.com/PuerkitoBio/goquery"
+	"github.com/schadokar/munshiji/internal/models"
 	"net/http"
 	"net/url"
 	"strings"
@@ -36,7 +37,7 @@ func TestAccountDrawer_KindsAndBlocks(t *testing.T) {
 	if d.Find(`select[name=kind] optgroup[label="Cash & bank"] option[value=prepaid_wallet]`).Length() != 1 {
 		t.Error("prepaid wallet not offered under Cash & bank")
 	}
-	e.post("/accounts", url.Values{"name": {"Sodexo card"}, "kind": {"prepaid_wallet"}, "owner": {sir}})
+	e.post("/accounts", url.Values{"current": {"5,000"}, "name": {"Sodexo card"}, "kind": {"prepaid_wallet"}, "owner": {sir}})
 	rows, _ := e.deps.Ledger.ListAccounts(t.Context(), e.sirScope(), false)
 	found := false
 	for _, r := range rows {
@@ -84,7 +85,7 @@ func TestAccounts_SaveEditArchive(t *testing.T) {
 	sir := string(e.sir.ID)
 
 	// a typed-name savings account with a tag
-	resp, _ := e.post("/accounts", url.Values{"name": {"Axis Salary"}, "kind": {"savings"}, "owner": {sir}, "currency": {"INR"}, "tag": {"Emergency"}})
+	resp, _ := e.post("/accounts", url.Values{"current": {"5,000"}, "name": {"Axis Salary"}, "kind": {"savings"}, "owner": {sir}, "currency": {"INR"}, "tag": {"Emergency"}})
 	if resp.StatusCode != http.StatusSeeOther || resp.Header.Get("Location") != "/accounts" {
 		t.Fatalf("save = %d", resp.StatusCode)
 	}
@@ -95,11 +96,11 @@ func TestAccounts_SaveEditArchive(t *testing.T) {
 	}
 
 	// a fund needs a brokerage of the same owner
-	resp, body := e.post("/accounts", url.Values{"name": {"Some fund"}, "kind": {"mutual_fund"}, "owner": {sir}})
+	resp, body := e.post("/accounts", url.Values{"current": {"5,000"}, "invested": {"4,000"}, "name": {"Some fund"}, "kind": {"mutual_fund"}, "owner": {sir}})
 	if resp.StatusCode != 422 || doc(t, body).Find(`[data-testid=err-parent]`).Length() != 1 || !strings.Contains(body, `value="Some fund"`) {
 		t.Fatalf("fund without a brokerage = %d", resp.StatusCode)
 	}
-	resp, _ = e.post("/accounts", url.Values{"name": {"Some fund"}, "kind": {"mutual_fund"}, "owner": {sir}, "parent": {string(e.acc["Zerodha Coin"])}})
+	resp, _ = e.post("/accounts", url.Values{"current": {"5,000"}, "invested": {"4,000"}, "name": {"Some fund"}, "kind": {"mutual_fund"}, "owner": {sir}, "parent": {string(e.acc["Zerodha Coin"])}})
 	if resp.StatusCode != http.StatusSeeOther {
 		t.Fatalf("fund under a brokerage = %d", resp.StatusCode)
 	}
@@ -109,10 +110,10 @@ func TestAccounts_SaveEditArchive(t *testing.T) {
 	if id == "" {
 		t.Fatal("no catalogue item to link")
 	}
-	if resp, _ = e.post("/accounts", url.Values{"name": {"HDFC Bank"}, "kind": {"savings"}, "owner": {sir}, "catalogue_id": {id}}); resp.StatusCode != http.StatusSeeOther {
+	if resp, _ = e.post("/accounts", url.Values{"current": {"5,000"}, "name": {"HDFC Bank"}, "kind": {"savings"}, "owner": {sir}, "catalogue_id": {id}}); resp.StatusCode != http.StatusSeeOther {
 		t.Fatalf("linked save = %d", resp.StatusCode)
 	}
-	if resp, body = e.post("/accounts", url.Values{"name": {"Wrong"}, "kind": {"mutual_fund"}, "owner": {sir}, "parent": {string(e.acc["Zerodha Coin"])}, "catalogue_id": {id}}); resp.StatusCode != 422 {
+	if resp, body = e.post("/accounts", url.Values{"current": {"5,000"}, "invested": {"4,000"}, "name": {"Wrong"}, "kind": {"mutual_fund"}, "owner": {sir}, "parent": {string(e.acc["Zerodha Coin"])}, "catalogue_id": {id}}); resp.StatusCode != 422 {
 		t.Errorf("a bank item on a fund = %d", resp.StatusCode)
 	}
 	// field errors
@@ -129,7 +130,7 @@ func TestAccounts_SaveEditArchive(t *testing.T) {
 	}
 
 	// a loan with terms: the first rate row and the EMI come along
-	resp, _ = e.post("/accounts", url.Values{"name": {"Car loan"}, "kind": {"car_loan"}, "owner": {sir}, "principal": {"6,50,000"}, "rate": {"8.75"},
+	resp, _ = e.post("/accounts", url.Values{"current": {"5,000"}, "name": {"Car loan"}, "kind": {"car_loan"}, "owner": {sir}, "principal": {"6,50,000"}, "rate": {"8.75"},
 		"tenure": {"60"}, "start": {"2027-03-05"}, "emi": {"13,414"}})
 	if resp.StatusCode != http.StatusSeeOther {
 		t.Fatalf("loan save = %d", resp.StatusCode)
@@ -147,7 +148,7 @@ func TestAccounts_SaveEditArchive(t *testing.T) {
 	if d.Find(`[data-testid=history]`).Length() != 1 {
 		t.Error("no history link")
 	}
-	resp, _ = e.post("/accounts", url.Values{"edit": {string(e.acc["HDFC Salary"])}, "name": {"HDFC Primary"}, "kind": {"fixed_deposit"}})
+	resp, _ = e.post("/accounts", url.Values{"current": {"5,000"}, "edit": {string(e.acc["HDFC Salary"])}, "name": {"HDFC Primary"}, "kind": {"fixed_deposit"}})
 	if resp.StatusCode != http.StatusSeeOther {
 		t.Fatalf("edit = %d", resp.StatusCode)
 	}
@@ -159,7 +160,7 @@ func TestAccounts_SaveEditArchive(t *testing.T) {
 	if d.Find(`input[name=principal]`).AttrOr("value", "") != "30,00,000" || d.Find(`input[name=rate]`).AttrOr("value", "") != "8.5" {
 		t.Errorf("loan terms in the drawer: %q %q", d.Find(`input[name=principal]`).AttrOr("value", ""), d.Find(`input[name=rate]`).AttrOr("value", ""))
 	}
-	if resp, _ = e.post("/accounts", url.Values{"edit": {string(e.acc["Home loan"])}, "name": {"Home loan"}, "principal": {"35,00,000"}, "rate": {"8.5"},
+	if resp, _ = e.post("/accounts", url.Values{"current": {"5,000"}, "edit": {string(e.acc["Home loan"])}, "name": {"Home loan"}, "principal": {"35,00,000"}, "rate": {"8.5"},
 		"tenure": {"200"}, "start": {"2027-01-05"}, "emi": {"31,000"}}); resp.StatusCode != http.StatusSeeOther {
 		t.Fatalf("loan edit = %d", resp.StatusCode)
 	}
@@ -189,11 +190,7 @@ func TestAccountDrawer_T85_Values(t *testing.T) {
 		return d.Find("input[name="+name+"]").AttrOr("value", "")
 	}
 
-	// T-85.4: blank Current writes nothing, a value creates this month's snapshot
-	e.post("/accounts", url.Values{"name": {"Blank FD"}, "kind": {"fixed_deposit"}, "owner": {sir}})
-	if count() != 2 {
-		t.Errorf("T-85.4 blank current wrote a snapshot: %d", count())
-	}
+	// T-85.4: a value creates this month's snapshot (blank is refused, T-86.1)
 	if resp, _ := e.post("/accounts", url.Values{"name": {"Bank FD"}, "kind": {"fixed_deposit"}, "owner": {sir}, "current": {"20,000"}, "invested": {"15000"}}); resp.StatusCode != http.StatusSeeOther {
 		t.Fatalf("T-85.4 status %d", resp.StatusCode)
 	}
@@ -247,5 +244,154 @@ func TestAccountDrawer_T85_Values(t *testing.T) {
 	d, _ = e.page("/accounts/drawer?kind=fixed_deposit&owner=" + sir)
 	if d.Find("input[name=invested]").Parent().NextAllFiltered("label").Find("input[name=current]").Length() != 1 {
 		t.Error("T-85.6 Invested is not before Current")
+	}
+}
+
+// T-86.1: Current is required for every kind, Invested for investments, on add and edit.
+func TestAccountDrawer_T86_1_Required(t *testing.T) {
+	e := newSeeded(t)
+	sir := string(e.sir.ID)
+	n := func() int { r, _ := e.deps.Ledger.ListAccounts(t.Context(), e.sirScope(), false); return len(r) }
+	before := n()
+	resp, body := e.post("/accounts", url.Values{"name": {"No value"}, "kind": {"savings"}, "owner": {sir}})
+	if resp.StatusCode != 422 || doc(t, body).Find(`[data-testid=err-current]`).Length() != 1 || n() != before {
+		t.Errorf("blank current on add = %d, accounts %d -> %d", resp.StatusCode, before, n())
+	}
+	resp, body = e.post("/accounts", url.Values{"name": {"No invested"}, "kind": {"fixed_deposit"}, "owner": {sir}, "current": {"20,000"}})
+	if resp.StatusCode != 422 || doc(t, body).Find(`[data-testid=err-invested]`).Length() != 1 || n() != before {
+		t.Errorf("blank invested = %d, accounts %d -> %d", resp.StatusCode, before, n())
+	}
+	if resp, _ = e.post("/accounts", url.Values{"name": {"Plain"}, "kind": {"savings"}, "owner": {sir}, "current": {"1,000"}}); resp.StatusCode != http.StatusSeeOther {
+		t.Errorf("savings without invested = %d", resp.StatusCode)
+	}
+	resp, body = e.post("/accounts", url.Values{"edit": {string(e.acc["HDFC Salary"])}, "name": {"HDFC Renamed"}})
+	a, _ := e.deps.Ledger.GetAccount(t.Context(), e.acc["HDFC Salary"])
+	if resp.StatusCode != 422 || doc(t, body).Find(`[data-testid=err-current]`).Length() != 1 || a.Name != "HDFC Salary" {
+		t.Errorf("blank current on edit = %d, name %q", resp.StatusCode, a.Name)
+	}
+}
+
+// T-86.2: created but the value is rejected -> the drawer reopens as that account's edit; a resubmit does not duplicate.
+func TestAccountDrawer_T86_2_ResubmitUpdates(t *testing.T) {
+	e := newSeeded(t)
+	sir := string(e.sir.ID)
+	n := func() int { r, _ := e.deps.Ledger.ListAccounts(t.Context(), e.sirScope(), false); return len(r) }
+	// a March snapshot with income under a category archived afterwards rejects the next write
+	ctx := t.Context()
+	e.post("/accounts", url.Values{"name": {"Seed"}, "kind": {"savings"}, "owner": {sir}, "current": {"1,000"}})
+	cats, _ := e.deps.Ledger.ListCategories(ctx, "income", false)
+	march, _ := e.deps.Checkins.LatestCheckin(ctx, e.sir.ID)
+	march.Income = []models.IncomeLine{{CategoryID: cats[0].ID, Amount: rupees(1000)}}
+	if _, err := e.deps.Checkins.Edit(ctx, march.ID, march); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.deps.Ledger.ArchiveCategory(ctx, cats[0].ID); err != nil {
+		t.Fatal(err)
+	}
+	before := n()
+	f := url.Values{"name": {"Late FD"}, "kind": {"fixed_deposit"}, "owner": {sir}, "current": {"5,000"}, "invested": {"4,000"}}
+	resp, body := e.post("/accounts", f)
+	if resp.StatusCode != 422 || n() != before+1 {
+		t.Fatalf("rejected value = %d, accounts %d -> %d", resp.StatusCode, before, n())
+	}
+	id := doc(t, body).Find("input[name=edit]").AttrOr("value", "")
+	if id == "" {
+		t.Fatal("drawer has no edit id")
+	}
+	if err := e.deps.Ledger.UnarchiveCategory(ctx, cats[0].ID); err != nil { // the cause is fixed; resubmit
+		t.Fatal(err)
+	}
+	f.Set("edit", id)
+	if resp, _ = e.post("/accounts", f); resp.StatusCode != http.StatusSeeOther || n() != before+1 {
+		t.Fatalf("resubmit = %d, accounts %d", resp.StatusCode, n())
+	}
+	latest, _ := e.deps.Checkins.LatestCheckin(t.Context(), e.sir.ID)
+	for _, b := range latest.Balances {
+		if string(b.AccountID) == id && (b.Amount != rupees(5000) || b.Invested == nil || *b.Invested != rupees(4000)) {
+			t.Errorf("line = %+v", b)
+		}
+	}
+}
+
+// T-86.3: saving twice in a month keeps one snapshot with the last value, dated today.
+func TestAccountDrawer_T86_3_SameMonthOverrides(t *testing.T) {
+	e := newSeeded(t)
+	ctx := t.Context()
+	sir := string(e.sir.ID)
+	count := func() int { l, _ := e.deps.Checkins.List(ctx, e.sirScope(), "", ""); return len(l) }
+	e.post("/accounts", url.Values{"name": {"Twice"}, "kind": {"savings"}, "owner": {sir}, "current": {"50,000"}})
+	c1 := count()
+	id := e.accountID("Twice")
+	e.post("/accounts", url.Values{"edit": {string(id)}, "name": {"Twice"}, "current": {"52,000"}})
+	latest, _ := e.deps.Checkins.LatestCheckin(ctx, e.sir.ID)
+	if count() != c1 || latest.CheckedOn != "2027-03-10" {
+		t.Errorf("snapshots %d -> %d, dated %s", c1, count(), latest.CheckedOn)
+	}
+	for _, b := range latest.Balances {
+		if b.AccountID == id && b.Amount != rupees(52000) {
+			t.Errorf("line = %d", b.Amount)
+		}
+	}
+}
+
+// T-86.4: an account archived today is still required today; its last value is carried.
+func TestAccountDrawer_T86_4_ArchivedCarried(t *testing.T) {
+	e := newSeeded(t)
+	ctx := t.Context()
+	sir := string(e.sir.ID)
+	ids := map[string]models.ID{} // an archived account is not found by name
+	line := func(name string) (int64, bool) {
+		l, _ := e.deps.Checkins.LatestCheckin(ctx, e.sir.ID)
+		for _, b := range l.Balances {
+			if b.AccountID == ids[name] {
+				return b.Amount, true
+			}
+		}
+		return 0, false
+	}
+	e.post("/accounts", url.Values{"name": {"K"}, "kind": {"savings"}, "owner": {sir}, "current": {"5,000"}})
+	kid := e.accountID("K")
+	ids["K"] = kid
+	e.post("/accounts/"+string(kid)+"/archive", url.Values{})
+	if resp, _ := e.post("/accounts", url.Values{"name": {"L"}, "kind": {"savings"}, "owner": {sir}, "current": {"8,000"}}); resp.StatusCode != http.StatusSeeOther {
+		t.Fatalf("add after archive = %d", resp.StatusCode)
+	}
+	if k, ok := line("K"); !ok || k != rupees(5000) {
+		t.Errorf("K carried = %d, %v", k, ok)
+	}
+	ids["L"] = e.accountID("L")
+	if l, _ := line("L"); l != rupees(8000) {
+		t.Errorf("L = %d", l)
+	}
+	// archived today with no line at all: carried at 0
+	mid := e.addAccount("M", "savings", e.sir.ID, "", "INR")
+	e.post("/accounts/"+string(mid)+"/archive", url.Values{})
+	ids["M"] = mid
+	if resp, _ := e.post("/accounts", url.Values{"name": {"N"}, "kind": {"savings"}, "owner": {sir}, "current": {"1,000"}}); resp.StatusCode != http.StatusSeeOther {
+		t.Fatalf("add after archiving M = %d", resp.StatusCode)
+	}
+	if m, ok := line("M"); !ok || m != 0 {
+		t.Errorf("M carried = %d, %v", m, ok)
+	}
+	// the full snapshot form on the same day: K's line is left out and carried again
+	latest, _ := e.deps.Checkins.LatestCheckin(ctx, e.sir.ID)
+	all := latest.Balances
+	latest.Balances = nil
+	for _, b := range all {
+		if b.AccountID != kid {
+			latest.Balances = append(latest.Balances, b)
+		}
+	}
+	if _, err := e.deps.Checkins.Edit(ctx, latest.ID, latest); err != nil {
+		t.Fatalf("edit without K: %v", err)
+	}
+	if k, ok := line("K"); !ok || k != rupees(5000) {
+		t.Errorf("K after edit = %d, %v", k, ok)
+	}
+	// an active account without a line is still rejected
+	latest, _ = e.deps.Checkins.LatestCheckin(ctx, e.sir.ID)
+	latest.Balances = latest.Balances[1:] // the first line is an active seeded account
+	if _, err := e.deps.Checkins.Edit(ctx, latest.ID, latest); err == nil {
+		t.Error("an active account without a line was accepted")
 	}
 }

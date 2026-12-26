@@ -92,6 +92,9 @@ func (s *Service) validate(ctx context.Context, in *models.Checkin) error {
 		return invalid("profile %q is archived", p.Name)
 	}
 
+	if err := s.carryArchived(ctx, in); err != nil {
+		return err
+	}
 	own := func(id models.ID) (models.Account, error) { return s.ownAccount(ctx, in.ProfileID, in.CheckedOn, id) }
 	seen := map[models.ID]bool{}
 	for _, b := range in.Balances {
@@ -239,6 +242,41 @@ func (s *Service) checkTransaction(ctx context.Context, t *models.Transaction, c
 	}
 	if t.ID == "" {
 		t.ID = models.NewID()
+	}
+	return nil
+}
+
+// carryArchived adds a line for each account that is archived but still required on the date
+// (archived on that very day), with its value from the profile's latest check-in, or 0. Active
+// accounts without a line stay missing, so requireBalances still rejects them (D-134).
+func (s *Service) carryArchived(ctx context.Context, in *models.Checkin) error {
+	scope, err := models.NewScope(in.ProfileID)
+	if err != nil {
+		return err
+	}
+	rows, err := s.accounts.ListAccounts(ctx, scope, true)
+	if err != nil {
+		return err
+	}
+	given := map[models.ID]bool{}
+	for _, b := range in.Balances {
+		given[b.AccountID] = true
+	}
+	latest, err := s.LatestCheckin(ctx, in.ProfileID)
+	if err != nil && !errors.Is(err, models.ErrNotFound) {
+		return err
+	}
+	for _, r := range rows {
+		if !r.Archived || given[r.ID] || r.CreatedAt.UTC().Format("2006-01-02") > in.CheckedOn || r.ArchivedAt.UTC().Format("2006-01-02") != in.CheckedOn {
+			continue
+		}
+		line := models.CheckinBalance{AccountID: r.ID}
+		for _, b := range latest.Balances {
+			if b.AccountID == r.ID {
+				line = b
+			}
+		}
+		in.Balances = append(in.Balances, models.CheckinBalance{AccountID: r.ID, Amount: line.Amount, Invested: line.Invested})
 	}
 	return nil
 }

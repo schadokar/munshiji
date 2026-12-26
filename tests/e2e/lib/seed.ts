@@ -1,6 +1,7 @@
 import { APIRequestContext, request } from '@playwright/test';
 import { formFields, selectOptions } from './html';
 import { MEMBER, OWNER } from './state';
+import { dropMonthSnapshots } from './cleanup';
 
 // The household is built through the same forms a person would use, so the seed also checks that
 // setup, accounts and check-ins work end to end.
@@ -105,7 +106,7 @@ export async function seed(baseURL: string, ownerPath: string, memberPath: strin
   const profiles = selectOptions(await html(ctx, '/accounts/drawer'), 'owner'); // name -> id
   const ids: Record<string, string> = {}; // account name -> id
   for (const a of accounts) {
-    const form: Record<string, string> = { name: a.name, kind: a.kind, owner: profiles[a.owner], currency: 'INR' };
+    const form: Record<string, string> = { name: a.name, kind: a.kind, owner: profiles[a.owner], currency: 'INR', current: '0', invested: '0' }; // D-134: values are required
     if (a.parent) {
       const brokers = selectOptions(await html(ctx, `/accounts/drawer?kind=${a.kind}&owner=${profiles[a.owner]}`), 'parent');
       form.parent = brokers[a.parent];
@@ -114,6 +115,9 @@ export async function seed(baseURL: string, ownerPath: string, memberPath: strin
     if (a.loan) Object.assign(form, a.loan);
     await post(ctx, '/accounts', form);
   }
+
+  // Saving an account value (D-134) opened a snapshot dated today; the history below is the baseline, so drop it.
+  await dropMonthSnapshots(ctx, Object.values(profiles));
 
   for (const c of checkins) {
     const page = await html(ctx, `/checkins/new?profile=${profiles[c.profile]}&date=${c.date}`);
