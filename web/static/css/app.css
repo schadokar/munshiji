@@ -32,6 +32,7 @@ input:not([type=checkbox]),select{box-sizing:border-box;height:36px;font:inherit
 input[type=file]{padding:0 10px 0 0;line-height:34px;color:var(--muted);cursor:pointer}
 input[type=file]::file-selector-button{box-sizing:border-box;height:34px;margin:0 10px 0 0;padding:0 14px;font:inherit;font-weight:600;color:var(--ink);background:var(--surface-2);border:0;border-right:var(--outline);border-radius:7px 0 0 7px;cursor:pointer}
 input[type=file]::file-selector-button:hover{background:var(--line)}
+html{overflow-anchor:none} /* opening a section near the page end must not jump the view to the bottom */
 table{width:100%;border-collapse:collapse}
 th,td{text-align:left;padding:10px 12px;height:44px;box-sizing:border-box;border-bottom:1px solid var(--line)}
 th{height:auto;color:var(--muted);font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.04em}
@@ -367,19 +368,26 @@ body.open .drawer{transform:none}
 .inscard .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
 .inscard .big{font-size:24px;font-weight:600}
 .inscard .muted,.inscard .st{font-size:12px}
+.instgt{width:100%;margin-top:4px;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+.instgt td{padding:4px 0;border-top:var(--outline);white-space:nowrap}
+.instgt td+td{text-align:right;padding-left:8px}
 .inscard .st.ok,.inscard .up{color:var(--income-ink)}
 .inscard .st.short,.inscard .down{color:var(--spending-ink)}
 #insight-chart{height:300px}
 .inspace .muted{font-size:12px}
 .insrow{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:var(--outline);font-variant-numeric:tabular-nums}
 .insrow:first-child{border-top:0}
-.etas{width:auto;margin-left:auto;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+.needs{table-layout:fixed;font-variant-numeric:tabular-nums}
+.needs th{font-size:12px;font-weight:400;color:var(--muted);text-align:left}
+.needs th,.needs td{padding:8px 12px 8px 0;border-top:var(--outline)}
+.needs thead th{border-top:0}
+.etas{margin-left:auto;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
 .etas th{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);text-align:left}
 .etas th,.etas td{padding:6px 0 6px 24px;border-top:var(--outline)}
 .etas thead th{border-top:0}
 @media (max-width:640px){.etas{width:100%}.etas th,.etas td{padding-left:0;padding-right:16px}}
 .insform{margin-top:16px}
-.insform summary{cursor:pointer}
+.insform summary{cursor:pointer;position:relative}.insform summary .info{margin-left:4px;vertical-align:-2px}.insform summary .tip{left:0;right:auto;top:auto;bottom:100%;width:min(320px,calc(100vw - 32px));cursor:auto} /* last card on the page: open upward */
 .insform .twocol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;margin-top:12px}
 .insform .pick{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:var(--outline);cursor:pointer;font-weight:400;color:inherit;font-size:14px}
 .insacct{margin-top:8px}
@@ -399,6 +407,12 @@ body.open .drawer{transform:none}
 .goal>.gacc{grid-column:1/-1}
 .gcol{display:flex;flex-direction:column;gap:10px;min-width:0}
 .gside>button{align-self:flex-end}
+@media (max-width:899px){ /* stacked card: Edit sits in the top-right corner, beside the name */
+  .goal{position:relative}
+  .goal .gside{display:contents}
+  .goal .gside>button{position:absolute;top:14px;right:14px}
+  .goal>.gcol:first-child{padding-right:72px}
+}
 .ggrid>.empty{grid-column:1/-1}
 .goal h3{margin:0;font-size:15px}
 .goal .big{font-size:20px;font-weight:600}

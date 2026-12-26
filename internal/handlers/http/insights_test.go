@@ -63,7 +63,7 @@ func TestInsights_T81_01_Page(t *testing.T) {
 		t.Errorf("future rows = %d", n)
 	}
 	today := d.Find(`[data-testid=insight-need]`).First()
-	if got := strings.Join(strings.Fields(today.Text()), " "); !strings.HasPrefix(got, "Today ₹20,000 · ₹1.2 L · ₹2.4 L") {
+	if got := strings.Join(today.Find(`td`).Map(func(_ int, c *goquery.Selection) string { return c.Text() }), " "); got != "Today ₹20,000 ₹1.2 L ₹2.4 L" {
 		t.Errorf("today = %q", got)
 	}
 	if got := today.Find(`[title]`).First().AttrOr("title", ""); got != "₹20,000.00" && got != "₹20,000" {
@@ -141,17 +141,29 @@ func TestInsights_T81_03_Emergency(t *testing.T) {
 		t.Errorf("checked = %d", n)
 	}
 	// ₹2,90,000 + ₹1,00,000 over ₹20,000 a month
-	if got := text(d, `[data-testid=insight-ratio][data-id=emergency] .big`); got != "19.5 mo" {
+	card := `[data-testid=insight-ratio][data-id=emergency] `
+	if got := text(d, card+`.big`); got != "19.5 months" {
 		t.Errorf("cover = %q", got)
+	}
+	if got := text(d, card+`.st`); got != "✓ Ideal 12 months reached" {
+		t.Errorf("status = %q", got)
 	}
 	note := func(id string) string {
 		return strings.Join(strings.Fields(text(d, `[data-testid=insight-ratio][data-id=`+id+`] .muted`)), " ")
 	}
-	if got := note("emergency"); got != "₹3.9 L in 2 picked accounts ÷ ₹20,000 essentials" {
+	if got := note("emergency"); got != "" {
 		t.Errorf("emergency note = %q", got)
 	}
-	if got := d.Find(`[data-testid=insight-ratio][data-id=emergency] .muted [title]`).First().AttrOr("title", ""); !strings.Contains(got, "3,90,000") {
-		t.Errorf("cash title = %q", got)
+	targets := func() []string {
+		return d.Find(card + `[data-testid=insight-target]`).Map(func(_ int, r *goquery.Selection) string {
+			return strings.Join(r.Find(`td`).Map(func(_ int, c *goquery.Selection) string { return c.Text() }), " | ")
+		})
+	}
+	if got := strings.Join(targets(), " / "); got != "6 mo | ₹1.2 L | ✓ covered / 12 mo | ₹2.4 L | ✓ covered" {
+		t.Errorf("targets = %q", got)
+	}
+	if got := d.Find(card + `[data-testid=insight-target] [title]`).First().AttrOr("title", ""); !strings.Contains(got, "1,20,000") {
+		t.Errorf("need title = %q", got)
 	}
 	if got := note("savings"); got != "last 3 months" {
 		t.Errorf("savings note = %q", got)
@@ -159,6 +171,29 @@ func TestInsights_T81_03_Emergency(t *testing.T) {
 	if got := note("debt"); !strings.Contains(got, " ÷ ₹") {
 		t.Errorf("debt note = %q", got)
 	}
+	// ₹1,00,000 alone is 5 months: short of both targets
+	e.pickEmergency("FD1")
+	d, _ = e.page("/insights")
+	if got := text(d, card+`.st`); got != "! Short of the 6-month minimum" {
+		t.Errorf("short status = %q", got)
+	}
+	if got := strings.Join(targets(), " / "); got != "6 mo | ₹1.2 L | ₹20,000 short / 12 mo | ₹2.4 L | ₹1.4 L short" {
+		t.Errorf("short targets = %q", got)
+	}
+	// ₹2,90,000 is 14.5 months: between the minimum and an 18-month ideal
+	e.pickEmergency("HDFC Salary")
+	f := url.Values{"min_months": {"6"}, "ideal_months": {"18"}, "emi_max": {"30"}, "savings_min": {"20"}, "debt_max": {"40"}, "inflation": {"6"}, "return": {"12"}}
+	if resp, body := e.post("/insights/assumptions", f); resp.StatusCode != 303 {
+		t.Fatalf("save = %d %s", resp.StatusCode, body)
+	}
+	d, _ = e.page("/insights")
+	if got := text(d, card+`.st`); got != "✓ Meets the 6-month minimum" {
+		t.Errorf("min status = %q", got)
+	}
+	if got := strings.Join(targets(), " / "); got != "6 mo | ₹1.2 L | ✓ covered / 18 mo | ₹3.6 L | ₹70,000 short" {
+		t.Errorf("min targets = %q", got)
+	}
+	e.pickEmergency("HDFC Salary", "FD1")
 	// a liability cannot be picked; the picks stay
 	resp, body := e.post("/insights/emergency", url.Values{"account": {string(e.acc["ICICI Card"])}})
 	if resp.StatusCode != 422 || doc(t, body).Find(`[data-testid=insight-emergency-error]`).Length() != 1 {
@@ -171,6 +206,9 @@ func TestInsights_T81_03_Emergency(t *testing.T) {
 	d, _ = e.page("/insights")
 	if got := text(d, `[data-testid=insight-ratio][data-id=emergency] .st`); got != "Pick emergency accounts" {
 		t.Errorf("after unchecking all = %q", got)
+	}
+	if n := d.Find(card + `[data-testid=insight-target]`).Length(); n != 0 {
+		t.Errorf("empty card shows %d targets", n)
 	}
 }
 

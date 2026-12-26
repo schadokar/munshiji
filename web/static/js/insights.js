@@ -7,6 +7,7 @@
     const info = e.target.closest(".info");
     closeInfo(info);
     if (info) info.setAttribute("aria-expanded", String(info.getAttribute("aria-expanded") !== "true"));
+    if ((info || e.target.closest(".tip")) && e.target.closest("summary")) e.preventDefault(); // the icon and its text never open or close Assumptions
   });
 
   const s = document.getElementById("insight-projection");
@@ -21,6 +22,7 @@
   const top = Math.max(0, ...hist.map((p) => p[1]), ...path.map((p) => p[1]));
   const shown = d.markers.filter((m) => log || m.target <= 2 * top);
   const accent = "#4f46e5";
+  const narrow = document.getElementById("insight-chart").clientWidth < 640; // phone: the dots already name each Cr, so the line labels would only overlap them
   const c = echarts.init(document.getElementById("insight-chart"));
   c.setOption({
     animation: false, textStyle: muted,
@@ -30,7 +32,7 @@
     yAxis: { type: log ? "log" : "value", min: log && hist.length ? Math.min(...hist.map((p) => p[1])) / 2 : undefined, axisLabel: { ...muted, formatter: short }, splitLine: { lineStyle: { color: "#e4e4e7" } } },
     series: [
       { name: "Actual", type: "line", data: hist.map(day), symbol: "none", lineStyle: { width: 2.5, color: accent }, itemStyle: { color: accent },
-        markLine: { silent: true, symbol: "none", lineStyle: { type: "dotted", color: "#a1a1aa" }, label: { ...muted, position: "insideStartTop", formatter: (p) => p.name },
+        markLine: { silent: true, symbol: "none", lineStyle: { type: "dotted", color: "#a1a1aa" }, label: { show: !narrow, ...muted, position: "insideStartTop", formatter: (p) => p.name },
           data: shown.map((m) => ({ name: m.label, yAxis: m.target })) } },
       { name: "Projected", type: "line", data: path.map(day), symbol: "none", lineStyle: { width: 2, type: "dashed", color: accent }, itemStyle: { color: accent } },
       { name: "Milestones", type: "scatter", symbolSize: 9, itemStyle: { color: accent }, tooltip: { valueFormatter: full },
@@ -38,5 +40,5 @@
         data: shown.filter((m) => m.month).map((m) => [m.month + "-01", m.target, m.label + " · " + m.months + " mo"]) },
     ],
   });
-  window.addEventListener("resize", () => c.resize());
+  window.addEventListener("resize", () => { c.resize(); c.setOption({ series: [{ markLine: { label: { show: c.getWidth() >= 640 } } }] }); });
 })();
