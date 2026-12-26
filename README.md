@@ -6,8 +6,6 @@ Munshiji works out where the money went: how much was spent, how much was invest
 loan principal was repaid and how much was left in cash. Everything runs on your own computer. The
 data is one SQLite file, and nothing is sent anywhere.
 
-![The Munshiji dashboard](docs/screenshot.png)
-
 Money is entered once a month, not transaction by transaction. That is the whole idea: balances are
 easy to read off a statement, and spending can be derived from them.
 
@@ -19,6 +17,67 @@ easy to read off a statement, and spending can be derived from them.
 - Loans with the bank's EMI, a rate history, payoff projection and expected-versus-actual outstanding.
 - Goals funded by a share of real accounts, so progress follows your balances.
 - Backups, restore and CSV export.
+
+## Features
+
+**Snapshot**
+- One page for the balance sheet: Cash & bank, Investments (brokerages with their funds and stocks,
+  then FD, RD, PPF, EPF, NPS, gold) and Money lent, then Credit cards and Loans. Investments show
+  their current value and, where you enter it, what you put in and the gain.
+- "Take snapshot" is the monthly form for one profile: balances, income and what you put into
+  investments and loans, prefilled from last month. A live panel shows spent, invested, loan
+  principal repaid, added to cash and net worth as you type, and checks that the month balances.
+- Balances and History tabs; any past snapshot can be edited or deleted. The first one is the
+  baseline: balances and net worth, no flows.
+- "+ New" on each group adds an account of that kind. Banks, brokerages and mutual funds come from a
+  built-in list of Indian names, or you type your own.
+- Optional records per account, kept for reference and not added to any total: gold buys (grams,
+  price per gram), stock and fund buys and sells (units, price), and a loan's property price, down
+  payment and processing fee.
+
+**Dashboard**
+- Net worth, assets, liabilities, income, spent and savings rate, each with the change from last
+  month. Savings rate is (invested + added to cash) / income; loan principal repaid is not counted.
+- "Where the money went": a funnel from income to spending, loan interest, investing, loan principal
+  and cash.
+- A 12-month net worth trend and goal progress.
+
+**Loans**
+- Principal, rate, tenure and your bank's EMI. Interest comes from your statement (EMI paid minus the
+  drop in outstanding), so prepayments and rate changes always match.
+- Outstanding, share repaid, payoff month, interest still to pay, and a rate history.
+
+**Goals**
+- A goal claims a share of real accounts, so progress follows your balances. An account can never be
+  promised more than 100% across goals.
+- Personal or shared goals, with months left and the amount needed per month.
+- A summary card: how much is funded, the monthly amount needed across goals, and what is still
+  free to promise.
+
+**Commitments**
+- Recurring EMIs, SIPs, subscriptions and bills with a due day, and the total monthly and yearly
+  outflow. Fixed SIPs prefill the snapshot.
+
+**Reports**
+- Monthly summary over a range of months: income, expenses, bills (EMI and card dues), invested and
+  cash left, with percentages of income. Months without a snapshot show as missing, never as zero.
+- Account timeline: any account's value, change and contributions at each snapshot; loans also show
+  EMI, interest and principal.
+
+**Insights**
+- Ratios against targets you can edit: emergency cover in months (from the accounts you pick), EMI
+  to income, savings rate and debt to assets.
+- Net worth growth month on month and year on year, and CAGR once there are 12 months of snapshots.
+- A projection of net worth with the expected month for ₹1, 2, 5 and 10 crore.
+- What today's essentials and emergency fund will cost in 5, 10 and 20 years at your inflation rate.
+
+**Household and data**
+- Several profiles and logins in one install; the Scope switcher shows the Household or one profile
+  on every page.
+- Works on phones: a bottom tab bar, full-screen forms and stacked rows below 640px.
+- Backup now, automatic daily backups (the last 3 by default), restore with a safety snapshot, and
+  CSV export.
+- One SQLite file on your machine, no network calls, everything embedded in the binary.
 
 ## Quick start
 
@@ -171,8 +230,8 @@ what must have happened in between.
   income. Interest and dividends you receive are entered as income lines.
 
 Every month balances out: **income + withdrawals = spent + invested + loan principal repaid + added to
-cash**. The check-in's live panel shows this identity, the dashboard funnel draws it, and the savings
-rate is (invested + principal repaid + added to cash) / income.
+cash**. The check-in's live panel shows this identity and the dashboard funnel draws it. The savings
+rate is (invested + added to cash) / income: loan principal repaid is not counted as saving.
 
 **Warnings.** If spending, or untracked, comes out negative, Munshiji shows "unrecorded withdrawal or
 income?" instead of a number it cannot explain, and asks you to check a balance or add the missing
