@@ -191,3 +191,15 @@ test('T-64.2 /accounts header actions are right-aligned', async ({ page }) => {
   expect(add.x - (snap.x + snap.width)).toBeLessThan(20);
   expect(snap.x + snap.width).toBeLessThanOrEqual(add.x);
 });
+
+// the Add account drawer shows a blank required value in the app's own error style, not the browser's bubble
+test('Add account: blank Current shows the inline error, not the browser bubble', async ({ page }) => {
+  await page.goto('/accounts');
+  await page.locator('#add').click();
+  await page.locator('#drawer input[name=name]').fill('Blank value');
+  await page.locator('#drawer button[type=submit]').click();
+  const err = page.locator('#drawer [data-testid=err-current]');
+  await expect(err).toBeVisible();
+  // the field is outlined in red; a field without an error keeps the normal border
+  expect(await css(page.locator('#drawer input[name=current]'), 'border-top-color')).not.toBe(await css(page.locator('#drawer input[name=name]'), 'border-top-color'));
+});

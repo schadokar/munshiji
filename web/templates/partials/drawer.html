@@ -2,7 +2,7 @@
 
 {{define "drawer"}}
 <header class="dhead"><h2>{{.Title}}</h2><button type="button" class="x" data-close aria-label="Close">×</button></header>
-<form id="acctform" class="dbody" method="post" action="/accounts" hx-post="/accounts" hx-target="#drawer-body">
+<form id="acctform" class="dbody" novalidate method="post" action="/accounts" hx-post="/accounts" hx-target="#drawer-body">
   <input type="hidden" name="edit" value="{{.EditID}}">
   <label class="field"><span>{{.NameLabel}}</span><input id="name" name="name" value="{{.Name}}" placeholder="e.g. SBI Car Loan">{{template "err" dict "E" .Errors "K" "name"}}</label>
 

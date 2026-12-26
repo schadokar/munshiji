@@ -13,7 +13,7 @@
     <button type="submit" class="wide">Next</button>
   </form>
   {{else}}
-  <form method="post" action="/setup">
+  <form method="post" action="/setup" novalidate>
     <input type="hidden" name="market" value="in">
     {{template "error" .Error}}
     <label class="field"><span>Owner username</span><input name="username" value="{{.Username}}" autocomplete="username" required></label>

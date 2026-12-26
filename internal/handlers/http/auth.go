@@ -35,7 +35,9 @@ func (s *Server) setup(w http.ResponseWriter, r *http.Request) {
 	}
 	user, pass := strings.TrimSpace(r.FormValue("username")), r.FormValue("password")
 	msg := ""
-	if pass != r.FormValue("confirm") {
+	if user == "" || pass == "" || r.FormValue("confirm") == "" { // the form is novalidate: blanks are caught here
+		msg = "Fill in all three fields"
+	} else if pass != r.FormValue("confirm") {
 		msg = "Passwords do not match"
 	}
 	if msg == "" {
@@ -96,8 +98,13 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	user := strings.ToLower(strings.TrimSpace(r.FormValue("username")))
-	token, _, err := s.Auth.Login(r.Context(), user, r.FormValue("password"))
 	page := authPage{Username: user, Next: next}
+	if user == "" || r.FormValue("password") == "" { // the form is novalidate; a blank is not a failed attempt
+		page.Error = "Enter your username and password"
+		s.fail2(w, r, s.render(w, http.StatusUnprocessableEntity, "login.html", page))
+		return
+	}
+	token, _, err := s.Auth.Login(r.Context(), user, r.FormValue("password"))
 	switch {
 	case err == nil:
 		s.setCookie(w, r, sessionCookie, token, sessionMaxAge)

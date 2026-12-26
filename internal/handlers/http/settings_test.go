@@ -87,10 +87,14 @@ func TestSettings_MyLogin(t *testing.T) {
 		"wrong current": {"current": {"wrong-password-1"}, "new": {"another-pass-1"}, "confirm": {"another-pass-1"}},
 		"mismatch":      {"current": {pw}, "new": {"another-pass-1"}, "confirm": {"different-pass1"}},
 		"too short":     {"current": {pw}, "new": {"short"}, "confirm": {"short"}},
+		"blank":         {"current": {""}, "new": {"another-pass-1"}, "confirm": {"another-pass-1"}},
 	} {
 		resp, body := e.post("/settings/mylogin/password", f)
 		if resp.StatusCode != 422 || doc(t, body).Find(`[data-testid=error]`).Length() != 1 {
 			t.Errorf("%s = %d", name, resp.StatusCode)
+		}
+		if name == "blank" && !strings.Contains(body, "Fill in all three fields") {
+			t.Error("blank current has no fill-in message")
 		}
 	}
 	// sign out the other browser only
