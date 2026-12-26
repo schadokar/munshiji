@@ -11,7 +11,7 @@ kinds:
   - {id: credit_card,      label: Credit card,       nature: liability, class: cash}
   - {id: brokerage,        label: Brokerage account, nature: asset,     class: cash, catalogue: brokerage}
   - {id: mutual_fund,      label: Mutual fund,       nature: asset,     class: investment, catalogue: mf, requires_parent: brokerage}
-  - {id: stock,            label: Stock,             nature: asset,     class: investment, requires_parent: brokerage}
+  - {id: stock,            label: Stock,             nature: asset,     class: investment, catalogue: stock, requires_parent: brokerage}
   - {id: fixed_deposit,    label: Fixed deposit,     nature: asset,     class: investment}
   - {id: recurring_deposit, label: Recurring deposit, nature: asset,    class: investment}
   - {id: ppf,              label: PPF,               nature: asset,     class: investment}

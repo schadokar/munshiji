@@ -99,7 +99,7 @@ func (a *app) drawerFor(v url.Values, editID string, errs map[string]string, sco
 			owner = scope
 		}
 	}
-	d := view.AccountDrawer{Edit: editID != "", EditID: editID, Title: "Add account", NameLabel: "Name", Name: v.Get("name"),
+	d := view.AccountDrawer{Edit: editID != "", EditID: editID, Title: "Add account", NameLabel: "Name", ShowName: true, Name: v.Get("name"),
 		Kind: kind, KindLabel: k.Label, Owner: owner, Currency: v.Get("currency"), Tag: v.Get("tag"), Parent: v.Get("parent"),
 		KindGroups: view.KindGroups(a.kindList), Currencies: currencies, Tags: fixtures.ActiveTags(), Errors: errs,
 		CatalogueID: v.Get("catalogue_id"), Principal: v.Get("principal"), Rate: v.Get("rate"), Tenure: v.Get("tenure"),

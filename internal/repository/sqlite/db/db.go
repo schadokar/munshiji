@@ -177,6 +177,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.insertTagStmt, err = db.PrepareContext(ctx, insertTag); err != nil {
 		return nil, fmt.Errorf("error preparing query InsertTag: %w", err)
 	}
+	if q.insertUserCatalogueItemStmt, err = db.PrepareContext(ctx, insertUserCatalogueItem); err != nil {
+		return nil, fmt.Errorf("error preparing query InsertUserCatalogueItem: %w", err)
+	}
 	if q.listAccountEntriesStmt, err = db.PrepareContext(ctx, listAccountEntries); err != nil {
 		return nil, fmt.Errorf("error preparing query ListAccountEntries: %w", err)
 	}
@@ -569,6 +572,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing insertTagStmt: %w", cerr)
 		}
 	}
+	if q.insertUserCatalogueItemStmt != nil {
+		if cerr := q.insertUserCatalogueItemStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing insertUserCatalogueItemStmt: %w", cerr)
+		}
+	}
 	if q.listAccountEntriesStmt != nil {
 		if cerr := q.listAccountEntriesStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing listAccountEntriesStmt: %w", cerr)
@@ -879,6 +887,7 @@ type Queries struct {
 	insertProfileStmt              *sql.Stmt
 	insertSessionStmt              *sql.Stmt
 	insertTagStmt                  *sql.Stmt
+	insertUserCatalogueItemStmt    *sql.Stmt
 	listAccountEntriesStmt         *sql.Stmt
 	listAccountsStmt               *sql.Stmt
 	listBalancesStmt               *sql.Stmt
@@ -980,6 +989,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		insertProfileStmt:              q.insertProfileStmt,
 		insertSessionStmt:              q.insertSessionStmt,
 		insertTagStmt:                  q.insertTagStmt,
+		insertUserCatalogueItemStmt:    q.insertUserCatalogueItemStmt,
 		listAccountEntriesStmt:         q.listAccountEntriesStmt,
 		listAccountsStmt:               q.listAccountsStmt,
 		listBalancesStmt:               q.listBalancesStmt,

@@ -186,7 +186,7 @@ func TestSearch_T2b_08_ByType(t *testing.T) {
 	if err != nil || len(got) != 1 || got[0].Type != "bank" {
 		t.Fatalf("got %v %v", got, err)
 	}
-	if _, err := svc.Search(ctx, "in", "stock", "x", 10); err == nil {
+	if _, err := svc.Search(ctx, "in", "bond", "x", 10); err == nil {
 		t.Fatal("unknown type accepted")
 	}
 }

@@ -41,7 +41,50 @@ func applySchema(db *sql.DB) error {
 	if err := tx.Commit(); err != nil {
 		return err
 	}
-	return addMilestone(db)
+	if err := addMilestone(db); err != nil {
+		return err
+	}
+	return rebuildCatalogue(db)
+}
+
+// rebuildCatalogue gives a database made before D-136 the source column and the stock type: SQLite cannot
+// alter a CHECK, so the table is copied. Foreign keys are off for the swap so accounts keep their links.
+func rebuildCatalogue(db *sql.DB) error {
+	var n int
+	if err := db.QueryRow(`SELECT count(*) FROM pragma_table_info('catalogue_items') WHERE name = 'source'`).Scan(&n); err != nil || n > 0 {
+		return err
+	}
+	conn, err := db.Conn(context.Background())
+	if err != nil {
+		return err
+	}
+	defer conn.Close()
+	if _, err := conn.ExecContext(context.Background(), `PRAGMA foreign_keys = OFF`); err != nil {
+		return err
+	}
+	defer conn.ExecContext(context.Background(), `PRAGMA foreign_keys = ON`)
+	tx, err := conn.BeginTx(context.Background(), nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	// Same table text as schema.sql, taken from it so the two cannot drift.
+	start := strings.Index(schemas.Schema, "CREATE TABLE IF NOT EXISTS catalogue_items")
+	end := start + strings.Index(schemas.Schema[start:], ") STRICT") + len(") STRICT")
+	create := strings.Replace(schemas.Schema[start:end], "catalogue_items", "catalogue_items_new", 1)
+	for _, q := range []string{
+		create,
+		`INSERT INTO catalogue_items_new (id, market, type, code, isin, name, name_lc, extra, active, version, source, created_at, updated_at)
+		 SELECT id, market, type, code, isin, name, name_lc, extra, active, version, 'pack', created_at, updated_at FROM catalogue_items`,
+		`DROP TABLE catalogue_items`,
+		`ALTER TABLE catalogue_items_new RENAME TO catalogue_items`,
+		`CREATE INDEX IF NOT EXISTS catalogue_items_type ON catalogue_items(market, type, active)`,
+	} {
+		if _, err := tx.Exec(q); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
 }
 
 // addMilestone adds goals.milestone_amount to a database made before step 33 (D-069); there is no migration framework.

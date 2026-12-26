@@ -75,7 +75,7 @@ func TestCatalogueSearch_UT_5_3(t *testing.T) {
 	if _, body = e.get("/catalogue/search?type=mf&q=zzzzzz"); !strings.Contains(body, "No match") {
 		t.Errorf("empty result = %q", body)
 	}
-	if resp, _ := e.get("/catalogue/search?type=stock&q=x"); resp.StatusCode != 422 {
+	if resp, _ := e.get("/catalogue/search?type=bond&q=x"); resp.StatusCode != 422 {
 		t.Errorf("unknown type = %d", resp.StatusCode)
 	}
 }

@@ -357,10 +357,10 @@ func (s *Server) drawerFor(r *http.Request, c *reqCtx, v url.Values, editID stri
 			}
 		}
 	}
-	if k.Catalogue != "" && editID == "" {
-		d.ShowCatalogue, d.CatType = true, k.Catalogue
-		d.CatLabel = map[string]string{"bank": "Bank", "brokerage": "Brokerage firm", "mf": "Fund"}[k.Catalogue]
-		d.NameLabel = "Name (filled from the list, or typed)"
+	d.ShowName = k.Catalogue == "" || d.Edit && d.CatalogueID == "" // an old unlinked account keeps its typed name
+	if k.Catalogue != "" {
+		d.ShowCatalogue, d.CatType, d.Q = true, k.Catalogue, v.Get("q")
+		d.CatLabel = map[string]string{"bank": "Bank", "brokerage": "Brokerage firm", "mf": "Fund", "stock": "Stock"}[k.Catalogue]
 	}
 	if d.LoanTerms = k.Class == "loan"; d.LoanTerms {
 		if emi, ok := emiFor(v); ok {
@@ -428,6 +428,17 @@ func (s *Server) editGet(w http.ResponseWriter, r *http.Request, c *reqCtx) erro
 		return err
 	}
 	v := url.Values{"name": {a.Name}, "kind": {a.Kind}, "owner": {string(a.ProfileID)}, "currency": {string(a.Currency)}, "parent": {string(a.ParentID)}, "emi_touched": {"1"}}
+	if a.CatalogueItemID != "" { // search shows the linked item; the name field is the nickname, blank when same
+		it, err := s.Catalogue.Item(ctx, a.CatalogueItemID)
+		if err != nil {
+			return err
+		}
+		v.Set("catalogue_id", it.ID)
+		v.Set("q", it.Name)
+		if a.Name == it.Name {
+			v.Set("name", "")
+		}
+	}
 	if a.TagID != "" {
 		tags, err := s.Household.ListTags(ctx, true)
 		if err != nil {
@@ -522,10 +533,21 @@ func (s *Server) catalogueSearch(w http.ResponseWriter, r *http.Request, c *reqC
 		if items, err = s.Catalogue.Search(r.Context(), s.Market.Pack().Market, typ, q, 8); err != nil {
 			return err
 		}
-	} else if typ != "bank" && typ != "brokerage" && typ != "mf" {
+	} else if typ != "bank" && typ != "brokerage" && typ != "mf" && typ != "stock" {
 		return fmt.Errorf("unknown catalogue type %q: %w", typ, models.ErrInvalid)
 	}
-	return s.block(w, http.StatusOK, "catres", map[string]any{"Items": items, "Query": strings.ToLower(q)})
+	return s.block(w, http.StatusOK, "catres", map[string]any{"Items": items, "Query": q, "Type": typ})
+}
+
+// catalogueAdd makes a user catalogue item and picks it in the drawer (D-136).
+func (s *Server) catalogueAdd(w http.ResponseWriter, r *http.Request, c *reqCtx) error {
+	it, err := s.Catalogue.CreateUserItem(r.Context(), s.Market.Pack().Market, r.FormValue("type"), r.FormValue("name"))
+	if errors.Is(err, models.ErrInvalid) {
+		return s.block(w, http.StatusUnprocessableEntity, "catadd", map[string]any{"Err": cleanMessage(err)})
+	} else if err != nil {
+		return err
+	}
+	return s.block(w, http.StatusOK, "catadd", map[string]any{"Item": it})
 }
 
 // fieldOf guesses which drawer field a usecase message is about, so it shows next to that field.
@@ -535,7 +557,7 @@ func fieldOf(msg string) string {
 		if strings.Contains(m, f) {
 			switch f {
 			case "catalogue":
-				return "name"
+				return "catalogue_id"
 			case "loan":
 				return "principal"
 			case "profile":
@@ -568,11 +590,12 @@ func (s *Server) accountSave(w http.ResponseWriter, r *http.Request, c *reqCtx) 
 	kinds, _ := s.kindMap()
 	k, kindOK := kinds[v.Get("kind")]
 	name := strings.TrimSpace(v.Get("name"))
-	if name == "" {
-		errs["name"] = "Name is required."
-	}
 	if !kindOK {
 		errs["kind"] = "Choose a kind."
+	} else if name == "" && k.Catalogue == "" {
+		errs["name"] = "Name is required."
+	} else if v.Get("catalogue_id") == "" && (name == "" || v.Get("pick") == "1") { // the drawer never offers a typed name for these kinds
+		errs["catalogue_id"] = "Pick from the list, or add it."
 	}
 	if _, ok := s.activeProfile(c, v.Get("owner")); !ok && editID == "" {
 		errs["owner"] = "Choose an owner."
@@ -654,7 +677,7 @@ func (s *Server) accountSave(w http.ResponseWriter, r *http.Request, c *reqCtx) 
 		var err error
 		id := editID
 		if editID != "" {
-			err = s.Ledger.EditAccount(ctx, editID, ledger.EditAccountInput{Name: name, Kind: cur.Kind, TagID: tagID, CreditLimit: limit, CatalogueItemID: cur.CatalogueItemID})
+			err = s.Ledger.EditAccount(ctx, editID, ledger.EditAccountInput{Name: name, Kind: cur.Kind, TagID: tagID, CreditLimit: limit, CatalogueItemID: v.Get("catalogue_id")})
 			if err == nil && terms != nil {
 				err = s.Loans.EditTerms(ctx, editID, loan.TermsInput{Principal: terms.Principal, TenureMonths: terms.TenureMonths, StartOn: terms.StartOn, EMI: terms.EMI})
 			}

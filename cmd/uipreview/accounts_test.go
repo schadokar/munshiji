@@ -115,9 +115,6 @@ func TestDrawerBlocksFollowKind(t *testing.T) { // A-05, UT-5.2
 	if q.AttrOr("hx-get", "") != "/catalogue/search?type=bank" || !strings.Contains(q.AttrOr("hx-trigger", ""), "delay:250ms") {
 		t.Errorf("catalogue search: %q %q", q.AttrOr("hx-get", ""), q.AttrOr("hx-trigger", ""))
 	}
-	if d.Find(`#typeit`).Length() != 1 {
-		t.Error("no 'Not in list? Type the name'")
-	}
 
 	mf := func(owner string) []string {
 		d := drawer(t, e, "/accounts/drawer?kind=mutual_fund&owner="+owner)
