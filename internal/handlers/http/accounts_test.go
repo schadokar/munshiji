@@ -175,3 +175,77 @@ func TestAccounts_SaveEditArchive(t *testing.T) {
 		t.Errorf("archiving an unknown account = %d", resp.StatusCode)
 	}
 }
+
+// T-85.4 to T-85.6: Current and Invested in the drawer go into this month's snapshot (D-134).
+func TestAccountDrawer_T85_Values(t *testing.T) {
+	e := newSeeded(t) // clock 10 Mar 2027; snapshots in Jan and Feb
+	ctx := t.Context()
+	sir := string(e.sir.ID)
+	count := func() int {
+		l, _ := e.deps.Checkins.List(ctx, e.sirScope(), "", "")
+		return len(l)
+	}
+	input := func(d *goquery.Document, name string) string {
+		return d.Find("input[name="+name+"]").AttrOr("value", "")
+	}
+
+	// T-85.4: blank Current writes nothing, a value creates this month's snapshot
+	e.post("/accounts", url.Values{"name": {"Blank FD"}, "kind": {"fixed_deposit"}, "owner": {sir}})
+	if count() != 2 {
+		t.Errorf("T-85.4 blank current wrote a snapshot: %d", count())
+	}
+	if resp, _ := e.post("/accounts", url.Values{"name": {"Bank FD"}, "kind": {"fixed_deposit"}, "owner": {sir}, "current": {"20,000"}, "invested": {"15000"}}); resp.StatusCode != http.StatusSeeOther {
+		t.Fatalf("T-85.4 status %d", resp.StatusCode)
+	}
+	latest, _ := e.deps.Checkins.LatestCheckin(ctx, e.sir.ID)
+	if latest.CheckedOn != "2027-03-10" || count() != 3 {
+		t.Errorf("T-85.4 snapshot %s, count %d", latest.CheckedOn, count())
+	}
+	rows, _ := e.deps.Ledger.ListAccounts(ctx, e.sirScope(), false)
+	for _, r := range rows {
+		for _, b := range latest.Balances {
+			if b.AccountID == r.ID && r.Name == "Bank FD" && (b.Amount != rupees(20000) || b.Invested == nil || *b.Invested != rupees(15000)) {
+				t.Errorf("T-85.4 Bank FD line = %+v", b)
+			}
+			if b.AccountID == r.ID && r.Name == "HDFC Salary" && b.Amount != rupees(290000) {
+				t.Errorf("T-85.4 HDFC not carried: %d", b.Amount)
+			}
+		}
+	}
+
+	// T-85.5: prefilled from the latest snapshot; a rename alone writes nothing
+	hdfc := string(e.acc["HDFC Salary"])
+	d, _ := e.page("/accounts/" + hdfc + "/edit")
+	if got := input(d, "current"); got != "2,90,000" {
+		t.Errorf("T-85.5 current = %q", got)
+	}
+	before, _ := e.deps.Checkins.LatestCheckin(ctx, e.sir.ID)
+	e.post("/accounts", url.Values{"edit": {hdfc}, "name": {"HDFC Pay"}, "current": {"2,90,000"}})
+	if after, _ := e.deps.Checkins.LatestCheckin(ctx, e.sir.ID); after.CheckedOn != before.CheckedOn || count() != 3 {
+		t.Error("T-85.5 a rename wrote a snapshot")
+	}
+	e.post("/accounts", url.Values{"edit": {hdfc}, "name": {"HDFC Pay"}, "current": {"3,00,000"}})
+	if after, _ := e.deps.Checkins.LatestCheckin(ctx, e.sir.ID); after.ID != before.ID || after.CheckedOn != "2027-03-10" {
+		t.Errorf("T-85.5 changed current: %+v", after)
+	}
+	d, _ = e.page("/accounts/" + hdfc + "/edit")
+	if got := input(d, "current"); got != "3,00,000" {
+		t.Errorf("T-85.5 current after save = %q", got)
+	}
+	resp, body := e.post("/accounts", url.Values{"edit": {hdfc}, "name": {"HDFC Pay"}, "current": {"abc"}})
+	if resp.StatusCode != http.StatusUnprocessableEntity || !strings.Contains(body, `data-testid="err-current"`) {
+		t.Errorf("T-85.5 bad amount: %d", resp.StatusCode)
+	}
+
+	// T-85.6: Invested only for investment kinds, before Current
+	for kind, want := range map[string]bool{"mutual_fund": true, "fixed_deposit": true, "savings": false, "home_loan": false} {
+		d, _ := e.page("/accounts/drawer?kind=" + kind + "&owner=" + sir)
+		if got := d.Find("input[name=invested]").Length() == 1; got != want || d.Find("input[name=current]").Length() != 1 {
+			t.Errorf("T-85.6 %s: invested box %v", kind, got)
+		}
+	}
+	d, _ = e.page("/accounts/drawer?kind=fixed_deposit&owner=" + sir)
+	if d.Find("input[name=invested]").Parent().NextAllFiltered("label").Find("input[name=current]").Length() != 1 {
+		t.Error("T-85.6 Invested is not before Current")
+	}
+}

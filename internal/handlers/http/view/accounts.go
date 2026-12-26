@@ -105,6 +105,8 @@ type AccountDrawer struct {
 	CatType, CatLabel, CatalogueID, LinkNote string
 	LoanTerms, CreditCard                    bool
 	Limit                                    string // credit limit text, credit cards only (D-064)
+	Current, Invested                        string // this month's snapshot values (D-134)
+	ShowInvested, Owed                       bool   // Invested box for investment kinds; "Amount owed" for liabilities
 	Principal, Rate, Tenure, Start, EMI      string
 	EMIHint                                  string
 	EMITouched                               bool
@@ -125,9 +127,9 @@ type EntryRow struct {
 // Records is the "Additional details" block of a holding, swapped in place after each add or delete.
 type Records struct {
 	AccountID, QtyLabel, PriceLabel string
-	Types                                 []string
-	Rows                                  []EntryRow
-	V                                     url.Values // the add form as typed
-	Errors                                map[string]string
-	Open                                  bool // open after an add or delete
+	Types                           []string
+	Rows                            []EntryRow
+	V                               url.Values // the add form as typed
+	Errors                          map[string]string
+	Open                            bool // open after an add or delete
 }

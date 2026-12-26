@@ -499,3 +499,53 @@ func (s *Service) Pending(ctx context.Context, profile models.ID) ([]models.Tran
 	}
 	return out, nil
 }
+
+// SetBalance writes one account's value into its owner's check-in for the clock's month (D-134).
+// With none this month, one is created dated today from the Prefill balances and the latest FX
+// rates; otherwise only this account's line changes and the date moves to today. Accounts the
+// check-in lacks open at their prefill value. Validation is Create's and Edit's.
+func (s *Service) SetBalance(ctx context.Context, accountID models.ID, amount int64, invested *int64) error {
+	a, err := s.accounts.GetAccount(ctx, accountID)
+	if err != nil {
+		return err
+	}
+	today := s.clock.Now().Format("2006-01-02")
+	c := models.Checkin{ProfileID: a.ProfileID, CheckedOn: today}
+	latest, err := s.LatestCheckin(ctx, a.ProfileID)
+	found := err == nil
+	if err != nil && !errors.Is(err, models.ErrNotFound) {
+		return err
+	}
+	thisMonth := found && latest.CheckedOn[:7] == today[:7]
+	if thisMonth {
+		c = latest
+		c.CheckedOn = today
+	} else {
+		c.FXRates = latest.FXRates
+	}
+	has := map[models.ID]bool{}
+	for i, b := range c.Balances {
+		if b.AccountID == accountID {
+			c.Balances[i].Amount, c.Balances[i].Invested = amount, invested
+		}
+		has[b.AccountID] = true
+	}
+	p, err := s.Prefill(ctx, a.ProfileID)
+	if err != nil {
+		return err
+	}
+	for _, l := range p.Balances {
+		switch {
+		case l.AccountID == accountID && !has[accountID]:
+			c.Balances = append(c.Balances, models.CheckinBalance{AccountID: accountID, Amount: amount, Invested: invested})
+		case !has[l.AccountID] && l.AccountID != accountID:
+			c.Balances = append(c.Balances, models.CheckinBalance{AccountID: l.AccountID, Amount: l.Amount, Invested: l.Invested})
+		}
+	}
+	if thisMonth {
+		_, err = s.Edit(ctx, latest.ID, c)
+	} else {
+		_, err = s.Create(ctx, c)
+	}
+	return err
+}

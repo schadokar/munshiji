@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"math"
@@ -325,7 +326,8 @@ func (s *Server) drawerFor(r *http.Request, c *reqCtx, v url.Values, editID stri
 		KindGroups: view.KindGroups(list), Currencies: currencies, Errors: errs,
 		CatalogueID: v.Get("catalogue_id"), Principal: v.Get("principal"), Rate: v.Get("rate"), Tenure: v.Get("tenure"),
 		Start: v.Get("start"), AssetPrice: v.Get("asset_price"), DownPayment: v.Get("down_payment"), DownDate: v.Get("down_date"), Fee: v.Get("fee"),
-		ExtraOpen: errs["asset_price"]+errs["down_payment"]+errs["down_date"]+errs["fee"] != "", EMI: v.Get("emi"), EMITouched: v.Get("emi_touched") == "1", CreditCard: kind == "credit_card", Limit: v.Get("limit")}
+		ExtraOpen: errs["asset_price"]+errs["down_payment"]+errs["down_date"]+errs["fee"] != "", EMI: v.Get("emi"), EMITouched: v.Get("emi_touched") == "1", CreditCard: kind == "credit_card", Limit: v.Get("limit"),
+		Current: v.Get("current"), Invested: v.Get("invested"), ShowInvested: k.Class == "investment", Owed: k.Nature == "liability"}
 	if d.Currency == "" {
 		d.Currency = string(s.Market.Pack().BaseCurrency)
 	}
@@ -461,6 +463,14 @@ func (s *Server) editGet(w http.ResponseWriter, r *http.Request, c *reqCtx) erro
 			}
 		}
 	}
+	if line, ok, err := s.latestLine(ctx, a); err != nil {
+		return err
+	} else if ok { // the owner's latest snapshot (D-134)
+		v.Set("current", amountText(line.Amount))
+		if line.Invested != nil {
+			v.Set("invested", amountText(*line.Invested))
+		}
+	}
 	d, err := s.drawerFor(r, c, v, string(a.ID), nil)
 	if err != nil {
 		return err
@@ -473,6 +483,20 @@ func (s *Server) editGet(w http.ResponseWriter, r *http.Request, c *reqCtx) erro
 		}
 	}
 	return s.block(w, http.StatusOK, "drawer", d)
+}
+
+// latestLine is the account's line in its owner's latest snapshot; ok is false when there is none.
+func (s *Server) latestLine(ctx context.Context, a models.Account) (models.CheckinBalance, bool, error) {
+	ck, err := s.Checkins.LatestCheckin(ctx, a.ProfileID)
+	if errors.Is(err, models.ErrNotFound) {
+		return models.CheckinBalance{}, false, nil
+	}
+	for _, b := range ck.Balances {
+		if b.AccountID == a.ID {
+			return b, true, err
+		}
+	}
+	return models.CheckinBalance{}, false, err
 }
 
 // emiGet refreshes the EMI hint, and the EMI field unless the bank's figure was typed.
@@ -507,7 +531,7 @@ func (s *Server) catalogueSearch(w http.ResponseWriter, r *http.Request, c *reqC
 // fieldOf guesses which drawer field a usecase message is about, so it shows next to that field.
 func fieldOf(msg string) string {
 	m := strings.ToLower(msg)
-	for _, f := range []string{"parent", "catalogue", "tag", "currency", "loan", "profile", "limit"} {
+	for _, f := range []string{"parent", "catalogue", "tag", "currency", "loan", "profile", "limit", "invested"} {
 		if strings.Contains(m, f) {
 			switch f {
 			case "catalogue":
@@ -575,6 +599,23 @@ func (s *Server) accountSave(w http.ResponseWriter, r *http.Request, c *reqCtx) 
 			errs["limit"] = "Enter the credit limit, or leave it blank."
 		}
 	}
+	// Current and Invested go into this month's snapshot (D-134); blank means not given.
+	var current int64
+	var invested *int64
+	curGiven := strings.TrimSpace(v.Get("current")) != ""
+	invGiven := kindOK && k.Class == "investment" && strings.TrimSpace(v.Get("invested")) != ""
+	if x, ok := parseAmount(v.Get("current")); !ok {
+		errs["current"] = "Enter the current value as a number, or leave it blank."
+	} else {
+		current = x
+	}
+	if invGiven {
+		if x, ok := parseAmount(v.Get("invested")); !ok {
+			errs["invested"] = "Enter the amount invested as a number, or leave it blank."
+		} else {
+			invested = &x
+		}
+	}
 	var terms *models.LoanTerms
 	var fields record.LoanFields
 	if kindOK && k.Class == "loan" {
@@ -623,6 +664,22 @@ func (s *Server) accountSave(w http.ResponseWriter, r *http.Request, c *reqCtx) 
 		}
 		if err == nil && terms != nil {
 			err = s.Records.SetLoanFields(ctx, c.Scope, id, fields)
+		}
+		if err == nil {
+			write := editID == "" && curGiven
+			if editID != "" && (curGiven || invGiven) { // blank on edit = keep the saved value
+				line, has, lerr := s.latestLine(ctx, cur)
+				if lerr != nil {
+					return lerr
+				}
+				if has && !curGiven {
+					current = line.Amount
+				}
+				write = !has || line.Amount != current || (line.Invested == nil) != (invested == nil) || line.Invested != nil && *line.Invested != *invested
+			}
+			if write {
+				err = s.Checkins.SetBalance(ctx, id, current, invested)
+			}
 		}
 		switch {
 		case err == nil:
