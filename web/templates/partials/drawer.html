@@ -2,7 +2,7 @@
 
 {{define "drawer"}}
 <header class="dhead"><h2>{{.Title}}</h2><button type="button" class="x" data-close aria-label="Close">×</button></header>
-<form id="acctform" class="dbody" method="post" action="/accounts" hx-post="/accounts" hx-target="#drawer-body">
+<form id="acctform" class="dbody" novalidate method="post" action="/accounts" hx-post="/accounts" hx-target="#drawer-body">
   <input type="hidden" name="edit" value="{{.EditID}}">
   <label class="field"><span>{{.NameLabel}}</span><input id="name" name="name" value="{{.Name}}" placeholder="e.g. SBI Car Loan">{{template "err" dict "E" .Errors "K" "name"}}</label>
 
@@ -67,7 +67,9 @@
     </div>
   </details>
   {{end}}
-  {{if not .Edit}}<p class="hint">The account appears as <b>new</b> in the owner's next check-in, opening at 0.</p>{{end}}
+  {{if .ShowInvested}}<label class="field"><span>Invested</span><input name="invested" value="{{.Invested}}" inputmode="decimal" required>{{template "err" dict "E" .Errors "K" "invested"}}</label>{{end}}
+  <label class="field"><span>{{if .Owed}}Amount owed{{else}}Current{{end}}</span><input name="current" value="{{.Current}}" inputmode="decimal" required>{{template "err" dict "E" .Errors "K" "current"}}</label>
+  <p class="hint">Saved into this month's snapshot.</p>
 
   <footer class="dfoot">
     {{if and .Edit .HistoryHref}}<a class="hist" data-testid="history" href="{{.HistoryHref}}">View history in Reports →</a>{{end}}

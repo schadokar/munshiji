@@ -10,7 +10,7 @@
   {{if eq .Section "mylogin"}}
   <section class="card"><div class="card-h"><div class="card-t"><h2>My login</h2><span class="muted">{{.My.Username}} · {{.My.Role}}</span></div></div>
     {{if .My.Notice}}<p class="notice blockp" data-testid="notice">{{.My.Notice}}</p>{{end}}
-    <form method="post" action="/settings/mylogin/password" class="sblock"><h3>Change password</h3>
+    <form method="post" action="/settings/mylogin/password" class="sblock" novalidate><h3>Change password</h3>
       {{if .My.Error}}<p class="error" data-testid="error" role="alert">{{.My.Error}}</p>{{end}}
       <label class="field"><span>Current password</span><input type="password" name="current" autocomplete="current-password" required></label>
       <label class="field"><span>New password (at least 8 characters)</span><input type="password" name="new" autocomplete="new-password" required></label>

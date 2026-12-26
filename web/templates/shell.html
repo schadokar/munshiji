@@ -16,7 +16,7 @@
       <details class="dd">
         <summary class="select" data-testid="scope-current"><span class="dot"></span>{{.ScopeName}} ▾</summary>
         <div class="menu" data-testid="scope-menu">
-          {{range .Scopes}}<a href="/scope?to={{.Slug}}&next={{$.Path}}">{{.Name}}</a>{{end}}
+          {{range .Scopes}}<a href="/scope?to={{.Slug}}&next={{$.Path}}"{{if .Current}} class="on" aria-current="true"{{end}}>{{.Name}}{{if .Current}}<span class="tick">✓</span>{{end}}</a>{{end}}
         </div>
       </details>
       <span class="spacer"></span>

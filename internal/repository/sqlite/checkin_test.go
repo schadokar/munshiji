@@ -603,3 +603,95 @@ func TestAccount_T22_05_CreditLimit(t *testing.T) {
 		t.Errorf("negative limit: %v", err)
 	}
 }
+
+// at moves the fake clock to a date.
+func (c *ckEnv) at(date string) {
+	d, _ := time.Parse("2006-01-02", date)
+	c.clk.Advance(d.Sub(c.clk.Now()))
+}
+
+func (c *ckEnv) balanceOf(ck models.Checkin, name string) models.CheckinBalance {
+	for _, b := range ck.Balances {
+		if b.AccountID == c.acc[name] {
+			return b
+		}
+	}
+	return models.CheckinBalance{}
+}
+
+// T-85.1: no snapshot this month, so one is created from the latest values.
+func TestCheckin_T85_01_SetBalanceCreates(t *testing.T) {
+	c := newCkEnv(t)
+	ctx := context.Background()
+	jan := c.jan()
+	for i, b := range jan.Balances {
+		if b.AccountID == c.acc["ppfas"] {
+			jan.Balances[i].Invested = p64(rupees(40000))
+		}
+	}
+	saved := c.create(t, jan)
+	c.at("2027-02-26")
+	if err := c.svc.SetBalance(ctx, c.acc["hdfc"], rupees(220000), nil); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := c.svc.LatestCheckin(ctx, c.sir.ID)
+	if got.ID == saved.ID || got.CheckedOn != "2027-02-26" || len(got.Income) != 0 || len(got.Contributions) != 0 {
+		t.Fatalf("new snapshot = %+v", got)
+	}
+	if b := c.balanceOf(got, "hdfc"); b.Amount != rupees(220000) {
+		t.Errorf("hdfc = %v", b.Amount)
+	}
+	if b := c.balanceOf(got, "ppfas"); b.Amount != rupees(50000) || b.Invested == nil || *b.Invested != rupees(40000) {
+		t.Errorf("ppfas not copied: %+v", b)
+	}
+	if old, _ := c.svc.Get(ctx, saved.ID); c.balanceOf(old.Checkin, "hdfc").Amount != rupees(200000) {
+		t.Error("January changed")
+	}
+}
+
+// T-85.2: a snapshot exists this month, so only the line changes.
+func TestCheckin_T85_02_SetBalanceEdits(t *testing.T) {
+	c := newCkEnv(t)
+	ctx := context.Background()
+	c.create(t, c.jan())
+	feb := c.feb()
+	feb.CheckedOn = "2027-02-05"
+	saved := c.create(t, feb)
+	c.at("2027-02-26")
+	if err := c.svc.SetBalance(ctx, c.acc["ppfas"], rupees(90000), p64(rupees(70000))); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := c.svc.LatestCheckin(ctx, c.sir.ID)
+	if got.ID != saved.ID || got.CheckedOn != "2027-02-26" {
+		t.Fatalf("snapshot = %s %s", got.ID, got.CheckedOn)
+	}
+	if b := c.balanceOf(got, "ppfas"); b.Amount != rupees(90000) || b.Invested == nil || *b.Invested != rupees(70000) {
+		t.Errorf("ppfas = %+v", b)
+	}
+	if c.balanceOf(got, "hdfc").Amount != rupees(290000) {
+		t.Error("hdfc changed")
+	}
+	if len(got.Income) != 1 || len(got.Contributions) != 2 || len(got.Transactions) != 2 {
+		t.Errorf("income %d contributions %d transactions %d kept", len(got.Income), len(got.Contributions), len(got.Transactions))
+	}
+}
+
+// T-85.3: invested only on an investment; a loan's current is its balance; no earlier snapshot.
+func TestCheckin_T85_03_SetBalanceRules(t *testing.T) {
+	c := newCkEnv(t)
+	ctx := context.Background()
+	c.at("2027-02-26")
+	if err := c.svc.SetBalance(ctx, c.acc["hdfc"], rupees(1000), p64(rupees(1000))); !errors.Is(err, models.ErrInvalid) {
+		t.Fatalf("invested on savings: %v", err)
+	}
+	if _, err := c.svc.LatestCheckin(ctx, c.sir.ID); !errors.Is(err, models.ErrNotFound) {
+		t.Fatalf("a failed save left a snapshot: %v", err)
+	}
+	if err := c.svc.SetBalance(ctx, c.acc["loan"], rupees(3000000), nil); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := c.svc.LatestCheckin(ctx, c.sir.ID)
+	if c.balanceOf(got, "loan").Amount != rupees(3000000) || c.balanceOf(got, "hdfc").Amount != 0 || len(got.Balances) != 7 {
+		t.Errorf("balances = %+v", got.Balances)
+	}
+}

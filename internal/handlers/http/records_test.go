@@ -12,7 +12,7 @@ import (
 // Step 69 (D-127): optional account records.
 
 func (e *env) loanForm(extra url.Values) url.Values {
-	f := url.Values{"name": {"Home loan"}, "principal": {"30,00,000"}, "rate": {"8.5"}, "tenure": {"180"}, "start": {"2027-01-05"}, "emi": {"30,000"}}
+	f := url.Values{"current": {"5,000"}, "name": {"Home loan"}, "principal": {"30,00,000"}, "rate": {"8.5"}, "tenure": {"180"}, "start": {"2027-01-05"}, "emi": {"30,000"}}
 	for k, v := range extra {
 		f[k] = v
 	}
@@ -162,7 +162,7 @@ func TestRecords_T69_04_NothingElseChanges(t *testing.T) {
 		_, before[p] = e.page(p)
 	}
 	e.post("/accounts/"+string(gold)+"/entries", url.Values{"date": {"2024-03-10"}, "amount": {"60,000"}, "qty": {"10"}, "price": {"6,000"}})
-	e.post("/accounts", e.loanForm(url.Values{"edit": {string(e.acc["Home loan"])}, "asset_price": {"50,00,000"}}))
+	e.post("/accounts", e.loanForm(url.Values{"current": {"29,95,000"}, "edit": {string(e.acc["Home loan"])}, "asset_price": {"50,00,000"}}))
 	for _, p := range pages {
 		_, after := e.page(p)
 		if after != before[p] {
@@ -179,7 +179,7 @@ func TestRecords_T69_05_LoansTerms(t *testing.T) {
 			t.Errorf("%s shown without records", id)
 		}
 	}
-	e.post("/accounts", e.loanForm(url.Values{"edit": {string(e.acc["Home loan"])}, "asset_price": {"50,00,000"}, "down_payment": {"10,00,000"}, "down_date": {"2023-06-01"}, "fee": {"10,000"}}))
+	e.post("/accounts", e.loanForm(url.Values{"current": {"29,95,000"}, "edit": {string(e.acc["Home loan"])}, "asset_price": {"50,00,000"}, "down_payment": {"10,00,000"}, "down_date": {"2023-06-01"}, "fee": {"10,000"}}))
 	d, _ = e.page("/loans")
 	for id, want := range map[string]string{"terms-asset-price": "₹50,00,000", "terms-down-payment": "₹10,00,000 · Jun 2023", "terms-fee": "₹10,000"} {
 		if got := text(d, `[data-testid=`+id+`]`); !strings.Contains(got, want) {

@@ -196,19 +196,20 @@ func TestE2E_T14_01_WholeProduct(t *testing.T) {
 	a := start(t)
 	profile := a.setup()
 
-	// accounts: savings, card, FD, brokerage with a fund under it, a home loan with terms, money lent
+	// accounts: savings, card, FD, brokerage with a fund under it, a home loan with terms, money lent;
+	// each opens at its January value, which the drawer requires (D-134)
 	add := func(f url.Values) { f.Set("owner", profile); a.must("/accounts", f, http.StatusSeeOther) }
-	add(url.Values{"name": {"HDFC Salary"}, "kind": {"savings"}})
-	add(url.Values{"name": {"ICICI Card"}, "kind": {"credit_card"}})
-	add(url.Values{"name": {"FD1"}, "kind": {"fixed_deposit"}})
-	add(url.Values{"name": {"Zerodha Coin"}, "kind": {"brokerage"}})
+	add(url.Values{"name": {"HDFC Salary"}, "kind": {"savings"}, "current": {"2,00,000"}})
+	add(url.Values{"name": {"ICICI Card"}, "kind": {"credit_card"}, "current": {"20,000"}})
+	add(url.Values{"name": {"FD1"}, "kind": {"fixed_deposit"}, "current": {"1,00,000"}, "invested": {"1,00,000"}})
+	add(url.Values{"name": {"Zerodha Coin"}, "kind": {"brokerage"}, "current": {"0"}})
 	brokerage, _ := a.page("/accounts/drawer?kind=mutual_fund&owner=" + profile).Find(`select[name=parent] option[value!=""]`).First().Attr("value")
 	if brokerage == "" {
 		t.Fatal("the new brokerage is not offered as a parent")
 	}
-	add(url.Values{"name": {"PPFAS Flexi Cap"}, "kind": {"mutual_fund"}, "parent": {brokerage}})
-	add(url.Values{"name": {"Home loan"}, "kind": {"home_loan"}, "principal": {"30,00,000"}, "rate": {"8.5"}, "tenure": {"180"}, "start": {"2027-01-05"}, "emi": {"30,000"}})
-	add(url.Values{"name": {"Lent to Ramesh"}, "kind": {"money_lent"}})
+	add(url.Values{"name": {"PPFAS Flexi Cap"}, "kind": {"mutual_fund"}, "parent": {brokerage}, "current": {"50,000"}, "invested": {"50,000"}})
+	add(url.Values{"name": {"Home loan"}, "kind": {"home_loan"}, "principal": {"30,00,000"}, "rate": {"8.5"}, "tenure": {"180"}, "start": {"2027-01-05"}, "emi": {"30,000"}, "current": {"30,00,000"}})
+	add(url.Values{"name": {"Lent to Ramesh"}, "kind": {"money_lent"}, "current": {"0"}})
 
 	ids := map[string]string{}
 	a.page("/accounts").Find(`[data-testid=acct-row]`).Each(func(_ int, s *goquery.Selection) {
@@ -338,7 +339,7 @@ func TestE2E_T14_02_LockoutAndRecovery(t *testing.T) {
 func TestE2E_T14_03_NewerSchemaRefused(t *testing.T) {
 	a := start(t)
 	profile := a.setup()
-	a.must("/accounts", url.Values{"name": {"HDFC Salary"}, "kind": {"savings"}, "owner": {profile}}, http.StatusSeeOther)
+	a.must("/accounts", url.Values{"name": {"HDFC Salary"}, "kind": {"savings"}, "owner": {profile}, "current": {"2,00,000"}}, http.StatusSeeOther)
 	_, backupZip := a.get("/settings/backup/download")
 
 	newer := rewriteManifest(t, []byte(backupZip), func(m map[string]any) { m["schema_version"] = 99 })

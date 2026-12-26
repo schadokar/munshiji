@@ -87,10 +87,14 @@ func TestSettings_MyLogin(t *testing.T) {
 		"wrong current": {"current": {"wrong-password-1"}, "new": {"another-pass-1"}, "confirm": {"another-pass-1"}},
 		"mismatch":      {"current": {pw}, "new": {"another-pass-1"}, "confirm": {"different-pass1"}},
 		"too short":     {"current": {pw}, "new": {"short"}, "confirm": {"short"}},
+		"blank":         {"current": {""}, "new": {"another-pass-1"}, "confirm": {"another-pass-1"}},
 	} {
 		resp, body := e.post("/settings/mylogin/password", f)
 		if resp.StatusCode != 422 || doc(t, body).Find(`[data-testid=error]`).Length() != 1 {
 			t.Errorf("%s = %d", name, resp.StatusCode)
+		}
+		if name == "blank" && !strings.Contains(body, "Fill in all three fields") {
+			t.Error("blank current has no fill-in message")
 		}
 	}
 	// sign out the other browser only
@@ -189,7 +193,7 @@ func TestSettings_ProfilesTagsCategories(t *testing.T) {
 	tags, _ := e.deps.Household.ListTags(t.Context(), true)
 	tagID := string(tags[slices.IndexFunc(tags, func(g models.Tag) bool { return g.Name == "holiday" })].ID)
 	e.post("/settings/tags", url.Values{"id": {tagID}, "name": {"trips"}})
-	e.post("/accounts", url.Values{"name": {"Wallet"}, "kind": {"cash_in_hand"}, "owner": {string(e.sir.ID)}, "tag": {"trips"}})
+	e.post("/accounts", url.Values{"current": {"5,000"}, "name": {"Wallet"}, "kind": {"cash_in_hand"}, "owner": {string(e.sir.ID)}, "tag": {"trips"}})
 	d, _ = e.page("/settings/tags")
 	if !slices.Contains(rowNames(d), "trips") || slices.Contains(rowNames(d), "holiday") || d.Find(`[data-testid=set-row]:contains("trips") small`).Text() != "1 account" {
 		t.Errorf("tags after rename = %v %q", rowNames(d), d.Find(`[data-testid=set-row]:contains("trips") small`).Text())

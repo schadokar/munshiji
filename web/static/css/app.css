@@ -51,6 +51,7 @@ th{height:auto;color:var(--muted);font-size:11px;font-weight:500;text-transform:
 .field{display:block;margin-bottom:16px}
 .field span{display:block;font-size:13px;font-weight:500;color:var(--muted);margin-bottom:6px}
 .field input:not([type=checkbox]),.field select{width:100%}
+.field:has(.err) :is(input,select){border-color:var(--spending);background:var(--spending-soft)} /* the server's message, not the browser's bubble (#acctform is novalidate) */
 button.wide{width:100%}
 .error{background:var(--spending-soft);border:1px solid var(--spending);border-radius:8px;padding:8px 10px;margin:0 0 12px}
 
@@ -84,6 +85,8 @@ button.wide{width:100%}
 .dd.right .menu{left:auto;right:0}
 .menu a,.menu .link{height:auto;padding:6px 10px;border-radius:6px;color:var(--ink);text-decoration:none;text-align:left;background:none;border:0;box-shadow:none;font:inherit;cursor:pointer}
 .menu a:hover,.menu .link:hover{background:var(--surface-2)}
+.menu a.on{display:flex;color:var(--accent);font-weight:600}
+.menu a .tick{margin-left:auto;padding-left:12px}
 .burger{width:36px;padding:0}
 .burger .ic{margin:0}
 /* sidebar toggle (shell.js): wide screens collapse to an icon rail */
@@ -605,6 +608,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
   .more[open]::before,.top .dd:not(.right)[open]::before{content:"";position:fixed;inset:0;z-index:21;background:rgba(24,24,27,.35)}
   .more .menu,.top .dd:not(.right) .menu{position:fixed;z-index:22;left:0;right:0;top:auto;bottom:0;border:0;border-radius:16px 16px 0 0;padding:8px 0 calc(12px + env(safe-area-inset-bottom))}
   .more .menu a,.more .menu .link,.top .dd:not(.right) .menu a{display:flex;align-items:center;gap:12px;height:52px;padding:0 18px;border-radius:0;font-weight:500}
+  .top .dd .menu a.on{font-weight:600}
   .more .menu form{display:contents}
   .more .menu .link{width:100%;justify-content:flex-start;color:var(--spending-ink)}
   .mfoot{padding:8px 18px 0;font-size:12px;color:var(--muted)}
@@ -732,7 +736,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
   .chev{display:inline;color:var(--muted)}
   .setnav{padding:0}
   .setnav hr{margin:0}
-  .sect .setback{display:block;padding:0 0 12px;font-weight:600;color:var(--accent);text-decoration:none}
+  .sect .setback,.cicol .setback{display:block;padding:0 0 12px;font-weight:600;color:var(--accent);text-decoration:none}
   .pickrows{display:block;margin:8px -20px -20px}
   .pickrow{display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 14px;border-top:var(--outline);color:var(--ink);text-decoration:none}
   .pav{width:34px;height:34px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff;background:var(--accent)}

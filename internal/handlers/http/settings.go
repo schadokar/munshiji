@@ -260,6 +260,9 @@ func (s *Server) changePassword(w http.ResponseWriter, r *http.Request, c *reqCt
 	fail := func(msg string) error {
 		return s.renderSettings(w, r, c, http.StatusUnprocessableEntity, "mylogin", func(p *view.SettingsPage) { p.My.Error = msg })
 	}
+	if r.PostFormValue("current") == "" || r.PostFormValue("new") == "" || r.PostFormValue("confirm") == "" { // the form is novalidate
+		return fail("Fill in all three fields.")
+	}
 	if r.PostFormValue("new") != r.PostFormValue("confirm") {
 		return fail("The new passwords do not match.")
 	}

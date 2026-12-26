@@ -148,7 +148,7 @@ func rowOf(d *goquery.Document, name string) *goquery.Selection {
 
 func switcher(d *goquery.Document) string {
 	var n []string
-	d.Find(`[data-testid="scope-menu"] a`).Each(func(_ int, a *goquery.Selection) { n = append(n, a.Text()) })
+	d.Find(`[data-testid="scope-menu"] a`).Each(func(_ int, a *goquery.Selection) { n = append(n, strings.TrimSuffix(a.Text(), "✓")) })
 	return strings.Join(n, ",")
 }
 

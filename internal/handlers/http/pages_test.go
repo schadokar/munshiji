@@ -73,10 +73,14 @@ func TestRoutes_T13_02_FirstRunGoesToSetup(t *testing.T) {
 		"mismatch": {"username": {"shubham"}, "password": {pw}, "confirm": {"different-pass1"}},
 		"short":    {"username": {"shubham"}, "password": {"short"}, "confirm": {"short"}},
 		"username": {"username": {"x"}, "password": {pw}, "confirm": {pw}},
+		"blank":    {"username": {"shubham"}, "password": {""}, "confirm": {""}},
 	} {
 		resp, body := e.post("/setup", f)
 		if resp.StatusCode != http.StatusUnprocessableEntity || doc(t, body).Find(`[data-testid=error]`).Length() != 1 {
 			t.Errorf("%s: %d", name, resp.StatusCode)
+		}
+		if name == "blank" && !strings.Contains(body, "Fill in all three fields") {
+			t.Error("blank setup has no fill-in message")
 		}
 	}
 	resp, _ := e.post("/setup", url.Values{"username": {"Shubham"}, "password": {pw}, "confirm": {pw}})
@@ -104,6 +108,16 @@ func TestLogin_ErrorsAndLogout(t *testing.T) {
 	resp, body := anon.post("/login", url.Values{"username": {"shubham"}, "password": {"wrong-password-1"}})
 	if resp.StatusCode != http.StatusUnauthorized || !strings.Contains(body, "Username or password is wrong") {
 		t.Fatalf("wrong password = %d", resp.StatusCode)
+	}
+	// a blank field is told apart from a wrong password and does not count as an attempt (the form is novalidate)
+	for i := 0; i < 6; i++ {
+		resp, body = anon.post("/login", url.Values{"username": {"shubham"}, "password": {""}})
+	}
+	if resp.StatusCode != http.StatusUnprocessableEntity || !strings.Contains(body, "Enter your username and password") {
+		t.Fatalf("blank password = %d", resp.StatusCode)
+	}
+	if resp, _ = newAnon(e).post("/login", url.Values{"username": {"shubham"}, "password": {pw}}); resp.StatusCode != http.StatusSeeOther {
+		t.Fatalf("blank attempts locked the login: %d", resp.StatusCode)
 	}
 	for i := 0; i < 5; i++ {
 		anon.post("/login", url.Values{"username": {"maya"}, "password": {"wrong-password-1"}})
@@ -238,7 +252,7 @@ func TestScope_Cookie(t *testing.T) {
 		t.Fatal("signing in does not reset the scope to the login's profile")
 	}
 	var names []string
-	d.Find(`[data-testid=scope-menu] a`).Each(func(_ int, s *goquery.Selection) { names = append(names, s.Text()) })
+	d.Find(`[data-testid=scope-menu] a`).Each(func(_ int, s *goquery.Selection) { names = append(names, strings.TrimSuffix(s.Text(), "✓")) })
 	if strings.Join(names, ",") != "Household,Shubham,Priya" {
 		t.Fatalf("scope menu = %v", names)
 	}
@@ -344,7 +358,7 @@ func TestProfiles_AreListedInCreationOrder(t *testing.T) {
 	}
 	d, _ := e.page("/accounts")
 	var names []string
-	d.Find(`[data-testid=scope-menu] a`).Each(func(_ int, s *goquery.Selection) { names = append(names, s.Text()) })
+	d.Find(`[data-testid=scope-menu] a`).Each(func(_ int, s *goquery.Selection) { names = append(names, strings.TrimSuffix(s.Text(), "✓")) })
 	if strings.Join(names, ",") != "Household,Shubham,Priya,Aaron" {
 		t.Errorf("scope menu = %v", names)
 	}

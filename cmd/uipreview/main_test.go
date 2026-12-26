@@ -309,7 +309,7 @@ func TestScopeSwitcher(t *testing.T) { // UT-2.2, X-06
 	c := signedIn(e, "shubham")
 	d := page(e, "/", c)
 	var names []string
-	d.Find(`[data-testid="scope-menu"] a`).Each(func(_ int, a *goquery.Selection) { names = append(names, a.Text()) })
+	d.Find(`[data-testid="scope-menu"] a`).Each(func(_ int, a *goquery.Selection) { names = append(names, strings.TrimSuffix(a.Text(), "✓")) })
 	if strings.Join(names, ",") != "Household,Self,Spouse,Mom" {
 		t.Errorf("scope options %v", names)
 	}

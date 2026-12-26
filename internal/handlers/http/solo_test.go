@@ -51,7 +51,7 @@ func TestSoloScope_DrawerKeepsOwnerHidden(t *testing.T) {
 	if d.Find("select[name=owner]").Length() != 0 || d.Find(`input[type=hidden][name=owner]`).AttrOr("value", "") != sir {
 		t.Fatal("drawer: want hidden owner = Shubham and no select")
 	}
-	if resp, body := e.post("/accounts", url.Values{"name": {"Axis Salary"}, "kind": {"savings"}, "owner": {sir}, "currency": {"INR"}}); resp.StatusCode >= 400 {
+	if resp, body := e.post("/accounts", url.Values{"current": {"5,000"}, "name": {"Axis Salary"}, "kind": {"savings"}, "owner": {sir}, "currency": {"INR"}}); resp.StatusCode >= 400 {
 		t.Fatalf("save = %d %s", resp.StatusCode, body)
 	}
 	if d, _ := e.page("/accounts"); !strings.Contains(d.Text(), "Axis Salary") {
