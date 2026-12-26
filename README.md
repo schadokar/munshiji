@@ -183,8 +183,8 @@ make build            # writes bin/munshiji
 2. **Add profiles.** A profile is whose money it is: you, a spouse, a parent. Profiles are not the
    same as logins. Every login sees every profile. Add one in Settings > Profiles. The Scope
    switcher in the top bar picks Household (all profiles) or one profile for every page.
-3. **Add accounts.** Open Accounts and choose "+ Add account". An account has a kind, an owner, a
-   currency and an optional tag.
+3. **Add accounts.** Open Snapshot and choose "+ Add account", or "+ New" on a group to start with
+   that group's kind. An account has a kind, an owner, a currency and an optional tag.
    - Banks, brokerages and mutual funds can be picked from the built-in catalogue, or you can type
      a name by hand (it is then shown as "unlinked").
    - Mutual funds and stocks always sit under a **brokerage** account of the same owner, such as
@@ -194,15 +194,20 @@ make build            # writes bin/munshiji
    - **Loans** (home, car, personal, education) ask for the principal, the annual rate, the tenure,
      the first EMI date and the EMI your bank charges. The EMI is suggested from the formula, but
      your bank's figure is what is kept.
-4. **Make the first check-in.** Open "+ Check-in", pick the profile and type each account's balance
-   (what you owe, for cards and loans). For a loan, enter the principal outstanding after the latest
-   EMI, as printed on the loan statement. This first check-in is the **baseline**: there is nothing
-   to compare with yet, so it shows balances and net worth but no spending.
-5. **Check in again next month.** The form is prefilled from the last check-in. Update the balances,
-   enter income, what you put into investments and the EMI paid, and optionally list expenses. Now
-   the dashboard shows the month's flow, and a live panel on the right shows the numbers as you type.
+   - "Additional details (optional)" in the account form keeps records that are not added to any
+     total: gold, stock and fund buys, or a loan's property price, down payment and processing fee.
+4. **Take the first snapshot.** Choose "Take snapshot" (on the Snapshot page or the Dashboard),
+   pick the profile if there is more than one, and type each account's balance (what you owe, for
+   cards and loans). For a loan, enter the principal outstanding after the latest EMI, as printed
+   on the loan statement. This first snapshot is the **baseline**: there is nothing to compare with
+   yet, so it shows balances and net worth but no spending.
+5. **Take a snapshot again next month.** The form is prefilled from the last one, and fixed SIP
+   commitments are added for you. Update the balances, enter income, what you put into investments
+   and the EMI paid. A live panel shows the numbers as you type, and after saving the Dashboard
+   shows the month's flow.
 
-Check-ins are per profile and per month, and any past check-in can be edited or deleted.
+Snapshots are per profile and per month. The History tab on the Snapshot page lists them, and any
+past snapshot can be edited or deleted.
 
 ## How the numbers work
 
