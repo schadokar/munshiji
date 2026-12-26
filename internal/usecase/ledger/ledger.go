@@ -81,6 +81,24 @@ func cleanName(name string) (string, error) {
 	return name, nil
 }
 
+// accountName: a catalogue kind may leave the name blank when an item is picked (then the item's name is used);
+// a name without a pick stays an unlinked account (D-136).
+func (s *Service) accountName(ctx context.Context, kind models.Kind, name, itemID string) (string, error) {
+	if kind.Catalogue != "" && strings.TrimSpace(name) == "" {
+		if itemID == "" {
+			return "", invalid("pick from the list")
+		}
+		it, err := s.catalogue.Item(ctx, itemID)
+		if errors.Is(err, models.ErrNotFound) {
+			return "", invalid("unknown catalogue item")
+		} else if err != nil {
+			return "", err
+		}
+		name = it.Name
+	}
+	return cleanName(name)
+}
+
 type CreateAccountInput struct {
 	ProfileID       models.ID
 	Name            string
@@ -94,13 +112,13 @@ type CreateAccountInput struct {
 }
 
 func (s *Service) CreateAccount(ctx context.Context, in CreateAccountInput) (models.Account, error) {
-	name, err := cleanName(in.Name)
-	if err != nil {
-		return models.Account{}, err
-	}
 	kind, err := s.packs.Kind(in.Kind)
 	if err != nil {
 		return models.Account{}, invalid("unknown account kind %q", in.Kind)
+	}
+	name, err := s.accountName(ctx, kind, in.Name, in.CatalogueItemID)
+	if err != nil {
+		return models.Account{}, err
 	}
 	p, err := s.profiles.GetProfile(ctx, in.ProfileID)
 	if err != nil {
@@ -254,11 +272,11 @@ func (s *Service) EditAccount(ctx context.Context, id models.ID, in EditAccountI
 	if in.Kind != "" && in.Kind != cur.Kind {
 		return invalid("kind cannot be changed after creation")
 	}
-	name, err := cleanName(in.Name)
+	kind, err := s.packs.Kind(cur.Kind)
 	if err != nil {
 		return err
 	}
-	kind, err := s.packs.Kind(cur.Kind)
+	name, err := s.accountName(ctx, kind, in.Name, in.CatalogueItemID)
 	if err != nil {
 		return err
 	}

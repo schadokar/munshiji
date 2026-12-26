@@ -67,14 +67,15 @@ CREATE TABLE IF NOT EXISTS tags (            -- F-3, user-managed list
 CREATE TABLE IF NOT EXISTS catalogue_items (
   id          TEXT PRIMARY KEY,
   market      TEXT NOT NULL,                 -- 'in'
-  type        TEXT NOT NULL CHECK (type IN ('bank','brokerage','mf')),  -- 'stock' later
+  type        TEXT NOT NULL CHECK (type IN ('bank','brokerage','mf','stock')),
   code        TEXT NOT NULL,                 -- bank short code / broker slug / AMFI scheme code
   isin        TEXT,                          -- mutual funds
   name        TEXT NOT NULL,
   name_lc     TEXT NOT NULL,                 -- lowercased name for LIKE search (portable, no FTS)
   extra       TEXT,                          -- AMC, fund category
   active      INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0,1)),
-  version     TEXT NOT NULL,                 -- snapshot that last wrote the row
+  version     TEXT NOT NULL,                 -- snapshot that last wrote the row; 'user' for user rows
+  source      TEXT NOT NULL DEFAULT 'pack' CHECK (source IN ('pack','user')),  -- D-136: user rows survive snapshots
   created_at  TEXT NOT NULL,
   updated_at  TEXT NOT NULL,
   UNIQUE (market, type, code)

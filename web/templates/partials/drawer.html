@@ -4,7 +4,7 @@
 <header class="dhead"><h2>{{.Title}}</h2><button type="button" class="x" data-close aria-label="Close">×</button></header>
 <form id="acctform" class="dbody" novalidate method="post" action="/accounts" hx-post="/accounts" hx-target="#drawer-body">
   <input type="hidden" name="edit" value="{{.EditID}}">
-  <label class="field"><span>{{.NameLabel}}</span><input id="name" name="name" value="{{.Name}}" placeholder="e.g. SBI Car Loan">{{template "err" dict "E" .Errors "K" "name"}}</label>
+  {{if .ShowName}}<label class="field"><span>{{.NameLabel}}</span><input id="name" name="name" value="{{.Name}}" placeholder="e.g. SBI Car Loan">{{template "err" dict "E" .Errors "K" "name"}}</label>{{end}}
 
   <label class="field"><span>Kind</span>
     <select name="kind" aria-label="Kind"{{if .Edit}} disabled{{else}} hx-get="/accounts/drawer" hx-trigger="change" hx-include="#acctform" hx-target="#drawer-body"{{end}}>
@@ -24,11 +24,12 @@
 
   {{if .ShowCatalogue}}
   <label class="field"><span>{{.CatLabel}}</span>
-    <input name="q" id="q" autocomplete="off" placeholder="type to search" hx-get="/catalogue/search?type={{.CatType}}" hx-trigger="input changed delay:250ms" hx-target="#catres"></label>
+    <input name="q" id="q" value="{{.Q}}" autocomplete="off" placeholder="type to search" hx-get="/catalogue/search?type={{.CatType}}" hx-trigger="input changed delay:250ms" hx-target="#catres"></label>
+  {{template "err" dict "E" .Errors "K" "catalogue_id"}}
   <ul class="res" id="catres"></ul>
   <input type="hidden" name="catalogue_id" id="catalogue_id" value="{{.CatalogueID}}">
-  <div class="picked" id="picked"{{if not .CatalogueID}} hidden{{end}}>{{if .CatalogueID}}✓ Linked to the catalogue{{end}}</div>
-  <p class="hint">{{if eq .CatType "mf"}}Only <b>Direct + Growth</b> plans are listed. Regular and IDCW plans: type the name by hand. {{end}}<button type="button" class="linkbtn" id="typeit">Not in list? Type the name</button> (saved as unlinked)</p>
+  <div class="picked" id="picked"{{if not .CatalogueID}} hidden{{end}}>{{if .CatalogueID}}✓ {{.Q}}{{end}}</div>
+  {{if not .ShowName}}<input type="hidden" name="pick" value="1"><label class="field"><span>Nickname (optional)</span><input name="name" value="{{.Name}}" placeholder="e.g. Salary account">{{template "err" dict "E" .Errors "K" "name"}}</label>{{end}}
   {{end}}
 
   <div class="two">
@@ -108,4 +109,6 @@
 {{/* returned by /accounts/emi: the hint, plus the EMI field swapped in unless the user typed their own */}}
 {{define "emi"}}<span id="emihint" class="hint">{{.Hint}}</span>{{if not .Touched}}<input id="emi" name="emi" value="{{.EMI}}" inputmode="decimal" hx-swap-oob="true">{{end}}{{end}}
 
-{{define "catres"}}{{range .Items}}<li data-id="{{.ID}}" data-name="{{.Name}}">{{.Name}}{{if .Extra}} <small>({{.Extra}})</small>{{end}}</li>{{else}}{{if .Query}}<li class="none">No match. Use "Not in list? Type the name".</li>{{end}}{{end}}{{end}}
+{{define "catres"}}{{range .Items}}<li data-id="{{.ID}}" data-name="{{.Name}}">{{.Name}}{{if .Extra}} <small>({{.Extra}})</small>{{end}}</li>{{else}}{{if .Query}}<li class="none">No match. <button type="button" class="linkbtn" hx-post="/catalogue/items?type={{.Type}}&name={{.Query}}" hx-params="none" hx-target="#catres">+ Add "{{.Query}}"</button></li>{{end}}{{end}}{{end}}
+
+{{define "catadd"}}{{if .Err}}<li class="none">{{.Err}}</li>{{else}}<input type="hidden" name="catalogue_id" id="catalogue_id" value="{{.Item.ID}}" hx-swap-oob="true"><div class="picked" id="picked" hx-swap-oob="true">✓ {{.Item.Name}}</div>{{end}}{{end}}

@@ -78,7 +78,9 @@ test('X-13 keyboard only: open the Add account drawer with Enter and save it wit
   await expect(page.locator('body')).toHaveClass(/\bopen\b/);
   await htmxIdle(page);
   const name = `Keyboard ${info.project.name}`;
-  await expect(page.locator('#drawer input[name=name]'), 'focus lands in the first field').toBeFocused();
+  await page.locator('#drawer input[name=q]').fill('hdfc');
+  await page.locator('#drawer #catres li[data-id]').first().click();
+  await page.locator('#drawer input[name=name]').focus(); // the nickname; the first field is now the Kind select
   await page.keyboard.type(name);
   await page.locator('#drawer input[name=current]').fill('5,000');
   await page.keyboard.press('Enter');

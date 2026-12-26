@@ -93,6 +93,16 @@ func (s *CatalogueStore) Search(ctx context.Context, market, typ string, words [
 	return out, rows.Err()
 }
 
+// AddUser inserts a user row; ok is false when an active row of the type already has the name.
+func (s *CatalogueStore) AddUser(ctx context.Context, market, typ, name string, now time.Time) (models.CatalogueItem, bool, error) {
+	code := "u-" + string(models.NewID())
+	it := models.CatalogueItem{ID: market + ":" + typ + ":" + code, Market: market, Type: typ, Code: code, Name: name, Active: true}
+	n, err := gen.New(s.db).InsertUserCatalogueItem(ctx, gen.InsertUserCatalogueItemParams{
+		ID: it.ID, Market: market, Type: typ, Code: code, Name: name, NameLc: strings.ToLower(name), Ts: now.UTC().Format(time.RFC3339),
+	})
+	return it, n == 1, err
+}
+
 func nullable(s string) sql.NullString { return sql.NullString{String: s, Valid: s != ""} }
 
 // Item returns one catalogue row, active or not.

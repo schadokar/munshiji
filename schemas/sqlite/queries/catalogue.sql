@@ -13,7 +13,12 @@ ON CONFLICT (id) DO UPDATE SET
 
 -- name: DeactivateStaleCatalogue :exec
 UPDATE catalogue_items SET active = 0, updated_at = ?
-WHERE market = ? AND version != ? AND active = 1;
+WHERE market = ? AND version != ? AND active = 1 AND source = 'pack';
 
 -- name: GetCatalogueItem :one
 SELECT id, market, type, code, isin, name, extra, active FROM catalogue_items WHERE id = ?;
+
+-- name: InsertUserCatalogueItem :execrows
+INSERT INTO catalogue_items (id, market, type, code, name, name_lc, active, version, source, created_at, updated_at)
+SELECT sqlc.arg(id), sqlc.arg(market), sqlc.arg(type), sqlc.arg(code), sqlc.arg(name), sqlc.arg(name_lc), 1, 'user', 'user', sqlc.arg(ts), sqlc.arg(ts)
+WHERE NOT EXISTS (SELECT 1 FROM catalogue_items WHERE market = sqlc.arg(market) AND type = sqlc.arg(type) AND name_lc = sqlc.arg(name_lc) AND active = 1);
