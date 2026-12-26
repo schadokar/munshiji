@@ -124,7 +124,7 @@ func (d doc) kinds(n *yaml.Node) ([]models.Kind, error) {
 		if err := errors.Join(
 			d.oneOf(m, path, "nature", k.Nature, "asset", "liability"),
 			d.oneOf(m, path, "class", k.Class, "cash", "investment", "loan", "receivable"),
-			d.oneOf(m, path, "catalogue", k.Catalogue, "bank", "brokerage", "mf"),
+			d.oneOf(m, path, "catalogue", k.Catalogue, "bank", "brokerage", "mf", "stock"),
 		); err != nil {
 			return nil, err
 		}

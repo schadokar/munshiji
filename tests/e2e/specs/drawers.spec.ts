@@ -68,6 +68,8 @@ test('A-05b + New on Cash & bank opens the drawer with Savings selected', async 
   await openDrawerBy(page, sheet.locator('[data-testid="grp-new"]').first());
   await expect(page.locator('#drawer select[name=kind]')).toHaveValue('savings');
   const name = `Test Bank ${info.project.name}`;
+  await page.locator('#drawer input[name=q]').fill('hdfc');
+  await page.locator('#drawer #catres li[data-id]').first().click();
   await page.locator('#drawer input[name=name]').fill(name);
   await page.locator('#drawer input[name=current]').fill('5,000');
   await page.locator('#drawer button[type=submit]').click();
@@ -90,6 +92,8 @@ test('A-06 a loan kind shows the loan terms, A-07 switching back hides and drops
   await htmxIdle(page);
 
   const name = `Plain savings ${info.project.name}`;
+  await page.locator('#drawer input[name=q]').fill('hdfc');
+  await page.locator('#drawer #catres li[data-id]').first().click();
   await page.locator('#drawer input[name=name]').fill(name);
   await page.locator('#drawer input[name=current]').fill('5,000');
   await page.locator('#drawer button[type=submit]').click();

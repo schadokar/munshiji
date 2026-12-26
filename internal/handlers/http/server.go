@@ -118,6 +118,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /accounts/{id}/entries", s.guarded(s.entryAdd))
 	mux.HandleFunc("POST /accounts/{id}/entries/{eid}/delete", s.guarded(s.entryDelete))
 	mux.HandleFunc("GET /catalogue/search", s.guarded(s.catalogueSearch))
+	mux.HandleFunc("POST /catalogue/items", s.guarded(s.catalogueAdd))
 
 	mux.HandleFunc("GET /loans", s.guarded(s.loansPage))
 	mux.HandleFunc("GET /loans/{id}/rate", s.guarded(s.rateGet))

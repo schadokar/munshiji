@@ -92,30 +92,30 @@ func KindGroups(kinds []models.Kind) []KindGroup {
 
 // AccountDrawer is the add/edit drawer (D-046). Blocks show according to the kind.
 type AccountDrawer struct {
-	Edit                                     bool
-	EditID, Title, NameLabel                 string
-	Name, Kind, KindLabel, Owner, Currency   string
-	Tag, Parent                              string
-	KindGroups                               []KindGroup
-	Owners                                   []Opt
-	Solo                                     bool // single-profile Scope: owner is fixed, no select
-	Currencies, Tags                         []string
-	Brokerages                               []Opt
-	ShowBrokerage, ShowCatalogue             bool
-	CatType, CatLabel, CatalogueID, LinkNote string
-	LoanTerms, CreditCard                    bool
-	Limit                                    string // credit limit text, credit cards only (D-064)
-	Current, Invested                        string // this month's snapshot values (D-134)
-	ShowInvested, Owed                       bool   // Invested box for investment kinds; "Amount owed" for liabilities
-	Principal, Rate, Tenure, Start, EMI      string
-	EMIHint                                  string
-	EMITouched                               bool
-	Errors                                   map[string]string
-	GoalsText, HistoryHref                   string
-	AssetPrice, DownPayment, DownDate, Fee   string   // loan records (D-127)
-	ExtraCount                               int      // records saved, for the "· N records" header
-	ExtraOpen                                bool     // the loan fields hold an error
-	Records                                  *Records // buys and sells; edit of gold, funds and stocks only
+	Edit                                        bool
+	EditID, Title, NameLabel                    string
+	Name, Kind, KindLabel, Owner, Currency      string
+	Tag, Parent                                 string
+	KindGroups                                  []KindGroup
+	Owners                                      []Opt
+	Solo                                        bool // single-profile Scope: owner is fixed, no select
+	Currencies, Tags                            []string
+	Brokerages                                  []Opt
+	ShowBrokerage, ShowCatalogue, ShowName      bool
+	CatType, CatLabel, CatalogueID, Q, LinkNote string
+	LoanTerms, CreditCard                       bool
+	Limit                                       string // credit limit text, credit cards only (D-064)
+	Current, Invested                           string // this month's snapshot values (D-134)
+	ShowInvested, Owed                          bool   // Invested box for investment kinds; "Amount owed" for liabilities
+	Principal, Rate, Tenure, Start, EMI         string
+	EMIHint                                     string
+	EMITouched                                  bool
+	Errors                                      map[string]string
+	GoalsText, HistoryHref                      string
+	AssetPrice, DownPayment, DownDate, Fee      string   // loan records (D-127)
+	ExtraCount                                  int      // records saved, for the "· N records" header
+	ExtraOpen                                   bool     // the loan fields hold an error
+	Records                                     *Records // buys and sells; edit of gold, funds and stocks only
 }
 
 // EntryRow is one saved buy or sell. Qty is text like "10"; Amount and Price are minor units.

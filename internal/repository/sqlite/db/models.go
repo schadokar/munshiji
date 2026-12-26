@@ -49,6 +49,7 @@ type CatalogueItem struct {
 	Extra     sql.NullString
 	Active    int64
 	Version   string
+	Source    string
 	CreatedAt string
 	UpdatedAt string
 }

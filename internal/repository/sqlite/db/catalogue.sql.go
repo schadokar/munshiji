@@ -12,7 +12,7 @@ import (
 
 const deactivateStaleCatalogue = `-- name: DeactivateStaleCatalogue :exec
 UPDATE catalogue_items SET active = 0, updated_at = ?
-WHERE market = ? AND version != ? AND active = 1
+WHERE market = ? AND version != ? AND active = 1 AND source = 'pack'
 `
 
 type DeactivateStaleCatalogueParams struct {
@@ -66,6 +66,38 @@ func (q *Queries) GetCatalogueVersion(ctx context.Context) (sql.NullString, erro
 	var catalogue_version sql.NullString
 	err := row.Scan(&catalogue_version)
 	return catalogue_version, err
+}
+
+const insertUserCatalogueItem = `-- name: InsertUserCatalogueItem :execrows
+INSERT INTO catalogue_items (id, market, type, code, name, name_lc, active, version, source, created_at, updated_at)
+SELECT ?1, ?2, ?3, ?4, ?5, ?6, 1, 'user', 'user', ?7, ?7
+WHERE NOT EXISTS (SELECT 1 FROM catalogue_items WHERE market = ?2 AND type = ?3 AND name_lc = ?6 AND active = 1)
+`
+
+type InsertUserCatalogueItemParams struct {
+	ID     string
+	Market string
+	Type   string
+	Code   string
+	Name   string
+	NameLc string
+	Ts     string
+}
+
+func (q *Queries) InsertUserCatalogueItem(ctx context.Context, arg InsertUserCatalogueItemParams) (int64, error) {
+	result, err := q.exec(ctx, q.insertUserCatalogueItemStmt, insertUserCatalogueItem,
+		arg.ID,
+		arg.Market,
+		arg.Type,
+		arg.Code,
+		arg.Name,
+		arg.NameLc,
+		arg.Ts,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
 const setCatalogueVersion = `-- name: SetCatalogueVersion :execrows
