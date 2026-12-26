@@ -10,6 +10,7 @@
     <div class="big">{{.Value}}</div>
     <div class="st {{.Status}}">{{if .PickLink}}<a href="#assumptions">{{.Text}}</a>{{else}}{{.Text}}{{end}}</div>
     <div class="muted">{{if ne .Status "empty"}}{{range .Note}}{{if .Title}}<span title="{{.Title}}">{{.Text}}</span>{{else}}{{.Text}}{{end}}{{end}}{{end}}</div>
+    {{with .Targets}}<table class="instgt">{{range .}}<tr data-testid="insight-target"><td>{{.Label}}</td><td title="{{inr .Need}}">{{inrShort .Need}}</td><td>{{if .Gap}}<span title="{{inr .Gap}}">{{inrShort .Gap}}</span> short{{else}}✓ covered{{end}}</td></tr>{{end}}</table>{{end}}
   </div>{{end}}
 </div>
 
@@ -41,13 +42,13 @@
 
 <h2 class="inssec">Future needs at {{.Inflation}}% inflation{{template "info" dict "ID" "ins-future" "Label" "Future needs" "Text" "Today's essentials and emergency targets grown at the inflation rate set under Assumptions."}}</h2>
 <div class="card inspace" data-testid="insight-future">
-  <div class="insrow muted"><span></span><span>Essentials a month · {{.MinMonths}} mo · {{.IdealMonths}} mo</span></div>
-  {{range .Future}}<div class="insrow" data-testid="insight-need"><span>{{.Label}}</span>
-    <span><span title="{{inr .Essentials}}">{{inrShort .Essentials}}</span> · <span title="{{inr .EmergencyMin}}">{{inrShort .EmergencyMin}}</span> · <span title="{{inr .Ideal}}">{{inrShort .Ideal}}</span></span></div>{{end}}
+  <table class="needs"><thead><tr><th></th><th>Essentials a month</th><th>{{.MinMonths}} mo</th><th>{{.IdealMonths}} mo</th></tr></thead><tbody>
+  {{range .Future}}<tr data-testid="insight-need"><td>{{.Label}}</td><td title="{{inr .Essentials}}">{{inrShort .Essentials}}</td><td title="{{inr .EmergencyMin}}">{{inrShort .EmergencyMin}}</td><td title="{{inr .Ideal}}">{{inrShort .Ideal}}</td></tr>
+  {{end}}</tbody></table>
 </div>
 
 <details class="card insform" id="assumptions" data-testid="insight-assumptions"{{if .AssumptionsOpen}} open{{end}}>
-  <summary><b>Assumptions</b> <span class="muted">household · edit</span></summary>
+  <summary><b>Assumptions</b>{{template "info" dict "ID" "ins-assumptions" "Label" "Assumptions" "Text" "The targets and rates this page measures you against, shared by the whole household.\nEmergency min and ideal months set the emergency fund goal.\nEMI, savings and debt limits set the targets on the ratio cards.\nInflation grows Future needs.\nExpected return drives the projection and the crore dates.\nEmergency accounts pick which accounts count as your emergency fund."}} <span class="muted">household · edit</span></summary>
   {{with .Error}}<p class="warning" role="alert" data-testid="insight-error">{{.}}</p>{{end}}
   <form method="post" action="/insights/assumptions">
     <div class="twocol">

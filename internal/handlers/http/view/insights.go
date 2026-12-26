@@ -19,8 +19,15 @@ func txt(s string) InsightPart { return InsightPart{Text: s} }
 // InsightRatio is one health card. Status: ok | short | empty.
 type InsightRatio struct {
 	ID, Label, Value, Status, Text, Tip string
-	Note                                []InsightPart // the figures behind the value; Title is the full amount
-	PickLink                            bool          // empty emergency cover: link to the picker
+	Note                                []InsightPart   // the figures behind the value; Title is the full amount
+	PickLink                            bool            // empty emergency cover: link to the picker
+	Targets                             []InsightTarget // emergency cover only: money each target needs
+}
+
+// InsightTarget is one emergency target: what it needs and how much is still missing.
+type InsightTarget struct {
+	Label     string
+	Need, Gap int64
 }
 
 type InsightChange struct {
@@ -136,8 +143,21 @@ func NewInsights(in models.Insights, a models.Assumptions) InsightsPage {
 	add("emi", "EMI ÷ income", "Share of income that goes to loan EMIs.\nEMIs of loans still outstanding ÷ average monthly income of the last 3 check-ins.\nTarget: "+percent(a.EMIIncomeMaxBP)+"% or less.", ei, percent(ei.Value)+"%", "≤ "+percent(a.EMIIncomeMaxBP)+"%", amt(ei.Part), txt(" EMI ÷ "), amt(ei.Whole), txt(" avg income"))
 	add("savings", "Savings rate", "Share of income you keep.\nSaved ÷ income over the last 3 check-ins, counted the same way as the Dashboard savings rate.\nTarget: "+percent(a.SavingsRateMinBP)+"% or more.", sr, percent(sr.Value)+"%", "≥ "+percent(a.SavingsRateMinBP)+"%", txt("last 3 months"))
 	add("debt", "Debt ÷ assets", "How much of what you own is owed.\nLatest liabilities (loans, card dues) ÷ latest assets.\nTarget: "+percent(a.DebtAssetsMaxBP)+"% or less.", dr, percent(dr.Value)+"%", "≤ "+percent(a.DebtAssetsMaxBP)+"%", amt(dr.Part), txt(" ÷ "), amt(dr.Whole))
-	if in.EmergencyCover.OK && in.EmergencyCover.Ideal {
-		pg.Ratios[0].Text = "✓ OK · ideal reached (target " + strconv.FormatInt(a.EmergencyMonthsMin, 10) + " mo)"
+	if !er.Empty {
+		c := &pg.Ratios[0]
+		c.Value, c.Note = trim(float64(er.Value)/10)+" months", nil
+		switch {
+		case er.Ideal:
+			c.Text = fmt.Sprintf("✓ Ideal %d months reached", a.EmergencyMonthsIdeal)
+		case er.OK:
+			c.Text = fmt.Sprintf("✓ Meets the %d-month minimum", a.EmergencyMonthsMin)
+		default:
+			c.Text = fmt.Sprintf("! Short of the %d-month minimum", a.EmergencyMonthsMin)
+		}
+		for _, m := range []int64{a.EmergencyMonthsMin, a.EmergencyMonthsIdeal} {
+			need := er.Whole * m
+			c.Targets = append(c.Targets, InsightTarget{strconv.FormatInt(m, 10) + " mo", need, max(need-er.Part, 0)})
+		}
 	}
 
 	for _, f := range in.Future {
