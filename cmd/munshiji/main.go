@@ -235,6 +235,20 @@ func recovery(ctx context.Context, bk *backup.Service, dataDir string) string {
 	return fmt.Sprintf("munshiji will not start on a damaged database; %s. Stop munshiji, unzip it, replace munshiji.db in %s with the zip's db.sqlite, then start again.", newest, dataDir)
 }
 
+// prepare checks a freshly opened database and imports the catalogue, as at every start.
+func prepare(ctx context.Context, a *app, dataDir string) error {
+	if err := sqlite.QuickCheck(ctx, a.db); err != nil {
+		return fmt.Errorf("%w\n%s", err, recovery(ctx, a.backup, dataDir))
+	}
+	// Before setup there is no household row; setup runs the import itself.
+	if ok, err := a.auth.IsSetUp(ctx); err != nil {
+		return err
+	} else if ok {
+		return a.cat.Import(ctx)
+	}
+	return nil
+}
+
 // serve runs the app. demo = `munshiji demo`: a throwaway database in <data dir>/demo, filled from
 // demo.sql, on port 7071 unless MUNSHIJI_ADDR is set.
 func serve(ctx context.Context, demo bool) error {
@@ -251,38 +265,32 @@ func serve(ctx context.Context, demo bool) error {
 	if err != nil {
 		return err
 	}
-	defer lock.Release()
 	if demo {
 		if err := wipeDemo(cfg.DataDir); err != nil {
+			lock.Release()
 			return err
 		}
 	}
 	a, err := newApp(ctx, cfg)
 	if err != nil {
+		lock.Release()
 		return err
 	}
-	defer a.db.Close()
 	if demo {
-		if err := seedDemo(ctx, a.db, ""); err != nil {
-			return err
-		}
+		err = seedDemo(ctx, a.db, "")
 	}
-	if err := sqlite.QuickCheck(ctx, a.db); err != nil {
-		return fmt.Errorf("%w\n%s", err, recovery(ctx, a.backup, cfg.DataDir))
+	if err == nil {
+		err = prepare(ctx, a, cfg.DataDir)
 	}
-	// Before setup there is no household row; setup runs the import itself.
-	if ok, err := a.auth.IsSetUp(ctx); err != nil {
+	if err != nil {
+		a.db.Close()
+		lock.Release()
 		return err
-	} else if ok {
-		if err := a.cat.Import(ctx); err != nil {
-			return err
-		}
 	}
-
-	a.backup.Start(ctx, func(msg string, err error) { slog.Error(msg, "err", err) })
-
-	a.web.Demo = demo
-	srv := &http.Server{Addr: cfg.Addr, Handler: handlers.NewServer(a.web).Handler(), ReadHeaderTimeout: 10 * time.Second}
+	h := &host{ctx: ctx, locked: config.Locked(), demo: demo}
+	h.install(a, cfg.DataDir, lock)
+	defer func() { h.app.db.Close(); h.lock.Release() }() // the app at shutdown: not the first one after a move
+	srv := &http.Server{Addr: cfg.Addr, Handler: h, ReadHeaderTimeout: 10 * time.Second}
 	ln, err := net.Listen("tcp", cfg.Addr) // listen first, so the browser never finds a closed port
 	if err != nil {
 		return err

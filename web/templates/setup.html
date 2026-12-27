@@ -7,14 +7,17 @@
   <div class="steps"><i class="on"></i><i{{if eq .Step 2}} class="on"{{end}}></i></div>
   {{if eq .Step 1}}
   <form method="get" action="/setup">
+    {{template "error" .Error}}
     <input type="hidden" name="step" value="2">
     <label class="field"><span>Market</span>
       <select name="market"><option value="in">India · INR</option></select></label>
+    {{if .Folder}}<label class="field"><span>Data folder</span><input name="folder" value="{{.Folder}}" class="wideinput" autocomplete="off"></label>{{end}}
     <button type="submit" class="wide">Next</button>
   </form>
   {{else}}
   <form method="post" action="/setup" novalidate>
     <input type="hidden" name="market" value="in">
+    {{if .Folder}}<input type="hidden" name="folder" value="{{.Folder}}">{{end}}
     {{template "error" .Error}}
     <label class="field"><span>Owner username</span><input name="username" value="{{.Username}}" autocomplete="username" required></label>
     <label class="field"><span>Password (at least 8 characters)</span><input type="password" name="password" autocomplete="new-password" required></label>

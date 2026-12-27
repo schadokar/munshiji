@@ -187,6 +187,9 @@ func (s *Server) renderSettings(w http.ResponseWriter, r *http.Request, c *reqCt
 			return err
 		}
 		pg.Backup = view.BackupInfo{Folder: dir, Keep: keep}
+		if s.DataFolder != nil {
+			pg.Backup.DataFolder, pg.Backup.FolderLocked = s.DataFolder.Path(), s.DataFolder.Locked()
+		}
 		items, err := s.Backup.Recent(ctx)
 		if err != nil {
 			return err
@@ -359,6 +362,11 @@ func (s *Server) settingsDrawer(w http.ResponseWriter, r *http.Request, c *reqCt
 			d.Hidden = []view.Pair{{K: "username", V: q.Get("username")}}
 			d.Note = "Their current sessions are signed out."
 		}
+	case "datafolder":
+		if s.DataFolder == nil || s.DataFolder.Locked() {
+			return models.ErrNotFound
+		}
+		d = dataFolderDrawer(s.DataFolder.Path())
 	default:
 		return models.ErrNotFound
 	}
@@ -670,4 +678,31 @@ func (s *Server) restore(w http.ResponseWriter, r *http.Request, c *reqCtx) erro
 	s.setCookie(w, r, sessionCookie, "", -1)
 	http.Redirect(w, r, "/login", http.StatusSeeOther)
 	return nil
+}
+
+// ---- data folder (D-137)
+
+func dataFolderDrawer(path string) view.SettingsDrawer {
+	return view.SettingsDrawer{Title: "Change data folder", Action: "/settings/datafolder", ShowName: true, NameLabel: "New folder (full path)", Name: path, Submit: "Move data",
+		Note: "munshiji will move all your data to this folder and delete it from the old one. You'll be signed out and need to sign in again."}
+}
+
+// moveDataFolder moves everything to a new folder and signs the owner out; the login page says where the data went.
+func (s *Server) moveDataFolder(w http.ResponseWriter, r *http.Request, c *reqCtx) error {
+	if s.DataFolder == nil || s.DataFolder.Locked() {
+		return models.ErrForbidden
+	}
+	r.ParseForm()
+	to := strings.TrimSpace(r.PostFormValue("name"))
+	err := s.DataFolder.Move(r.Context(), c.Login.ID, to)
+	switch {
+	case err == nil:
+	case errors.Is(err, models.ErrInvalid):
+		return s.drawerError(w, dataFolderDrawer(to), "name", err)
+	default:
+		return err
+	}
+	s.setCookie(w, r, sessionCookie, "", -1)
+	s.setCookie(w, r, scopeCookie, "", -1)
+	return redirect(w, r, "/login?moved=1")
 }

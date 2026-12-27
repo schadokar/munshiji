@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"html/template"
 	"log/slog"
@@ -47,11 +48,20 @@ type Deps struct {
 	Market      *market.Service
 	Backup      *backup.Service
 	Export      *export.Service
-	DataDir     string // shows where overlay.yaml lives
+	DataDir     string     // shows where overlay.yaml lives
+	DataFolder  DataFolder // nil in demo mode: no folder control
 	Clock       models.Clock
 	Version     string
 	Demo        bool // `munshiji demo`: banner on every page, credentials hint on sign-in
 	Log         *slog.Logger
+}
+
+// DataFolder is where the data lives and how it moves (D-137); the host in cmd/munshiji implements it.
+type DataFolder interface {
+	Path() string
+	Locked() bool // MUNSHIJI_DATA_DIR fixes the folder
+	Move(ctx context.Context, actor models.ID, to string) error
+	Adopt(ctx context.Context, to string) (setUp bool, err error)
 }
 
 type Server struct{ Deps }
@@ -161,6 +171,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /settings/backup/export", s.guarded(ownerOnly(s.exportCSV)))
 	mux.HandleFunc("POST /settings/backup/auto", s.guarded(ownerOnly(s.saveAuto)))
 	mux.HandleFunc("POST /settings/backup/restore", s.guarded(ownerOnly(s.restore)))
+	mux.HandleFunc("POST /settings/datafolder", s.guarded(ownerOnly(s.moveDataFolder)))
 
 	mux.HandleFunc("GET /checkins", s.guarded(s.checkinsRedirect))
 	mux.HandleFunc("/", s.guarded(func(http.ResponseWriter, *http.Request, *reqCtx) error { return models.ErrNotFound }))

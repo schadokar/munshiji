@@ -36,6 +36,8 @@ type BackupInfo struct {
 	ExportFrom, ExportTo string
 	Profiles             []Opt
 	Error, RestoreError  string
+	DataFolder           string // "" = no control (demo)
+	FolderLocked         bool
 }
 
 type MarketInfo struct{ Market, Currency, Pack, Catalogue, App, Overlay string }
@@ -54,10 +56,10 @@ type SettingsPage struct {
 
 // SettingsDrawer is the add/edit drawer shared by Profiles, Tags, Categories and Logins.
 type SettingsDrawer struct {
-	Title, Action, NameLabel, Name, Type, Username, PasswordLabel, Note string
-	Hidden                                                              []Pair
-	ShowName, ShowType, ShowUsername, ShowPassword                      bool
-	Errors                                                              map[string]string
+	Title, Action, NameLabel, Name, Type, Username, PasswordLabel, Note, Submit string
+	Hidden                                                                      []Pair
+	ShowName, ShowType, ShowUsername, ShowPassword                              bool
+	Errors                                                                      map[string]string
 }
 
 // PickRow is one profile on the "Whose snapshot?" page.
