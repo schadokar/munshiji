@@ -32,6 +32,7 @@ const (
 type authPage struct {
 	Step                  int
 	Username, Next, Error string
+	Folder, Notice        string // used by the real server only
 }
 
 type sess struct {

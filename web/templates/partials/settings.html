@@ -7,6 +7,6 @@
   {{if .ShowType}}<label class="field"><span>Type</span><select name="type" aria-label="Type"><option value="expense"{{if eq .Type "expense"}} selected{{end}}>Expense</option><option value="income"{{if eq .Type "income"}} selected{{end}}>Income</option></select></label>{{end}}
   {{if .ShowPassword}}<label class="field"><span>{{.PasswordLabel}}</span><input type="password" name="password" autocomplete="new-password">{{template "err" dict "E" .Errors "K" "password"}}</label>{{end}}
   {{if .Note}}<p class="hint">{{.Note}}</p>{{end}}
-  <footer class="dfoot"><span class="spacer"></span><button type="button" class="secondary" data-close>Cancel</button><button type="submit">Save</button></footer>
+  <footer class="dfoot"><span class="spacer"></span><button type="button" class="secondary" data-close>Cancel</button><button type="submit">{{or .Submit "Save"}}</button></footer>
 </form>
 {{end}}

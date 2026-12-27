@@ -6,6 +6,7 @@
   {{template "brand" "Your household ledger"}}
   <form method="post" action="/login" novalidate>
     <input type="hidden" name="next" value="{{.Next}}">
+    {{if .Notice}}<p class="notice" data-testid="notice" role="status">{{.Notice}}</p>{{end}}
     {{template "error" .Error}}
     <label class="field"><span>Username</span><input name="username" value="{{.Username}}" autocomplete="username" required></label>
     <label class="field"><span>Password</span><input type="password" name="password" autocomplete="current-password" required></label>
