@@ -54,14 +54,19 @@ test('T-88.10 Settings moves the data folder, signs out, and the figures are unc
   const ctx = await browser.newContext({ baseURL, storageState: ownerState });
   const page = await ctx.newPage();
   await page.goto('/settings/backup');
-  await expect(page.locator('[data-testid="datafolder-path"]')).toContainText('munshiji');
+  await expect(page.locator('[data-testid="datafolder-path"]')).toHaveText('munshiji');
+  await expect(page.locator('[data-testid="datafolder-path"]')).toHaveAttribute('title', /munshiji$/);
   await page.locator('[data-testid="datafolder-change"]').click();
   await expect(page.locator('#drawer-body')).toContainText('signed out');
-  await page.locator('#drawer-body input[name=name]').fill(target);
+  // The native dialog can't be driven here; "Type a path instead" is the fallback.
+  const typePath = page.locator('#drawer-body [data-typepath]');
+  if (await typePath.count()) await typePath.click();
+  await page.locator('#drawer-body input[name=folder]').fill(target);
   await page.locator('#drawer-body button[type=submit]').click();
 
   await expect(page).toHaveURL(/\/login\?moved=1/);
-  await expect(page.locator('[data-testid="notice"]')).toHaveText(`Your data is now in ${target}. Sign in again.`);
+  await expect(page.locator('[data-testid="notice"]')).toHaveText('Your data is now in moved-data. Sign in again.');
+  await expect(page.locator('[data-testid="notice"] b')).toHaveAttribute('title', target);
   expect(fs.existsSync(path.join(target, 'munshiji.db'))).toBe(true);
 
   await page.fill('input[name=username]', OWNER.username);

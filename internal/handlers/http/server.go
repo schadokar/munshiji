@@ -34,26 +34,27 @@ import (
 // Deps are the usecases the handlers call. Handlers fill the view models the UI was built
 // against (internal/handlers/http/view) and render the templates in web/templates.
 type Deps struct {
-	Auth        *auth.Service
-	Household   *household.Service
-	Ledger      *ledger.Service
-	Checkins    *checkin.Service
-	Loans       *loan.Service
-	Records     *record.Service
-	Commitments *commitment.Service
-	Goals       *goal.Service
-	Report      *report.Service
-	Insights    *insight.Service
-	Catalogue   *catalogue.Service
-	Market      *market.Service
-	Backup      *backup.Service
-	Export      *export.Service
-	DataDir     string     // shows where overlay.yaml lives
-	DataFolder  DataFolder // nil in demo mode: no folder control
-	Clock       models.Clock
-	Version     string
-	Demo        bool // `munshiji demo`: banner on every page, credentials hint on sign-in
-	Log         *slog.Logger
+	Auth         *auth.Service
+	Household    *household.Service
+	Ledger       *ledger.Service
+	Checkins     *checkin.Service
+	Loans        *loan.Service
+	Records      *record.Service
+	Commitments  *commitment.Service
+	Goals        *goal.Service
+	Report       *report.Service
+	Insights     *insight.Service
+	Catalogue    *catalogue.Service
+	Market       *market.Service
+	Backup       *backup.Service
+	Export       *export.Service
+	DataDir      string       // shows where overlay.yaml lives
+	DataFolder   DataFolder   // nil in demo mode: no folder control
+	FolderPicker FolderPicker // nil in demo mode
+	Clock        models.Clock
+	Version      string
+	Demo         bool // `munshiji demo`: banner on every page, credentials hint on sign-in
+	Log          *slog.Logger
 }
 
 // DataFolder is where the data lives and how it moves (D-137); the host in cmd/munshiji implements it.
@@ -62,6 +63,12 @@ type DataFolder interface {
 	Locked() bool // MUNSHIJI_DATA_DIR fixes the folder
 	Move(ctx context.Context, actor models.ID, to string) error
 	Adopt(ctx context.Context, to string) (setUp bool, err error)
+}
+
+// FolderPicker opens the OS folder dialog on this machine (D-138); ok is false when the user cancelled.
+type FolderPicker interface {
+	Available() bool
+	Pick(ctx context.Context, prompt, start string) (path string, ok bool, err error)
 }
 
 type Server struct{ Deps }
@@ -100,6 +107,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /healthz", New(s.Version))
 	mux.Handle("GET /static/", http.FileServerFS(web.FS))
 	mux.HandleFunc("/setup", s.setup)
+	mux.HandleFunc("POST /datafolder/pick", s.pickFolder)
 	mux.HandleFunc("/login", s.login)
 	mux.HandleFunc("GET /scope", s.guarded(s.setScope))
 	mux.HandleFunc("POST /logout", s.guarded(s.logout))

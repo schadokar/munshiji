@@ -60,6 +60,15 @@ type SettingsDrawer struct {
 	Hidden                                                                      []Pair
 	ShowName, ShowType, ShowUsername, ShowPassword                              bool
 	Errors                                                                      map[string]string
+	Folder                                                                      *FolderChoice // the data folder drawer (D-138)
+}
+
+// FolderChoice is the data folder shown as its name (full path on hover) plus the hidden field a pick fills.
+// Go names the submit button to enable by out-of-band swap; Disabled keeps it off (the folder is unchanged).
+// Without Pick the field is a plain text input.
+type FolderChoice struct {
+	Path, Go       string
+	Pick, Disabled bool
 }
 
 // PickRow is one profile on the "Whose snapshot?" page.

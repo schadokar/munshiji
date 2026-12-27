@@ -14,10 +14,13 @@ import (
 type authPage struct {
 	Step                  int
 	Username, Next, Error string
-	Folder, Notice        string // Folder: the data folder field; "" hides it
+	Folder, Notice, Moved string // Folder: the data folder field, "" hides it; Moved: where the data went
+	Pick                  bool   // a folder dialog is available
 }
 
 const sessionMaxAge = 7 * 24 * 3600 // the idle limit; the server enforces it too
+
+func (s *Server) canPick() bool { return s.FolderPicker != nil && s.FolderPicker.Available() }
 
 // folderField is the data folder shown at setup: the current one, or what step 1 sent on. "" when it can't be changed.
 func (s *Server) folderField(r *http.Request) string {
@@ -43,7 +46,7 @@ func (s *Server) setup(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Query().Get("step") == "2" {
 			step = 2
 		}
-		s.fail2(w, r, s.render(w, http.StatusOK, "setup.html", authPage{Step: step, Folder: s.folderField(r)}))
+		s.fail2(w, r, s.render(w, http.StatusOK, "setup.html", authPage{Step: step, Folder: s.folderField(r), Pick: s.canPick()}))
 		return
 	}
 	user, pass := strings.TrimSpace(r.FormValue("username")), r.FormValue("password")
@@ -59,7 +62,7 @@ func (s *Server) setup(w http.ResponseWriter, r *http.Request) {
 		setUp, err := s.DataFolder.Adopt(r.Context(), folder)
 		switch {
 		case errors.Is(err, models.ErrInvalid): // back to step 1, where the field is editable
-			s.fail2(w, r, s.render(w, http.StatusUnprocessableEntity, "setup.html", authPage{Step: 1, Folder: folder, Error: cleanMessage(err)}))
+			s.fail2(w, r, s.render(w, http.StatusUnprocessableEntity, "setup.html", authPage{Step: 1, Folder: folder, Pick: s.canPick(), Error: cleanMessage(err)}))
 			return
 		case err != nil:
 			s.fail(w, r, err)
@@ -133,7 +136,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		case r.URL.Query().Get("found") == "1":
 			page.Notice = "Found munshiji data here, sign in"
 		case r.URL.Query().Get("moved") == "1" && s.DataFolder != nil:
-			page.Notice = "Your data is now in " + s.DataFolder.Path() + ". Sign in again."
+			page.Moved = s.DataFolder.Path()
 		}
 		s.fail2(w, r, s.render(w, http.StatusOK, "login.html", page))
 		return

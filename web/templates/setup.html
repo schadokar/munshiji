@@ -11,7 +11,7 @@
     <input type="hidden" name="step" value="2">
     <label class="field"><span>Market</span>
       <select name="market"><option value="in">India · INR</option></select></label>
-    {{if .Folder}}<label class="field"><span>Data folder</span><input name="folder" value="{{.Folder}}" class="wideinput" autocomplete="off"></label>{{end}}
+    {{if .Folder}}<div class="field"><span>Data folder</span>{{template "folderchoice" dict "Path" .Folder "Pick" .Pick}}{{template "folderbuttons" dict "Pick" .Pick}}</div>{{end}}
     <button type="submit" class="wide">Next</button>
   </form>
   {{else}}

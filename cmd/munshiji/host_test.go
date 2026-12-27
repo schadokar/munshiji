@@ -14,6 +14,7 @@ import (
 	"testing"
 
 	"github.com/schadokar/munshiji/internal/adapters/datalock"
+	"github.com/schadokar/munshiji/internal/adapters/folderpick"
 	"github.com/schadokar/munshiji/internal/config"
 	"github.com/schadokar/munshiji/internal/models"
 	"github.com/schadokar/munshiji/internal/repository/sqlite"
@@ -29,6 +30,19 @@ type fixture struct {
 	ts     *httptest.Server
 	client *http.Client // follows redirects, keeps cookies
 	def    string       // the default data folder, where the pointer lives
+	pick   *fakePicker
+}
+
+// fakePicker stands in for the OS dialog.
+type fakePicker struct {
+	avail, cancel bool
+	path          string
+	err           error
+}
+
+func (p *fakePicker) Available() bool { return p.avail }
+func (p *fakePicker) Pick(context.Context, string, string) (string, bool, error) {
+	return p.path, !p.cancel && p.err == nil, p.err
 }
 
 func newFixture(t *testing.T) *fixture {
@@ -58,13 +72,15 @@ func startFixture(t *testing.T, dir string) *fixture {
 	if err := prepare(ctx, a, dir); err != nil {
 		t.Fatal(err)
 	}
+	pick := &fakePicker{avail: true, path: "/Users/x/munshiji-data"}
+	a.web.FolderPicker = pick
 	h := &host{ctx: ctx}
 	h.install(a, dir, lock)
 	ts := httptest.NewServer(h)
 	t.Cleanup(func() { ts.Close(); h.stop(); h.app.db.Close(); h.lock.Release() })
 	jar, _ := cookiejar.New(nil)
 	def, _ := config.DefaultDir()
-	return &fixture{t: t, h: h, ts: ts, client: &http.Client{Jar: jar}, def: def}
+	return &fixture{t: t, h: h, ts: ts, client: &http.Client{Jar: jar}, def: def, pick: pick}
 }
 
 func (f *fixture) do(method, path string, form url.Values, hx bool) (*http.Response, string) {
@@ -152,7 +168,7 @@ func TestMove_T88_2_NewFolder(t *testing.T) {
 	os.MkdirAll(filepath.Join(f.def, "demo"), 0o700)
 	to := filepath.Join(t.TempDir(), "new")
 
-	resp, _ := f.do("POST", "/settings/datafolder", url.Values{"name": {to}}, true)
+	resp, _ := f.do("POST", "/settings/datafolder", url.Values{"folder": {to}}, true)
 	if resp.StatusCode != 200 || resp.Header.Get("HX-Redirect") != "/login?moved=1" {
 		t.Fatalf("move: %d %q", resp.StatusCode, resp.Header.Get("HX-Redirect"))
 	}
@@ -172,7 +188,7 @@ func TestMove_T88_2_NewFolder(t *testing.T) {
 	if n := sessions(t, f); n != 0 {
 		t.Errorf("%d sessions left", n)
 	}
-	if _, body := f.do("GET", "/login?moved=1", nil, false); !strings.Contains(body, "Your data is now in "+to+". Sign in again.") {
+	if _, body := f.do("GET", "/login?moved=1", nil, false); !strings.Contains(body, `Your data is now in <b title="`+to+`">new</b>. Sign in again.`) {
 		t.Error("login page lacks the moved notice")
 	}
 	if resp, _ := f.do("GET", "/accounts", nil, false); resp.Request.URL.Path != "/login" {
@@ -261,7 +277,7 @@ func TestMove_T88_5_OwnerAndLocked(t *testing.T) {
 	if _, body := f.do("GET", "/settings/backup", nil, false); !strings.Contains(body, "MUNSHIJI_DATA_DIR") || strings.Contains(body, "datafolder-change") {
 		t.Error("locked Settings should show the path read-only")
 	}
-	if resp, _ := f.do("POST", "/settings/datafolder", url.Values{"name": {to}}, true); resp.StatusCode != 403 {
+	if resp, _ := f.do("POST", "/settings/datafolder", url.Values{"folder": {to}}, true); resp.StatusCode != 403 {
 		t.Errorf("locked POST = %d", resp.StatusCode)
 	}
 	f.h.locked, f.h.demo = false, true
@@ -354,7 +370,7 @@ func TestMove_T88_9_BadPaths(t *testing.T) {
 		{"inside", filepath.Join(f.def, "sub"), "different folder"},
 		{"holding", filepath.Dir(f.def), "different folder"},
 	} {
-		resp, body := f.do("POST", "/settings/datafolder", url.Values{"name": {c.path}}, true)
+		resp, body := f.do("POST", "/settings/datafolder", url.Values{"folder": {c.path}}, true)
 		if resp.StatusCode != 422 || !strings.Contains(body, c.want) {
 			t.Errorf("%s: %d %q", c.name, resp.StatusCode, body)
 		}
@@ -388,7 +404,7 @@ func TestMove_ExistingBackupsFolderSurvives(t *testing.T) {
 	to := t.TempDir()
 	os.MkdirAll(filepath.Join(to, "backups"), 0o700)
 	os.WriteFile(filepath.Join(to, "backups", "keep.txt"), []byte("mine"), 0o600)
-	resp, body := f.do("POST", "/settings/datafolder", url.Values{"name": {to}}, true)
+	resp, body := f.do("POST", "/settings/datafolder", url.Values{"folder": {to}}, true)
 	if resp.StatusCode != 422 || !strings.Contains(body, "already has munshiji files") {
 		t.Fatalf("%d %s", resp.StatusCode, body)
 	}
@@ -448,5 +464,79 @@ func TestMove_CustomBackupDirInsideOldStays(t *testing.T) {
 	}
 	if exists(filepath.Join(to, "mybk")) {
 		t.Error("custom folder copied")
+	}
+}
+
+// T-89.3, T-89.4: the pick fragment, cancel, busy, and who may ask.
+func TestPick_T89_3_Fragment(t *testing.T) {
+	f := newFixture(t)
+	// before setup: open to anyone
+	resp, body := f.do("POST", "/datafolder/pick", url.Values{"go": {"Next"}}, true)
+	if resp.StatusCode != 200 || !strings.Contains(body, `<b data-testid="folder-name" title="/Users/x/munshiji-data">munshiji-data</b>`) || !strings.Contains(body, `<input type="hidden" name="folder" value="/Users/x/munshiji-data">`) || !strings.Contains(body, `id="folder-go"`) || strings.Contains(body, "disabled") {
+		t.Fatalf("pick: %d %s", resp.StatusCode, body)
+	}
+	f.pick.cancel = true
+	if resp, body := f.do("POST", "/datafolder/pick", nil, true); resp.StatusCode != 204 || body != "" {
+		t.Errorf("cancel: %d %q", resp.StatusCode, body)
+	}
+	f.pick.cancel, f.pick.err = false, folderpick.ErrBusy
+	if resp, _ := f.do("POST", "/datafolder/pick", nil, true); resp.StatusCode != 409 {
+		t.Errorf("busy = %d", resp.StatusCode)
+	}
+	f.pick.err = nil
+
+	owner := f.setup()
+	f.client.Jar, _ = cookiejar.New(nil) // setup signed the owner in
+	if resp, _ := f.do("POST", "/datafolder/pick", nil, false); resp.Request.URL.Path != "/login" {
+		t.Errorf("signed out should reach login, got %s", resp.Request.URL.Path)
+	}
+	if _, err := f.h.app.auth.AddLogin(context.Background(), owner, "maya", hostPW); err != nil {
+		t.Fatal(err)
+	}
+	f.signIn("maya")
+	if resp, _ := f.do("POST", "/datafolder/pick", nil, true); resp.StatusCode != 403 {
+		t.Errorf("member = %d", resp.StatusCode)
+	}
+	f.signIn("shubham")
+	// the current folder stays disabled in the drawer flow
+	f.pick.path = f.h.dir
+	if _, body := f.do("POST", "/datafolder/pick", url.Values{"go": {"Move data"}}, true); !strings.Contains(body, "disabled") {
+		t.Error("picking the current folder should keep Move data disabled")
+	}
+	f.h.locked = true
+	if resp, _ := f.do("POST", "/datafolder/pick", nil, true); resp.StatusCode != 404 {
+		t.Errorf("locked = %d", resp.StatusCode)
+	}
+}
+
+// T-89.5, T-89.6: the text input is the only control without a dialog; names carry the path in title.
+func TestPick_T89_5_Display(t *testing.T) {
+	f := newFixture(t)
+	f.setup()
+	f.signIn("shubham")
+	_, body := f.do("GET", "/settings/backup", nil, false)
+	if !strings.Contains(body, `title="`+f.h.dir+`">`+filepath.Base(f.h.dir)+"</p>") {
+		t.Errorf("section lacks name with title: %s", body)
+	}
+	_, drawer := f.do("GET", "/settings/drawer?kind=datafolder", nil, true)
+	if !strings.Contains(drawer, "Choose folder…") || !strings.Contains(drawer, "Type a path instead") || !strings.Contains(drawer, `<small class="muted">`+f.h.dir) || !strings.Contains(drawer, "disabled") {
+		t.Errorf("drawer: %s", drawer)
+	}
+	f.pick.avail = false
+	_, drawer = f.do("GET", "/settings/drawer?kind=datafolder", nil, true)
+	if strings.Contains(drawer, "Choose folder…") || !strings.Contains(drawer, `<input name="folder"`) || strings.Contains(drawer, "disabled") {
+		t.Errorf("unavailable drawer: %s", drawer)
+	}
+}
+
+func TestPick_T89_5_Setup(t *testing.T) {
+	f := newFixture(t)
+	_, body := f.do("GET", "/setup", nil, false)
+	if !strings.Contains(body, "Choose folder…") || !strings.Contains(body, `type="hidden" name="folder"`) || !strings.Contains(body, `title="`+f.h.dir+`"`) {
+		t.Errorf("setup step 1: %s", body)
+	}
+	f.pick.avail = false
+	if _, body = f.do("GET", "/setup", nil, false); strings.Contains(body, "Choose folder…") || !strings.Contains(body, `<input name="folder"`) {
+		t.Errorf("setup step 1 without dialog: %s", body)
 	}
 }

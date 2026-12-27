@@ -18,6 +18,18 @@
   });
   // A select[data-nav] opens the URL in its value.
   document.addEventListener("change", (e) => { if (e.target.matches("select[data-nav]")) location = e.target.value; });
+  // "Type a path instead": the data folder's hidden field becomes a text input (D-138).
+  document.addEventListener("click", (e) => {
+    const box = e.target.matches("[data-typepath]") && document.getElementById("folder-choice");
+    if (!box) return;
+    const i = box.querySelector("input");
+    i.type = "text";
+    i.className = "wideinput";
+    box.querySelector(".fc-show").hidden = true;
+    const go = document.getElementById("folder-go");
+    if (go) go.disabled = false;
+    i.focus();
+  });
   // Phones: menus are bottom sheets; a tap on the scrim (the details itself) or outside closes them.
   document.addEventListener("click", (e) => {
     if (!matchMedia("(max-width:640px)").matches) return;
