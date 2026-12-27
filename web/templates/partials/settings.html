@@ -4,9 +4,20 @@
   {{range .Hidden}}<input type="hidden" name="{{.K}}" value="{{.V}}">{{end}}
   {{if .ShowUsername}}<label class="field"><span>Username</span><input name="username" value="{{.Username}}" autocomplete="off">{{template "err" dict "E" .Errors "K" "username"}}</label>{{end}}
   {{if .ShowName}}<label class="field"><span>{{.NameLabel}}</span><input name="name" value="{{.Name}}" autocomplete="off">{{template "err" dict "E" .Errors "K" "name"}}</label>{{end}}
+  {{with .Folder}}<div class="field"><span>New data folder</span>{{template "folderchoice" .}}{{template "folderbuttons" dict "Pick" .Pick "Go" "Move data"}}{{template "err" dict "E" $.Errors "K" "folder"}}</div>{{end}}
   {{if .ShowType}}<label class="field"><span>Type</span><select name="type" aria-label="Type"><option value="expense"{{if eq .Type "expense"}} selected{{end}}>Expense</option><option value="income"{{if eq .Type "income"}} selected{{end}}>Income</option></select></label>{{end}}
   {{if .ShowPassword}}<label class="field"><span>{{.PasswordLabel}}</span><input type="password" name="password" autocomplete="new-password">{{template "err" dict "E" .Errors "K" "password"}}</label>{{end}}
   {{if .Note}}<p class="hint">{{.Note}}</p>{{end}}
-  <footer class="dfoot"><span class="spacer"></span><button type="button" class="secondary" data-close>Cancel</button><button type="submit">{{or .Submit "Save"}}</button></footer>
+  <footer class="dfoot"><span class="spacer"></span><button type="button" class="secondary" data-close>Cancel</button><button type="submit"{{with .Folder}} id="folder-go"{{if .Disabled}} disabled{{end}}{{end}}>{{or .Submit "Save"}}</button></footer>
 </form>
 {{end}}
+
+{{/* The data folder as its name (full path on hover) and the field a pick fills (D-138). Go: label of the submit button to enable. */}}
+{{define "folderchoice"}}{{if .Pick}}<div id="folder-choice" data-testid="folder-choice">
+  <span class="fc-show"><b data-testid="folder-name" title="{{.Path}}">{{base .Path}}</b><br><small class="muted">{{.Path}}</small></span>
+  <input type="hidden" name="folder" value="{{.Path}}">
+</div>{{if .Go}}<button type="submit" id="folder-go" hx-swap-oob="true"{{if .Disabled}} disabled{{end}}>{{.Go}}</button>{{end}}
+{{else}}<input name="folder" value="{{.Path}}" class="wideinput" autocomplete="off" aria-label="Data folder (full path)">{{end}}{{end}}
+
+{{define "folderbuttons"}}{{if .Pick}}<div class="inline"><button type="button" class="secondary" data-testid="folder-choose" hx-post="/datafolder/pick" hx-target="#folder-choice" hx-swap="outerHTML"{{if .Go}} hx-vals='{"go":"{{.Go}}"}'{{end}}>Choose folder…</button>
+  <button type="button" class="link" data-typepath>Type a path instead</button></div>{{end}}{{end}}

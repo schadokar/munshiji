@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -366,7 +367,7 @@ func (s *Server) settingsDrawer(w http.ResponseWriter, r *http.Request, c *reqCt
 		if s.DataFolder == nil || s.DataFolder.Locked() {
 			return models.ErrNotFound
 		}
-		d = dataFolderDrawer(s.DataFolder.Path())
+		d = s.dataFolderDrawer(s.DataFolder.Path(), s.DataFolder.Path())
 	default:
 		return models.ErrNotFound
 	}
@@ -682,9 +683,12 @@ func (s *Server) restore(w http.ResponseWriter, r *http.Request, c *reqCtx) erro
 
 // ---- data folder (D-137)
 
-func dataFolderDrawer(path string) view.SettingsDrawer {
-	return view.SettingsDrawer{Title: "Change data folder", Action: "/settings/datafolder", ShowName: true, NameLabel: "New folder (full path)", Name: path, Submit: "Move data",
-		Note: "munshiji will move all your data to this folder and delete it from the old one. You'll be signed out and need to sign in again."}
+// dataFolderDrawer shows chosen; Move data stays off while it is still the current folder, unless the picker is unavailable (typed path).
+func (s *Server) dataFolderDrawer(current, chosen string) view.SettingsDrawer {
+	pick := s.canPick()
+	return view.SettingsDrawer{Title: "Change data folder", Action: "/settings/datafolder", Submit: "Move data",
+		Folder: &view.FolderChoice{Path: chosen, Pick: pick, Disabled: pick && chosen == current},
+		Note:   "munshiji will move all your data to this folder and delete it from the old one. You'll be signed out and need to sign in again."}
 }
 
 // moveDataFolder moves everything to a new folder and signs the owner out; the login page says where the data went.
@@ -693,16 +697,52 @@ func (s *Server) moveDataFolder(w http.ResponseWriter, r *http.Request, c *reqCt
 		return models.ErrForbidden
 	}
 	r.ParseForm()
-	to := strings.TrimSpace(r.PostFormValue("name"))
+	to := strings.TrimSpace(r.PostFormValue("folder"))
 	err := s.DataFolder.Move(r.Context(), c.Login.ID, to)
 	switch {
 	case err == nil:
 	case errors.Is(err, models.ErrInvalid):
-		return s.drawerError(w, dataFolderDrawer(to), "name", err)
+		return s.drawerError(w, s.dataFolderDrawer(s.DataFolder.Path(), to), "folder", err)
 	default:
 		return err
 	}
 	s.setCookie(w, r, sessionCookie, "", -1)
 	s.setCookie(w, r, scopeCookie, "", -1)
 	return redirect(w, r, "/login?moved=1")
+}
+
+// pickFolder opens the OS dialog and answers with the folder choice fragment; a cancel changes nothing (204).
+// It is open before setup (step 1 of onboarding) and owner only after.
+func (s *Server) pickFolder(w http.ResponseWriter, r *http.Request) {
+	pick := func(w http.ResponseWriter, r *http.Request, _ *reqCtx) error {
+		if s.DataFolder == nil || s.DataFolder.Locked() || !s.canPick() {
+			return models.ErrNotFound
+		}
+		start := strings.TrimSpace(r.PostFormValue("folder"))
+		if start == "" {
+			start = s.DataFolder.Path()
+		}
+		path, ok, err := s.FolderPicker.Pick(r.Context(), "Choose the munshiji data folder", start)
+		switch {
+		case err != nil:
+			return err
+		case !ok:
+			w.WriteHeader(http.StatusNoContent)
+			return nil
+		}
+		fc := view.FolderChoice{Path: path, Pick: true, Go: r.PostFormValue("go")}
+		fc.Disabled = fc.Go != "" && filepath.Clean(path) == s.DataFolder.Path()
+		return s.block(w, http.StatusOK, "folderchoice", fc)
+	}
+	setUp, err := s.Auth.IsSetUp(r.Context())
+	switch {
+	case err != nil:
+		s.fail(w, r, err)
+	case setUp:
+		s.guarded(ownerOnly(pick))(w, r)
+	default:
+		if err := pick(w, r, nil); err != nil {
+			s.fail(w, r, err)
+		}
+	}
 }

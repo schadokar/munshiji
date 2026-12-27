@@ -34,7 +34,7 @@
   {{else if eq .Section "backup"}}
   <section class="card"><div class="card-h"><h2>Backup &amp; data</h2></div>
     {{if .Backup.DataFolder}}<div class="sblock" data-testid="datafolder"><h3>Data folder</h3>
-      <p class="code" data-testid="datafolder-path">{{.Backup.DataFolder}}</p>
+      <p class="code" data-testid="datafolder-path" title="{{.Backup.DataFolder}}">{{base .Backup.DataFolder}}</p>
       {{if .Backup.FolderLocked}}<p class="muted">Set by MUNSHIJI_DATA_DIR; change it there.</p>
       {{else}}<p class="muted">Don't use an iCloud, Dropbox, Google Drive or OneDrive folder: syncing can corrupt the database.</p>
       <button type="button" data-testid="datafolder-change" hx-get="/settings/drawer?kind=datafolder" hx-target="#drawer-body">Change</button>{{end}}</div>{{end}}

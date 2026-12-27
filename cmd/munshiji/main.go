@@ -26,6 +26,7 @@ import (
 	"github.com/schadokar/munshiji/internal/adapters/clock"
 	"github.com/schadokar/munshiji/internal/adapters/csvexport"
 	"github.com/schadokar/munshiji/internal/adapters/datalock"
+	"github.com/schadokar/munshiji/internal/adapters/folderpick"
 	"github.com/schadokar/munshiji/internal/adapters/packyaml"
 	"github.com/schadokar/munshiji/internal/config"
 	handlers "github.com/schadokar/munshiji/internal/handlers/http"
@@ -113,7 +114,7 @@ func newApp(ctx context.Context, cfg config.Config) (*app, error) {
 	cm := commitment.New(sqlite.NewCommitmentStore(db), ledgerStore, profiles, clk)
 	rep := report.New(ck, ledgerStore, profiles, loans, packs)
 	web := handlers.Deps{
-		Backup: bk, DataDir: cfg.DataDir, Export: export.New(ck, ledgerStore, ledgerStore, profiles, packs, csvexport.Encoder{}),
+		Backup: bk, DataDir: cfg.DataDir, FolderPicker: folderpick.New(), Export: export.New(ck, ledgerStore, ledgerStore, profiles, packs, csvexport.Encoder{}),
 		Auth: authSvc, Household: hh, Checkins: ck, Loans: loans, Records: record.New(sqlite.NewRecordStore(db), ledgerStore, clk), Catalogue: c, Market: packs, Clock: clk, Version: version.Version,
 		Ledger:      led,
 		Commitments: cm,
