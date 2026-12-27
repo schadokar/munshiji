@@ -44,6 +44,9 @@ func psQuote(s string) string {
 func command(goos, prompt, start string, lookPath func(string) (string, error)) (name string, args []string, ok bool) {
 	switch goos {
 	case "darwin":
+		if _, err := lookPath("osascript"); err != nil {
+			return "", nil, false
+		}
 		return "osascript", []string{"-e", appleScript, prompt, start}, true
 	case "windows":
 		script := "Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.FolderBrowserDialog; " +

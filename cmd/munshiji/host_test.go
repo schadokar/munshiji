@@ -519,9 +519,10 @@ func TestPick_T89_5_Display(t *testing.T) {
 		t.Errorf("section lacks name with title: %s", body)
 	}
 	_, drawer := f.do("GET", "/settings/drawer?kind=datafolder", nil, true)
-	if !strings.Contains(drawer, "Choose folder…") || !strings.Contains(drawer, "Type a path instead") || !strings.Contains(drawer, `<small class="muted">`+f.h.dir) || !strings.Contains(drawer, "disabled") {
+	if !strings.Contains(drawer, "Choose folder…") || !strings.Contains(drawer, `<small class="muted">`+f.h.dir) || !strings.Contains(drawer, "disabled") {
 		t.Errorf("drawer: %s", drawer)
 	}
+	noTypePath(t, drawer)
 	f.pick.avail = false
 	_, drawer = f.do("GET", "/settings/drawer?kind=datafolder", nil, true)
 	if strings.Contains(drawer, "Choose folder…") || !strings.Contains(drawer, `<input name="folder"`) || strings.Contains(drawer, "disabled") {
@@ -535,8 +536,22 @@ func TestPick_T89_5_Setup(t *testing.T) {
 	if !strings.Contains(body, "Choose folder…") || !strings.Contains(body, `type="hidden" name="folder"`) || !strings.Contains(body, `title="`+f.h.dir+`"`) {
 		t.Errorf("setup step 1: %s", body)
 	}
+	noTypePath(t, body)
 	f.pick.avail = false
 	if _, body = f.do("GET", "/setup", nil, false); strings.Contains(body, "Choose folder…") || !strings.Contains(body, `<input name="folder"`) {
 		t.Errorf("setup step 1 without dialog: %s", body)
+	}
+}
+
+// T-89.9: with a picker, Choose folder… is the only control and shows a spinner while open.
+func noTypePath(t *testing.T, html string) {
+	t.Helper()
+	for _, bad := range []string{"data-typepath", "Type a path instead", `type="text" name="folder"`, `<input name="folder"`} {
+		if strings.Contains(html, bad) {
+			t.Errorf("unexpected %q: %s", bad, html)
+		}
+	}
+	if !strings.Contains(html, `hx-disabled-elt="this"`) || !strings.Contains(html, `class="spinner"`) {
+		t.Errorf("Choose button lacks disabled-elt or spinner: %s", html)
 	}
 }
