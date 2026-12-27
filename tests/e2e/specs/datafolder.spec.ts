@@ -18,7 +18,8 @@ test.beforeAll(async () => {
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'munshiji-e2e-folder-'));
   const port = await freePort();
   baseURL = `http://127.0.0.1:${port}`;
-  const env = { ...process.env, HOME: tmp, XDG_CONFIG_HOME: tmp, MUNSHIJI_ADDR: `127.0.0.1:${port}`, MUNSHIJI_NO_BROWSER: '1' };
+  // PATH without osascript: no folder picker, so the text input is the control (D-138).
+  const env = { ...process.env, PATH: '/nonexistent', HOME: tmp, XDG_CONFIG_HOME: tmp, MUNSHIJI_ADDR: `127.0.0.1:${port}`, MUNSHIJI_NO_BROWSER: '1' };
   delete env.MUNSHIJI_DATA_DIR;
   proc = spawn(path.join(repoRoot, 'bin', 'munshiji'), ['serve'], { env, stdio: 'ignore' });
   for (let i = 0; i < 100; i++) {
@@ -58,9 +59,6 @@ test('T-88.10 Settings moves the data folder, signs out, and the figures are unc
   await expect(page.locator('[data-testid="datafolder-path"]')).toHaveAttribute('title', /munshiji$/);
   await page.locator('[data-testid="datafolder-change"]').click();
   await expect(page.locator('#drawer-body')).toContainText('signed out');
-  // The native dialog can't be driven here; "Type a path instead" is the fallback.
-  const typePath = page.locator('#drawer-body [data-typepath]');
-  if (await typePath.count()) await typePath.click();
   await page.locator('#drawer-body input[name=folder]').fill(target);
   await page.locator('#drawer-body button[type=submit]').click();
 

@@ -19,5 +19,4 @@
 </div>{{if .Go}}<button type="submit" id="folder-go" hx-swap-oob="true"{{if .Disabled}} disabled{{end}}>{{.Go}}</button>{{end}}
 {{else}}<input name="folder" value="{{.Path}}" class="wideinput" autocomplete="off" aria-label="Data folder (full path)">{{end}}{{end}}
 
-{{define "folderbuttons"}}{{if .Pick}}<div class="inline"><button type="button" class="secondary" data-testid="folder-choose" hx-post="/datafolder/pick" hx-target="#folder-choice" hx-swap="outerHTML"{{if .Go}} hx-vals='{"go":"{{.Go}}"}'{{end}}>Choose folder…</button>
-  <button type="button" class="link" data-typepath>Type a path instead</button></div>{{end}}{{end}}
+{{define "folderbuttons"}}{{if .Pick}}<div class="inline"><button type="button" class="secondary" data-testid="folder-choose" hx-post="/datafolder/pick" hx-target="#folder-choice" hx-swap="outerHTML" hx-disabled-elt="this"{{if .Go}} hx-vals='{"go":"{{.Go}}"}'{{end}}><span class="spinner" aria-hidden="true"></span>Choose folder…</button></div>{{end}}{{end}}

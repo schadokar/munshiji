@@ -22,9 +22,12 @@ func has(names ...string) func(string) (string, error) {
 
 // T-89.1
 func TestCommand(t *testing.T) {
-	name, args, ok := command("darwin", "Pick", "/Users/x/data", has())
+	name, args, ok := command("darwin", "Pick", "/Users/x/data", has("osascript"))
 	if !ok || name != "osascript" || !strings.Contains(args[1], "choose folder") || !strings.Contains(args[1], "default location") || !strings.Contains(args[1], "activate") || strings.Contains(args[1], "frontmost") || strings.Contains(args[1], "tell application") || args[2] != "Pick" || args[3] != "/Users/x/data" {
 		t.Errorf("darwin: %s %q", name, args)
+	}
+	if _, _, ok = command("darwin", "Pick", "/Users/x/data", has()); ok {
+		t.Error("darwin without osascript should be unavailable")
 	}
 	name, args, ok = command("windows", "Pick", `C:\data`, has())
 	if !ok || name != "powershell" || args[0] != "-NoProfile" || args[1] != "-STA" || !strings.Contains(args[3], "FolderBrowserDialog") || !strings.Contains(args[3], `'C:\data'`) {
@@ -60,7 +63,7 @@ func TestParse(t *testing.T) {
 }
 
 func picker(run runner) *Picker {
-	return &Picker{goos: "darwin", look: has(), run: run, timeout: time.Second}
+	return &Picker{goos: "darwin", look: has("osascript"), run: run, timeout: time.Second}
 }
 
 func TestPick(t *testing.T) {
