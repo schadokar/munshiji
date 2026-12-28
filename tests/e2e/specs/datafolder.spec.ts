@@ -43,7 +43,7 @@ async function kpis(browser: Browser, state: string) {
   const ctx = await browser.newContext({ baseURL, storageState: state });
   const page = await ctx.newPage();
   await page.goto('/');
-  const text = await page.locator('[data-testid="kpi-money-in"]').innerText();
+  const text = (await page.locator('[data-testid="kpi-money-in"]').textContent())!; // same text toHaveText compares (D-146 hides the short form on desktop)
   await ctx.close();
   return text;
 }
