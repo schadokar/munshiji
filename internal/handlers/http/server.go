@@ -167,6 +167,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /settings/mylogin/signout-others", s.guarded(s.signOutOthers))
 	mux.HandleFunc("POST /settings/profiles", s.guarded(s.saveProfile))
 	mux.HandleFunc("POST /settings/profiles/archive", s.guarded(s.archiveProfile))
+	mux.HandleFunc("POST /settings/profiles/household", s.guarded(s.householdProfile))
 	mux.HandleFunc("POST /settings/tags", s.guarded(s.saveTag))
 	mux.HandleFunc("POST /settings/tags/archive", s.guarded(s.archiveTag))
 	mux.HandleFunc("POST /settings/categories", s.guarded(s.saveCategory))

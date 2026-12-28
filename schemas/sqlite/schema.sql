@@ -47,6 +47,7 @@ CREATE TABLE IF NOT EXISTS profiles (
   id          TEXT PRIMARY KEY,
   name        TEXT NOT NULL UNIQUE,
   archived_at TEXT,
+  in_household INTEGER NOT NULL DEFAULT 1 CHECK (in_household IN (0,1)),  -- D-141: 0 = outside the Household Scope
   created_at  TEXT NOT NULL,
   updated_at  TEXT NOT NULL
 ) STRICT;

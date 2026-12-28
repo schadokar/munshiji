@@ -111,7 +111,7 @@ func (s *Server) renderSettings(w http.ResponseWriter, r *http.Request, c *reqCt
 		}
 	case "profiles":
 		pg.Heading, pg.AddLabel, pg.AddHref = "Profiles", "+ Add profile", "/settings/drawer?kind=profile"
-		pg.Note = "Archived profiles keep their data but leave the Household view."
+		pg.Note = "Archived profiles keep their data but leave the Household view. Excluded profiles stay in the switcher but are left out of Household totals."
 		for _, p := range profiles {
 			n := 0
 			for _, a := range accts {
@@ -120,6 +120,11 @@ func (s *Server) renderSettings(w http.ResponseWriter, r *http.Request, c *reqCt
 				}
 			}
 			meta := plural(n, "account")
+			row := view.SetRow{Name: p.Name, Archived: p.Archived, Excluded: !p.InHousehold, EditHref: "/settings/drawer?kind=profile&id=" + string(p.ID),
+				ArchiveAction: "/settings/profiles/archive", Hidden: []view.Pair{{K: "id", V: string(p.ID)}}}
+			if !p.Archived {
+				row.HouseholdAction = "/settings/profiles/household"
+			}
 			last, err := s.Checkins.LatestCheckin(ctx, p.ID)
 			switch {
 			case p.Archived:
@@ -129,8 +134,8 @@ func (s *Server) renderSettings(w http.ResponseWriter, r *http.Request, c *reqCt
 			default:
 				meta += " · no check-in yet"
 			}
-			pg.Rows = append(pg.Rows, view.SetRow{Name: p.Name, Meta: meta, Archived: p.Archived, EditHref: "/settings/drawer?kind=profile&id=" + string(p.ID),
-				ArchiveAction: "/settings/profiles/archive", Hidden: []view.Pair{{K: "id", V: string(p.ID)}}})
+			row.Meta = meta
+			pg.Rows = append(pg.Rows, row)
 		}
 	case "tags":
 		pg.Heading, pg.AddLabel, pg.AddHref = "Tags", "+ Add tag", "/settings/drawer?kind=tag"
@@ -420,6 +425,28 @@ func (s *Server) archiveProfile(w http.ResponseWriter, r *http.Request, c *reqCt
 		}
 		return s.Household.UnarchiveProfile(r.Context(), id)
 	})
+	if errors.Is(err, models.ErrConflict) {
+		return s.renderSettings(w, r, c, http.StatusConflict, "profiles", func(p *view.SettingsPage) { p.Error = cleanMessage(err) })
+	}
+	if err != nil {
+		return err
+	}
+	return redirect(w, r, "/settings/profiles")
+}
+
+// householdProfile reads id and in=1|0; leaving out the last included profile shows the error on the page.
+func (s *Server) householdProfile(w http.ResponseWriter, r *http.Request, c *reqCtx) error {
+	r.ParseForm()
+	id := models.ID(r.PostFormValue("id"))
+	var err error
+	if r.PostFormValue("in") == "1" {
+		err = s.Household.IncludeProfile(r.Context(), id)
+	} else {
+		err = s.Household.ExcludeProfile(r.Context(), id)
+	}
+	if errors.Is(err, models.ErrConflict) {
+		return s.renderSettings(w, r, c, http.StatusConflict, "profiles", func(p *view.SettingsPage) { p.Error = cleanMessage(err) })
+	}
 	if err != nil {
 		return err
 	}
@@ -600,7 +627,7 @@ func (s *Server) exportCSV(w http.ResponseWriter, r *http.Request, c *reqCtx) er
 		if scope, err = models.NewScope(models.ID(p)); err != nil {
 			return err
 		}
-	} else if sc, err := s.Household.Household(r.Context()); err == nil {
+	} else if sc, err := s.Household.ActiveScope(r.Context()); err == nil {
 		scope = sc
 	}
 	var buf bytes.Buffer

@@ -18,6 +18,7 @@ type ProfileStore interface {
 	GetProfile(ctx context.Context, id models.ID) (models.Profile, error)
 	CreateProfile(ctx context.Context, p models.Profile, now time.Time) error // ErrConflict on a duplicate name
 	RenameProfile(ctx context.Context, id models.ID, name string, now time.Time) error
+	SetProfileInHousehold(ctx context.Context, id models.ID, in bool, now time.Time) error
 	SetProfileArchived(ctx context.Context, id models.ID, archived bool, now time.Time) error
 }
 
@@ -102,7 +103,15 @@ func (s *Service) RenameProfile(ctx context.Context, id models.ID, name string) 
 	return s.profiles.RenameProfile(ctx, id, name, s.clock.Now())
 }
 
+// ArchiveProfile refuses to leave other active profiles with an empty Household (D-141).
 func (s *Service) ArchiveProfile(ctx context.Context, id models.ID) error {
+	included, others, err := s.othersIncluded(ctx, id)
+	if err != nil {
+		return err
+	}
+	if others > 0 && included == 0 {
+		return errLastIncluded
+	}
 	return s.profiles.SetProfileArchived(ctx, id, true, s.clock.Now())
 }
 
@@ -110,17 +119,61 @@ func (s *Service) UnarchiveProfile(ctx context.Context, id models.ID) error {
 	return s.profiles.SetProfileArchived(ctx, id, false, s.clock.Now())
 }
 
+var errLastIncluded = fmt.Errorf("the Household needs at least one included profile; include another profile first: %w", models.ErrConflict)
+
+// othersIncluded counts the active profiles other than id, and how many of them are included.
+func (s *Service) othersIncluded(ctx context.Context, id models.ID) (included, others int, err error) {
+	active, err := s.profiles.ListProfiles(ctx, false)
+	for _, p := range active {
+		if p.ID != id {
+			others++
+			if p.InHousehold {
+				included++
+			}
+		}
+	}
+	return included, others, err
+}
+
+// IncludeProfile puts a profile back in the Household Scope (D-141).
+func (s *Service) IncludeProfile(ctx context.Context, id models.ID) error {
+	return s.profiles.SetProfileInHousehold(ctx, id, true, s.clock.Now())
+}
+
+// ExcludeProfile leaves a profile out of the Household Scope; the last included active one stays (D-141).
+func (s *Service) ExcludeProfile(ctx context.Context, id models.ID) error {
+	included, _, err := s.othersIncluded(ctx, id)
+	if err != nil {
+		return err
+	}
+	if included == 0 {
+		return errLastIncluded
+	}
+	return s.profiles.SetProfileInHousehold(ctx, id, false, s.clock.Now())
+}
+
 // ---- Scope resolver (D-023, D-042) ----
 
-// Household is the Scope of all active profiles.
+// Household is the Scope of active profiles that are included (D-141).
 func (s *Service) Household(ctx context.Context) (models.Scope, error) {
+	return s.scope(ctx, true)
+}
+
+// ActiveScope is the Scope of every active profile, included or not: export "All" and the first-run check.
+func (s *Service) ActiveScope(ctx context.Context) (models.Scope, error) {
+	return s.scope(ctx, false)
+}
+
+func (s *Service) scope(ctx context.Context, includedOnly bool) (models.Scope, error) {
 	active, err := s.profiles.ListProfiles(ctx, false)
 	if err != nil {
 		return models.Scope{}, err
 	}
-	ids := make([]models.ID, len(active))
-	for i, p := range active {
-		ids[i] = p.ID
+	var ids []models.ID
+	for _, p := range active {
+		if p.InHousehold || !includedOnly {
+			ids = append(ids, p.ID)
+		}
 	}
 	if len(ids) == 0 {
 		return models.Scope{}, fmt.Errorf("no active profiles: %w", models.ErrNotFound)

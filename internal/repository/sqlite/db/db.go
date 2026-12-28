@@ -282,6 +282,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.setProfileArchivedAtStmt, err = db.PrepareContext(ctx, setProfileArchivedAt); err != nil {
 		return nil, fmt.Errorf("error preparing query SetProfileArchivedAt: %w", err)
 	}
+	if q.setProfileInHouseholdStmt, err = db.PrepareContext(ctx, setProfileInHousehold); err != nil {
+		return nil, fmt.Errorf("error preparing query SetProfileInHousehold: %w", err)
+	}
 	if q.setTagArchivedAtStmt, err = db.PrepareContext(ctx, setTagArchivedAt); err != nil {
 		return nil, fmt.Errorf("error preparing query SetTagArchivedAt: %w", err)
 	}
@@ -747,6 +750,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing setProfileArchivedAtStmt: %w", cerr)
 		}
 	}
+	if q.setProfileInHouseholdStmt != nil {
+		if cerr := q.setProfileInHouseholdStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing setProfileInHouseholdStmt: %w", cerr)
+		}
+	}
 	if q.setTagArchivedAtStmt != nil {
 		if cerr := q.setTagArchivedAtStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing setTagArchivedAtStmt: %w", cerr)
@@ -922,6 +930,7 @@ type Queries struct {
 	setGoalArchivedAtStmt          *sql.Stmt
 	setInsightAssumptionStmt       *sql.Stmt
 	setProfileArchivedAtStmt       *sql.Stmt
+	setProfileInHouseholdStmt      *sql.Stmt
 	setTagArchivedAtStmt           *sql.Stmt
 	sumOtherActiveSharesStmt       *sql.Stmt
 	touchSessionStmt               *sql.Stmt
@@ -1024,6 +1033,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		setGoalArchivedAtStmt:          q.setGoalArchivedAtStmt,
 		setInsightAssumptionStmt:       q.setInsightAssumptionStmt,
 		setProfileArchivedAtStmt:       q.setProfileArchivedAtStmt,
+		setProfileInHouseholdStmt:      q.setProfileInHouseholdStmt,
 		setTagArchivedAtStmt:           q.setTagArchivedAtStmt,
 		sumOtherActiveSharesStmt:       q.sumOtherActiveSharesStmt,
 		touchSessionStmt:               q.touchSessionStmt,

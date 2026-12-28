@@ -72,8 +72,10 @@
   <section class="card"><div class="card-h"><h2>{{.Heading}}</h2>
     {{if eq .Section "categories"}}<span class="seg"><a class="{{if eq .CatType "expense"}}on{{end}}" href="/settings/categories?type=expense">Expense</a><a class="{{if eq .CatType "income"}}on{{end}}" href="/settings/categories?type=income">Income</a></span>{{end}}
     <span class="spacer"></span><button type="button" hx-get="{{.AddHref}}" hx-target="#drawer-body">{{.AddLabel}}</button></div>
-    {{range .Rows}}<div class="srow" data-testid="set-row"><div>{{if .Icon}}<svg class="ic" aria-hidden="true"><use href="/static/icons.svg#i-{{.Icon}}"/></svg>{{end}}<b>{{.Name}}</b>{{if .Archived}} <span class="pill arch">archived</span>{{end}}<small>{{.Meta}}</small></div>
+    {{if .Error}}<p class="error" data-testid="error" role="alert">{{.Error}}</p>{{end}}
+    {{range .Rows}}<div class="srow" data-testid="set-row"><div>{{if .Icon}}<svg class="ic" aria-hidden="true"><use href="/static/icons.svg#i-{{.Icon}}"/></svg>{{end}}<b>{{.Name}}</b>{{if .Archived}} <span class="pill arch">archived</span>{{end}}{{if .Excluded}} <span class="pill arch">excluded</span>{{end}}<small>{{.Meta}}</small></div>
       <button type="button" class="link" hx-get="{{.EditHref}}" hx-target="#drawer-body">Edit</button>
+      {{if .HouseholdAction}}<form method="post" action="{{.HouseholdAction}}">{{range .Hidden}}<input type="hidden" name="{{.K}}" value="{{.V}}">{{end}}<input type="hidden" name="in" value="{{if .Excluded}}1{{else}}0{{end}}"><button type="submit" class="link">{{if .Excluded}}Include in Household{{else}}Exclude from Household{{end}}</button></form>{{end}}
       <form method="post" action="{{.ArchiveAction}}">{{range .Hidden}}<input type="hidden" name="{{.K}}" value="{{.V}}">{{end}}<input type="hidden" name="archived" value="{{if .Archived}}0{{else}}1{{end}}"><button type="submit" class="link">{{if .Archived}}Unarchive{{else}}Archive{{end}}</button></form></div>{{end}}
     <div class="sblock muted">{{.Note}}</div>
   </section>
