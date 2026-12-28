@@ -8,6 +8,7 @@ import { demoDir, demoFile, demoURL, readState, skip } from './urls';
 const decode = (s: string) => s.replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)).replace(/&amp;/g, '&'); // html/template writes "+" as &#43;
 const isRoot = (u: string) => u.startsWith('/') && !u.startsWith('//');
 const ATTR = /\b(href|src|hx-get|hx-post|action)="(\/[^"]*)"/g;
+const OPTION = /(<option\b[^>]*?\bvalue=")(\/[^"]*)"/g; // the phone pickers (<select data-nav>)
 const CSS_URL = /url\((["']?)(\/[^)"']*)\1\)/g;
 
 function save(file: string, body: string | Buffer) {
@@ -28,7 +29,7 @@ const rewriteCSS = (s: string) => s.replace(CSS_URL, (_, q, u) => `url(${q}${dem
 
 // saved: the pages the crawl reached. A link to any other page (the dashboard's endless Previous) goes nowhere.
 function rewriteHTML(html: string, saved: Set<string>): string {
-  return rewriteCSS(html.replace(BANNER, '').replace(ATTR, (_, attr, u) => {
+  return rewriteCSS(html.replace(BANNER, '').replace(OPTION, (_, head, u) => `${head}${demoURL(decode(u))}"`).replace(ATTR, (_, attr, u) => {
     u = decode(u);
     if (!isRoot(u)) return _;
     if ((attr === 'href' || attr === 'hx-get') && !skip.test(u) && !u.startsWith('/static/') && !saved.has(u.split('#')[0])) return `${attr}="#"`;
@@ -68,5 +69,18 @@ test('export the demo', async () => {
   }
   fs.copyFileSync(path.join(__dirname, 'demo.js'), path.join(demoDir, 'demo.js'));
   fs.copyFileSync(path.join(__dirname, 'demo.css'), path.join(demoDir, 'demo.css'));
+  // T-99.11: the phone loan picker (<select data-nav>) leads to saved pages; hidden inputs keep their plain paths
+  let options = 0;
+  for (const url of pages.keys()) {
+    const out = fs.readFileSync(path.join(demoDir, demoFile(url)), 'utf8');
+    expect(out, `hidden inputs in ${url}`).not.toMatch(/name="next" value="\/demo/);
+    for (const m of out.matchAll(/<option\b[^>]*\bvalue="(\/[^"]*)"/g)) {
+      options++;
+      expect(m[1], `option in ${url}`).toMatch(/^\/demo\//);
+      const file = decode(m[1]).replace(/^\/demo\//, '');
+      expect(fs.existsSync(path.join(demoDir, file.endsWith('/') ? file + 'index.html' : file)), `${m[1]} in ${url}`).toBe(true);
+    }
+  }
+  expect(options, 'the Loans pages have a picker').toBeGreaterThan(0);
   console.log(`exported ${seen.size} pages and ${assets.size} assets to ${demoDir}`);
 });
