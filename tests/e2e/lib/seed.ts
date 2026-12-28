@@ -60,7 +60,7 @@ const checkins: Checkin[] = [
     contributions: { 'Axis Bluechip Fund': '40000', PPF: '12500', 'Home loan': '42100' } },
   { profile: 'Shubham', date: '2026-09-30',
     balances: { 'HDFC Savings': '120000', 'Zerodha Coin': '500', 'Axis Bluechip Fund': '520000', PPF: '295000', 'SBI FD': '200000', 'Lent to Ramesh': '50000', 'ICICI Card': '20000', 'Home loan': '2531000' },
-    income: [['Salary', '210000'], ['Interest', '2900']],
+    income: [['Salary', '210000'], ['Interest', '2900'], ['Side income', '20000'], ['Rent received', '12000'], ['Dividends', '3000'], ['Other income', '8000']], // six lines: the funnel's left side (T-99.4)
     contributions: { 'Axis Bluechip Fund': '40000', PPF: '12500', 'Home loan': '42100' },
     expenses: [['HDFC Savings', 'Rent', '', '35000'], ['HDFC Savings', 'Groceries', '', '12000'], ['HDFC Savings', 'Utilities', '', '3000'],
       ['HDFC Savings', 'Dining out', '', '6800'], ['HDFC Savings', 'Transport', '', '2500'], ['HDFC Savings', 'Entertainment', '', '1200'],

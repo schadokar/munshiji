@@ -55,7 +55,9 @@ test('T-38.1 and T-38.2 the funnel is an hourglass with proportional bands', asy
   const side = (s: string) => nodes.filter((n: any) => n.side === s);
   const mid = side('middle')[0], left = side('left'), right = side('right');
   const top = Math.min(...nodes.map((n: any) => n.y));
-  expect(Math.abs(mid.dy / H - 0.4)).toBeLessThanOrEqual(0.02);
+  expect(H).toBe(294); // T-99.2: #sankey is 334px, less 40px of padding
+  expect(Math.abs(mid.dy / H - 4 / 7)).toBeLessThanOrEqual(0.02);
+  expect(Math.abs(mid.dy - 168)).toBeLessThanOrEqual(2);
   expect(Math.abs(mid.y - top - (H - mid.dy) / 2)).toBeLessThanOrEqual(2);
   for (const s of [left, right]) {
     expect(Math.abs(s[0].y - top)).toBeLessThanOrEqual(2);
@@ -64,6 +66,24 @@ test('T-38.1 and T-38.2 the funnel is an hourglass with proportional bands', asy
   }
   const k = mid.dy / mid.value;
   for (const n of right) expect(Math.abs(n.dy / n.value / k - 1)).toBeLessThanOrEqual(0.01);
+});
+
+// T-99.3: half the old gap (84px) between the four right-hand branches
+test('T-99.3 the gap between right-hand branches is about 42px', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/?month=2026-11');
+  await page.waitForFunction(() => (window as any).echarts?.getInstanceByDom(document.getElementById('sankey')));
+  const right = (await layout(page)).nodes.filter((n: any) => n.side === 'right').sort((a: any, b: any) => a.y - b.y);
+  expect(right.length).toBe(4);
+  for (let i = 1; i < right.length; i++) expect(Math.abs(right[i].y - (right[i - 1].y + right[i - 1].dy) - 42)).toBeLessThanOrEqual(2);
+});
+
+// T-99.4: Sep 2026 has six income lines; the left side shares the tighter spacing
+test('T-99.4 Sep 2026 has six left nodes (T-38.3 checks they do not overlap)', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/?month=2026-09');
+  await page.waitForFunction(() => (window as any).echarts?.getInstanceByDom(document.getElementById('sankey')));
+  expect((await layout(page)).nodes.filter((n: any) => n.side === 'left').length).toBeGreaterThanOrEqual(6);
 });
 
 for (const month of ['2026-11', '2026-09']) {

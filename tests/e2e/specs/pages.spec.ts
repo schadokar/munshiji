@@ -18,6 +18,29 @@ test('N-01 Loans: the list shows each loan, the first is selected, a click selec
   await expect(page.locator('[data-testid="loan-item"].on')).toHaveCount(1);
 });
 
+// T-99.1: the EMI table scrolls inside its card; phones keep stacked rows
+test('T-99.1 Loans: the EMIs card scrolls sideways at 1120px, stacked rows without a scrollbar at 390px', async ({ page }) => {
+  await page.setViewportSize({ width: 1120, height: 900 });
+  await page.goto('/loans');
+  const card = page.locator('.card:has(>table.emit)').first();
+  const m = () => card.evaluate((c) => ({ sw: c.scrollWidth, cw: c.clientWidth, ox: getComputedStyle(c).overflowX }));
+  const wide = await m();
+  expect(wide.ox).toBe('auto');
+  expect(wide.sw).toBeGreaterThan(wide.cw);
+  const reach = await card.evaluate((c) => {
+    c.scrollLeft = c.scrollWidth;
+    const rate = c.querySelector('table.emit th:last-child, table.emit tr:has(>th) > :last-child')!.getBoundingClientRect();
+    return rate.right <= c.getBoundingClientRect().right + 1;
+  });
+  expect(reach).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(300);
+  const narrow = await m();
+  expect(narrow.sw).toBeLessThanOrEqual(narrow.cw);
+  expect(await card.locator('table.emit tr:has(td)').first().evaluate((r) => getComputedStyle(r).display)).toBe('grid');
+});
+
 // phase 2 (D-121)
 test.skip('T-04 Transactions: the Withdrawals switch shows only withdrawals', async ({ page }) => {
   await page.goto('/transactions');

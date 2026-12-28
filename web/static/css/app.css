@@ -155,7 +155,7 @@ button.wide{width:100%}
 .funnel-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
 .funnel-head h3,.goalhead h3{margin:0;font-size:15px;font-weight:600}
 .funnel-head span{font-size:12px}
-#sankey{height:460px}
+#sankey{height:334px}
 #nwchart{height:220px}
 .mixbody{display:flex;align-items:center;gap:24px}
 #mixchart{flex:0 0 220px;height:220px}
@@ -360,6 +360,7 @@ body.open .drawer{transform:none}
 @media (max-width:1023px){.loans{grid-template-columns:1fr}}
 .card:has(>.card-h),.card:has(>.dh){padding:0;overflow:hidden}
 .card:has(>.card-h) table{width:calc(100% - 32px);margin:0 16px 8px}
+.card:has(>table.emit){overflow-x:auto}
 .card:has(>.card-h)>.card-h+.rate,.card:has(>.card-h)>.card-h+div{border-top:0}
 
 /* goals */

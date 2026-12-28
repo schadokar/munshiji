@@ -28,7 +28,7 @@
     ctx.font = `${font.fontSize}px ${font.fontFamily}`;
     const widest = (side) => Math.max(0, ...sk.nodes.filter((n) => n.side === side).map((n) => ctx.measureText(n.label).width));
     // hourglass (D-074): the middle node takes WAIST of the height; each side spreads over the full height
-    const el = document.getElementById("sankey"), padTop = 30, padBottom = 10, WAIST = 0.4;
+    const el = document.getElementById("sankey"), padTop = 30, padBottom = 10, WAIST = 4 / 7;
     const H = el.clientHeight - padTop - padBottom;
     // a node's value is the larger of what flows in and out, as ECharts sizes it
     const inn = {}, out = {};
