@@ -172,7 +172,26 @@ button.wide{width:100%}
 .funnel-note{font-size:12px;margin:8px 0 0}
 .warning{background:var(--spending-soft);border:1px solid var(--spending);border-radius:8px;padding:10px 12px}
 .dashgrid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;align-items:start}
-.dashmain{display:grid;gap:16px;min-width:0}
+.dashgrid>.card{margin:0;min-width:0}
+/* nothing to sit beside: no funnel drawn (first check-in, or no data), or no asset mix */
+.dashgrid:not(:has(#sankey))>:is(.funnelcard,.mixcard),.dashgrid:not(:has(.mixcard))>.funnelcard{grid-column:1/-1}
+@media (min-width:1024px){
+  .dashgrid{align-items:stretch}
+  .trendcard{display:flex;flex-direction:column}
+  .trendcard #nwchart{flex:1 1 220px;min-height:220px} /* fills the height of the goals beside it */
+  .dashgrid:has(#sankey) .mixbody{flex-direction:column;align-items:stretch;gap:8px}
+  .dashgrid:has(#sankey) #mixchart{flex:0 0 150px;height:150px}
+  .dashgrid:has(#sankey) .mixlegend summary{padding:3px 0;font-size:13px}
+}
+/* dashboard KPIs: one lead figure with its two parts below, in two cards */
+.kpis:has(>.kpigroup){grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))}
+.kpigroup{display:grid;grid-template-columns:1fr 1fr;gap:12px 20px;margin:0;align-content:start}
+.kpigroup.tone-pos{background:var(--income-soft)}
+.kpigroup.tone-neg{background:var(--spending-soft)}
+.kpigroup .lead{grid-column:1/-1;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.kpigroup .kpi:not(.lead) .value{font-size:18px;margin-top:2px}
+.kpigroup .lead .delta{display:inline-block;margin-right:8px}
+@media (min-width:641px){.kpigroup .short{display:none}} /* the full figure is right there */
 .cardtitle{margin:0 0 8px;font-size:15px;font-weight:600}
 .goalhead{display:flex;justify-content:space-between;align-items:baseline}
 .gitem{margin-top:14px;font-size:12px}
