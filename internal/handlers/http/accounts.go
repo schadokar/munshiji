@@ -351,6 +351,9 @@ func (s *Server) drawerFor(r *http.Request, c *reqCtx, v url.Values, editID stri
 		Start: v.Get("start"), AssetPrice: v.Get("asset_price"), DownPayment: v.Get("down_payment"), DownDate: v.Get("down_date"), Fee: v.Get("fee"),
 		ExtraOpen: errs["asset_price"]+errs["down_payment"]+errs["down_date"]+errs["fee"] != "", EMI: v.Get("emi"), EMITouched: v.Get("emi_touched") == "1", CreditCard: kind == "credit_card", Limit: v.Get("limit"),
 		Current: v.Get("current"), Invested: v.Get("invested"), ShowInvested: k.Class == "investment", Owed: k.Nature == "liability"}
+	if v.Get("next") == "/loans" {
+		d.Next = "/loans"
+	}
 	if d.Currency == "" {
 		d.Currency = string(s.Market.Pack().BaseCurrency)
 	}
@@ -731,6 +734,9 @@ func (s *Server) accountSave(w http.ResponseWriter, r *http.Request, c *reqCtx) 
 		}
 		switch {
 		case err == nil:
+			if k.Class == "loan" && v.Get("next") == "/loans" { // opened with "+ Loan": show the new loan
+				return redirect(w, r, "/loans?loan="+url.QueryEscape(string(id)))
+			}
 			return redirect(w, r, "/accounts")
 		case errors.Is(err, models.ErrInvalid) || errors.Is(err, models.ErrConflict):
 			errs[fieldOf(err.Error())] = cleanMessage(err)

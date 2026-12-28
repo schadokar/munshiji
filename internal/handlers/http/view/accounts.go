@@ -96,6 +96,7 @@ func KindGroups(kinds []models.Kind) []KindGroup {
 type AccountDrawer struct {
 	Edit                                        bool
 	EditID, Title, NameLabel                    string
+	Next                                        string // "/loans" when opened from the Loans page: a saved loan returns there
 	Name, Kind, KindLabel, Owner, Currency      string
 	Tag, Parent                                 string
 	KindGroups                                  []KindGroup

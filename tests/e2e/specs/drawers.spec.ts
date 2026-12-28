@@ -105,6 +105,24 @@ test('A-06 a loan kind shows the loan terms, A-07 switching back hides and drops
   await expect(page.locator('[data-testid="loan-terms"]')).toHaveCount(0);
 });
 
+test('T-94.2 + Loan on the Loans page adds a loan and shows it', async ({ page }, info) => {
+  const name = `Bike loan ${Date.now()} ${info.project.name}`;
+  await page.goto('/loans');
+  await page.locator('[data-testid="loan-new"]').click();
+  await expectDrawerOpen(page);
+  await page.locator('#drawer select[name=kind]').selectOption('car_loan'); // the swapped drawer still returns to Loans
+  await htmxIdle(page);
+  await page.locator('#drawer input[name=name]').fill(name);
+  for (const [k, v] of Object.entries({ principal: '1,20,000', rate: '9', tenure: '24', start: '2026-06-05', current: '1,00,000' }))
+    await page.locator(`#drawer input[name=${k}]`).fill(v);
+  await expect(page.locator('#emi')).not.toHaveValue('');
+  await htmxIdle(page);
+  await page.locator('#drawer button[type=submit]').click();
+  await expect(page).toHaveURL(/\/loans\?loan=/);
+  await expect(page.locator('[data-testid="loan-title"]')).toHaveText(name);
+  await expect(page.locator('[data-testid="stat-outstanding"] .v')).toHaveText('₹1,00,000'); // the amount owed, not the principal
+});
+
 test('A-08 the EMI is prefilled from the formula and the bank figure is kept', async ({ page }, info) => {
   await page.goto('/accounts');
   await page.locator('#add').click();
