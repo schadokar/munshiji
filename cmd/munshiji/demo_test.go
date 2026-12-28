@@ -36,6 +36,10 @@ func demoApp(t *testing.T, today string) *app {
 	if err := a.cat.Import(context.Background()); err != nil {
 		t.Fatal(err)
 	}
+	// seedDemo ran with foreign keys off: every catalogue link must exist once the catalogue is in.
+	if n := count(t, a.db, "SELECT count(*) FROM pragma_foreign_key_check"); n != 0 {
+		t.Fatalf("%d dangling foreign keys after seed and catalogue import", n)
+	}
 	return a
 }
 
@@ -166,9 +170,9 @@ func TestDemo_T52_4_EveryPageAndTotals(t *testing.T) {
 		}
 	}
 	// Hand-computed (see the header of demo.sql): household net worth at the latest check-in is
-	// Meera 2,012,000 assets - 695,000 owed = 1,317,000, plus Arjun 876,000 - 1,125,000 = -249,000, so 1,068,000.
-	if !strings.Contains(dash, `data-testid="nw-value" data-paise="106800000"`) {
-		t.Errorf("dashboard net worth is not ₹10,68,000:\n%s", dash)
+	// Meera 2,038,000 assets - 695,000 owed = 1,343,000, plus Arjun 1,062,000 - 1,125,000 = -63,000, so 1,280,000.
+	if !strings.Contains(dash, `data-testid="nw-value" data-paise="128000000"`) {
+		t.Errorf("dashboard net worth is not ₹12,80,000:\n%s", dash)
 	}
 	// Meera's latest month: spending = income 150,000 + cash 524,000 - cash 568,000 - SIPs and EMIs 44,000 + interest 5,000 = 67,000.
 	v, err := a.web.Checkins.Get(context.Background(), "ck-m-6")
