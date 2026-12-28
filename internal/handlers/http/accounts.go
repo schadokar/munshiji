@@ -659,6 +659,7 @@ func (s *Server) accountSave(w http.ResponseWriter, r *http.Request, c *reqCtx) 
 	}
 	// Only funds, stocks and NPS carry a class; checked before anything is written (D-143).
 	class := v.Get("asset_class")
+	_, posted := v["asset_class"] // an absent field leaves the override alone
 	if class != "" && !(kindOK && assetmix.CanSet(k.ID) && slices.ContainsFunc(view.AssetClasses, func(o view.Opt) bool { return o.ID == class })) {
 		errs["asset_class"] = "Choose a class from the list."
 	}
@@ -739,7 +740,7 @@ func (s *Server) accountSave(w http.ResponseWriter, r *http.Request, c *reqCtx) 
 		}
 		if err == nil && class != "" {
 			err = s.AssetMix.SetClass(ctx, id, class)
-		} else if err == nil && editID != "" && assetmix.CanSet(cur.Kind) {
+		} else if err == nil && posted && editID != "" && assetmix.CanSet(cur.Kind) {
 			err = s.AssetMix.ClearClass(ctx, id)
 		}
 		if err == nil {

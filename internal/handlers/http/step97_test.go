@@ -161,3 +161,21 @@ func TestAssetClass_T97_04_Distribution(t *testing.T) {
 		t.Errorf("before %v after %v", before, after)
 	}
 }
+
+// Review: an edit that omits asset_class keeps the override; an empty one clears it.
+func TestAssetClass_ClearOnlyWhenPosted(t *testing.T) {
+	e := newSeeded(t)
+	nps := e.addAccount("NPS", "nps", e.sir.ID, "", "")
+	form := url.Values{"edit": {string(nps)}, "name": {"NPS"}, "current": {"50,000"}, "invested": {"40,000"}, "asset_class": {"equity"}}
+	e.post("/accounts", form)
+	form.Del("asset_class")
+	e.post("/accounts", form)
+	if o, _, _ := e.deps.AssetMix.Class(t.Context(), e.account(nps)); o != "equity" {
+		t.Errorf("absent field changed the override to %q", o)
+	}
+	form.Set("asset_class", "")
+	e.post("/accounts", form)
+	if o, _, _ := e.deps.AssetMix.Class(t.Context(), e.account(nps)); o != "" {
+		t.Errorf("empty field left %q", o)
+	}
+}
