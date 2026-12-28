@@ -156,7 +156,11 @@ func (s *Service) Distribution(ctx context.Context, scope models.Scope) (Distrib
 	if err != nil {
 		return Distribution{}, err
 	}
-	return s.build(ctx, scope, views, "")
+	accts, err := s.load(ctx, scope, false)
+	if err != nil {
+		return Distribution{}, err
+	}
+	return s.build(accts, views, ""), nil
 }
 
 // History returns `months` distributions ending at endMonth (YYYY-MM), oldest first. Like report.NetWorthSeries, each
@@ -173,27 +177,55 @@ func (s *Service) History(ctx context.Context, scope models.Scope, endMonth stri
 	if err != nil {
 		return nil, err
 	}
+	accts, err := s.load(ctx, scope, true) // archived accounts still count in the months they had a balance
+	if err != nil {
+		return nil, err
+	}
 	out := make([]Distribution, months)
 	for i := range out {
 		m := end.AddDate(0, i-(months-1), 0).Format("2006-01")
-		if out[i], err = s.build(ctx, scope, views, m); err != nil {
-			return nil, err
-		}
+		out[i] = s.build(accts, views, m)
 		out[i].Month = m
 	}
 	return out, nil
 }
 
-// build sums each counted account at its profile's latest view (dated up to month, when given; views are in date order).
-func (s *Service) build(ctx context.Context, scope models.Scope, views []checkin.View, month string) (Distribution, error) {
-	rows, err := s.accounts.ListAccounts(ctx, scope, false)
+// counted is an asset account that counts, with the class shares it resolved to.
+type counted struct {
+	models.Account
+	shares []models.AssetShare
+}
+
+// load resolves every counted account's classes once.
+func (s *Service) load(ctx context.Context, scope models.Scope, includeArchived bool) ([]counted, error) {
+	rows, err := s.accounts.ListAccounts(ctx, scope, includeArchived)
 	if err != nil {
-		return Distribution{}, err
+		return nil, err
 	}
 	mix, err := s.store.ListAssetMix(ctx, scope)
 	if err != nil {
-		return Distribution{}, err
+		return nil, err
 	}
+	var out []counted
+	for _, a := range rows {
+		if a.Nature != "asset" || a.Class == "receivable" {
+			continue
+		}
+		shares := mix[a.ID]
+		if len(shares) == 0 {
+			c, err := s.Default(ctx, a.Account)
+			if err != nil {
+				return nil, err
+			}
+			shares = []models.AssetShare{{AssetClass: c, ShareBP: 10000}}
+		}
+		out = append(out, counted{a.Account, shares})
+	}
+	return out, nil
+}
+
+// build sums each account at its profile's latest view (dated up to month, when given; views are in date order).
+func (s *Service) build(accts []counted, views []checkin.View, month string) Distribution {
 	latest := map[models.ID]checkin.View{}
 	for _, v := range views {
 		if month == "" || v.CheckedOn[:7] <= month {
@@ -205,10 +237,7 @@ func (s *Service) build(ctx context.Context, scope models.Scope, views []checkin
 	for _, c := range append(slices.Clone(stored), Unclassified) {
 		d.Slices = append(d.Slices, Slice{Class: c})
 	}
-	for _, a := range rows {
-		if a.Nature != "asset" || a.Class == "receivable" {
-			continue
-		}
+	for _, a := range accts {
 		v, ok := latest[a.ProfileID]
 		if !ok {
 			continue
@@ -225,6 +254,7 @@ func (s *Service) build(ctx context.Context, scope models.Scope, views []checkin
 					rate = r.RateMicros
 				}
 			}
+			var err error
 			if m, err = m.Convert(base, rate); err != nil { // no rate yet
 				d.LeftOut++
 				continue
@@ -233,18 +263,10 @@ func (s *Service) build(ctx context.Context, scope models.Scope, views []checkin
 		if m.Minor == 0 {
 			continue
 		}
-		shares := mix[a.ID]
-		if len(shares) == 0 {
-			c, err := s.Default(ctx, a.Account)
-			if err != nil {
-				return Distribution{}, err
-			}
-			shares = []models.AssetShare{{AssetClass: c, ShareBP: 10000}}
-		}
 		left := m.Minor
-		for j, sh := range shares {
+		for j, sh := range a.shares {
 			part := m.Minor * sh.ShareBP / 10000
-			if j == len(shares)-1 {
+			if j == len(a.shares)-1 {
 				part = left // the rounding remainder goes to the last row
 			}
 			left -= part
@@ -259,5 +281,5 @@ func (s *Service) build(ctx context.Context, scope models.Scope, views []checkin
 			d.Slices[i].BP = (d.Slices[i].Total*10000*2 + d.Total) / (d.Total * 2)
 		}
 	}
-	return d, nil
+	return d
 }

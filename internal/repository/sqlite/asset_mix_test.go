@@ -306,3 +306,29 @@ func TestAssetMix_T96_10_Backup(t *testing.T) {
 		t.Errorf("%d rows after restore, want 1", n)
 	}
 }
+
+// History counts an account in the months it had a balance, even if archived since (it matches net worth); Distribution does not.
+func TestAssetMix_History_ArchivedAccount(t *testing.T) {
+	m := newMixEnv(t)
+	ctx := context.Background()
+	sep := map[models.ID]int64{}
+	for n := range fixtureRupees {
+		sep[m.acc[n]] = 0
+	}
+	sep[m.acc["savings"]], sep[m.acc["fd"]] = 40000, 60000
+	m.check(t, m.sir.ID, "2026-09-30", sep)
+	if err := m.led.ArchiveAccount(ctx, m.acc["fd"]); err != nil {
+		t.Fatal(err)
+	}
+	sir := scopeOf(t, m.sir.ID)
+	h, err := m.svc.History(ctx, sir, "2026-10", 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantTotals(t, h[0], map[string]int64{"cash": 40000, "debt": 60000})
+	d, err := m.svc.Distribution(ctx, sir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantTotals(t, d, map[string]int64{"cash": 40000})
+}
