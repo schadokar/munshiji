@@ -45,6 +45,7 @@ type SummaryPage struct {
 	Avg        *SummaryRow // monthly average of the counted months; nil under two months
 	TotalLabel string
 	Chart      ChartBars
+	Mix        *MixChart // asset mix over the same months as the rows; nil when nothing is counted
 }
 
 type PickOpt struct {

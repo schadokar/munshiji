@@ -19,6 +19,14 @@
   <div id="bars" role="img" aria-label="Money in, money out, invested and cash left per month"></div>
   <script type="application/json" id="bars-data">{{.Chart}}</script>
 </div>
+{{with .Mix}}
+<div class="card panel" data-testid="asset-mix">
+  <h3 class="cardtitle">Asset mix{{template "info" dict "ID" "rep-mix" "Label" "Asset mix" "Text" "Uses today's class for every month."}}</h3>
+  <div class="legend">{{range .Series}}<span><i class="sq" style="background:{{.Colour}}"></i>{{.Name}}</span>{{end}}</div>
+  <div id="mixbars" role="img" aria-label="Asset mix per month, by class"></div>
+  <script type="application/json" id="mixbars-data">{{.}}</script>
+</div>
+{{end}}
 <div class="card tablecard">
   <table class="rtable">
     <thead data-testid="sum-head"><tr><th>Month</th><th>Money in{{template "info" dict "ID" "rep-in" "Label" "Money in" "Text" `Money in = income + withdrawals + money lent repaid`}}</th><th>Money out{{template "info" dict "ID" "rep-out" "Label" "Money out" "Text" `Money out = Money in − Invested − Cash left

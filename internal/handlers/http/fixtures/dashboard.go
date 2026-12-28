@@ -123,6 +123,7 @@ func Dashboard(scope string, month time.Time) view.DashboardPage {
 	}
 	fillNetWorth(&pg, scope)
 	fillGoals(&pg, scope)
+	pg.AssetMix = AssetMix()
 	return pg
 }
 
