@@ -787,7 +787,8 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
 }
 
 /* spinner inside a button while its htmx request runs (D-138) */
-.spinner{display:none;width:12px;height:12px;margin-right:6px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;vertical-align:-2px;animation:spin .8s linear infinite}
-.htmx-request>.spinner{display:inline-block}
+/* button-scoped so a wrapping .field (whose spans are display:block) can't show it */
+button>.spinner{display:none;width:12px;height:12px;margin:0 6px 0 0;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;vertical-align:-2px;animation:spin .8s linear infinite}
+button.htmx-request>.spinner{display:inline-block}
 @keyframes spin{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.spinner{animation-duration:2.4s}}
+@media (prefers-reduced-motion:reduce){button>.spinner{animation-duration:2.4s}}
