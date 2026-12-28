@@ -107,3 +107,14 @@ func TestBalanceDelta(t *testing.T) {
 		}
 	}
 }
+
+// T-92.21: the centre node is grey, not black; flow colours stay.
+func TestSankeyCentreColour(t *testing.T) {
+	d, _ := BuildSankey([]Line{{"Salary", 100}}, []FlowLine{{"Invested", 100, "invested"}})
+	if got := d.Nodes[0].Colour; got != "#71717a" {
+		t.Errorf("centre colour %q", got)
+	}
+	if d.Nodes[1].Colour != "#34d399" || d.Nodes[2].Colour != "#818cf8" {
+		t.Errorf("flow colours changed: %q %q", d.Nodes[1].Colour, d.Nodes[2].Colour)
+	}
+}

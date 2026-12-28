@@ -1,6 +1,6 @@
 import { test, expect } from '../fixtures';
 import { archiveAccounts } from '../lib/cleanup';
-import { checkinDate, htmxIdle, profileId } from '../lib/ui';
+import { checkinDate, htmxIdle, profileId, smallText } from '../lib/ui';
 
 // T-35: the production polish pass (D-071). Computed styles, not pixels.
 test.afterAll(async ({ baseURL }, info) => archiveAccounts(baseURL!, info.project.name));
@@ -98,7 +98,7 @@ test('T-35.6 check-ins list and commitments: 14px text, ink links, padded empty 
   if (await empty.count()) expect(parseInt(await css(empty, 'padding-top'))).toBeGreaterThanOrEqual(24);
 });
 
-test('T-35.7 Loans: Gap is neutral at 0 and Sanctioned shows whole rupees', async ({ page }) => {
+test('T-35.7 Loans: Schedule variance is neutral at 0 and Sanctioned shows whole rupees', async ({ page }) => {
   await page.goto('/loans');
   const n = await page.locator('[data-testid="loan-item"]').count();
   for (let i = 0; i < n; i++) {
@@ -136,8 +136,8 @@ test('T-34.1 refined by D-071: neutral surfaces, near-black primary, Inter', asy
   expect(await css(page.locator('body'), 'background-color')).toBe('rgb(247, 247, 248)');
   expect(await css(page.locator('body'), 'color')).toBe('rgb(24, 24, 27)');
   expect(await css(page.locator('.card').first(), 'background-color')).toBe('rgb(255, 255, 255)');
-  expect(await css(page.locator('#add'), 'background-color')).toBe('rgb(24, 24, 27)');
-  expect(await css(page.locator('#add'), 'color')).toBe('rgb(255, 255, 255)');
+  expect(await css(page.locator('[data-testid=snapshot-btn]'), 'background-color')).toBe('rgb(24, 24, 27)'); // T-92.1: + Add account is secondary now
+  expect(await css(page.locator('[data-testid=snapshot-btn]'), 'color')).toBe('rgb(255, 255, 255)');
   expect(await css(page.locator('body'), 'font-family')).toMatch(/^Inter/);
 });
 
@@ -202,4 +202,17 @@ test('Add account: blank Current shows the inline error, not the browser bubble'
   await expect(err).toBeVisible();
   // the field is outlined in red; a field without an error keeps the normal border
   expect(await css(page.locator('#drawer input[name=current]'), 'border-top-color')).not.toBe(await css(page.locator('#drawer input[name=name]'), 'border-top-color'));
+});
+
+// T-92.24: no visible text under 12px on any page.
+test('T-92.24 no visible text computes to under 12px', async ({ page }) => {
+  const sections = ['mylogin', 'profiles', 'tags', 'categories', 'logins', 'backup', 'market'];
+  const small: string[] = [];
+  for (const p of ['/', '/accounts', '/accounts?tab=history', '/loans', '/goals', '/reports', '/reports?tab=timeline', '/commitments', '/insights', '/settings',
+    ...sections.map((s) => `/settings/${s}`), form()]) {
+    await page.goto(p);
+    await htmxIdle(page);
+    for (const t of await smallText(page)) small.push(`${p} ${t}`);
+  }
+  expect(small).toEqual([]);
 });

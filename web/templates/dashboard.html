@@ -26,6 +26,7 @@
   {{range .KPIs}}{{template "kpi" .}}{{end}}
   <div class="card kpi"><div class="label"><i class="sq" style="background:var(--cash)"></i>{{icon "piggy-bank"}}Savings rate</div>
     <div class="value" data-testid="kpi-rate">{{.SavingsRate}}%</div>
+    {{with .RateDelta}}<div class="delta {{$.RateDeltaClass}}" data-testid="kpi-rate-delta">{{.}}</div>{{end}}
     <div class="delta muted">(invested + cash left) ÷ money in</div></div>
   {{end}}
 </div>
@@ -62,7 +63,7 @@
     {{range .Goals}}
     <div class="gitem" data-testid="goal">
       <div class="gtop"><span class="gname">{{.Name}}</span><span>{{.Pct}}%</span></div>
-      <div class="bar"><i style="width:{{.Pct}}%{{if .Done}};background:var(--income){{end}}"></i></div>
+      <div class="bar"><i style="width:{{.Pct}}%;background:{{.Colour}}"></i></div>
       <div class="muted">{{inrShort .Current}} of {{inrShort .Target}} · {{if .Done}}achieved{{else if .Date}}{{.Date}}{{else}}no target date{{end}} · {{.Members}}</div>
     </div>
     {{else}}<p class="empty">No goals for this Scope.</p>{{end}}

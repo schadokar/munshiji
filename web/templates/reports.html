@@ -8,6 +8,7 @@
   <form method="get" action="/reports" class="range"><input type="hidden" name="tab" value="summary">
     <label>From <input type="text" data-pick="month" pattern="\d{4}-\d{2}" placeholder="YYYY-MM" inputmode="numeric" autocomplete="off" name="from" value="{{.Summary.From}}"></label>
     <label>To <input type="text" data-pick="month" pattern="\d{4}-\d{2}" placeholder="YYYY-MM" inputmode="numeric" autocomplete="off" name="to" value="{{.Summary.To}}"></label><button type="submit" class="applybtn">Apply</button></form>
+  <span class="seg">{{range .Summary.Presets}}<a{{if .On}} class="on"{{end}} data-testid="preset-{{.ID}}" href="/reports?tab=summary&from={{.From}}&to={{.To}}">{{.Label}}</a>{{end}}</span>
   {{end}}
 </div>
 
@@ -34,7 +35,7 @@ cash = bank + cash in hand + wallets; credit cards and money lent are not cash`}
     </tbody>
     {{if .Total.HasData}}<tfoot><tr class="mo" data-testid="sum-total">
       <td>{{.TotalLabel}}</td>{{template "sumcells" .Total}}
-    </tr></tfoot>{{end}}
+    </tr>{{with .Avg}}<tr class="mo" data-testid="sum-avg"><td>Monthly avg</td>{{template "sumcells" .}}</tr>{{end}}</tfoot>{{end}}
   </table>
 </div>
 <p class="muted note2">Every month: Money in = Money out + Invested + Cash left. Months without a check-in are marked and left out of the totals.</p>

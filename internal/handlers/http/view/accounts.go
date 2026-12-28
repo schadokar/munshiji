@@ -19,7 +19,8 @@ type AcctRow struct {
 	Metric     string
 	MetricGood bool
 	// Kids is set on a brokerage with holdings: its Cash line, then each holding (D-065).
-	Kids []AcctRow
+	Kids     []AcctRow
+	Holdings string // "2 holdings", with Kids
 }
 
 type AcctGroup struct {
@@ -35,8 +36,9 @@ type AcctGroup struct {
 }
 
 type AcctSheet struct {
-	Solo   bool // single-profile Scope: no Owner column
-	Liab   bool // liabilities: Sanctioned/Limit, Outstanding, % instead of Invested, Current, Gain
+	Solo   bool   // single-profile Scope: no Owner column
+	Change string // header of the Change column, naming the month the changes compare with
+	Liab   bool   // liabilities: Sanctioned/Limit, Outstanding, % instead of Invested, Current, Gain
 	Title  string
 	Total  int64
 	Groups []AcctGroup

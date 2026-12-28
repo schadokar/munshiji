@@ -49,7 +49,14 @@ type LoanDetail struct {
 	DownDate                     time.Time
 }
 
+// LoansTotal is what the Scope still owes and pays a month, in base currency (D-140).
+type LoansTotal struct {
+	Outstanding, EMI int64
+	LeftOut          int // loans with no rate to base yet
+}
+
 type LoansPage struct {
+	Total *LoansTotal // nil without loans
 	Items []LoanItem
 	Sel   *LoanDetail // nil when the Scope has no loans
 }

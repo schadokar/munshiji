@@ -48,12 +48,13 @@ func (s *Server) reportsPage(w http.ResponseWriter, r *http.Request, c *reqCtx) 
 func (s *Server) summaryPage(r *http.Request, c *reqCtx, fromText, toText string) (view.SummaryPage, error) {
 	ctx := r.Context()
 	now := s.Clock.Now().UTC()
-	to := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.UTC)
+	latest := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.UTC)
 	if all, err := s.Checkins.List(ctx, c.Scope, "", ""); err != nil {
 		return view.SummaryPage{}, err
 	} else if len(all) > 0 {
-		to, _ = time.Parse("2006-01", all[len(all)-1].CheckedOn[:7])
+		latest, _ = time.Parse("2006-01", all[len(all)-1].CheckedOn[:7])
 	}
+	to := latest
 	if t, err := time.Parse("2006-01", toText); err == nil {
 		to = t
 	}
@@ -65,6 +66,18 @@ func (s *Server) summaryPage(r *http.Request, c *reqCtx, fromText, toText string
 		return view.SummaryPage{}, fmt.Errorf("choose a range of at most 24 months, from before to: %w", models.ErrInvalid)
 	}
 	pg := view.SummaryPage{From: from.Format("2006-01"), To: to.Format("2006-01")}
+	fy := latest.AddDate(0, -(int(latest.Month())+8)%12, 0) // this financial year's April: year to date, no empty future months
+	for _, p := range []struct {
+		id, label string
+		from      time.Time
+	}{{"3m", "3M", latest.AddDate(0, -2, 0)}, {"6m", "6M", latest.AddDate(0, -5, 0)}, {"1y", "1Y", latest.AddDate(0, -11, 0)}, {"fy", "FY", fy}} {
+		pr := view.Preset{ID: p.id, Label: p.label, From: p.from.Format("2006-01"), To: latest.Format("2006-01")}
+		pr.On = pr.From == pg.From && pr.To == pg.To
+		for _, q := range pg.Presets {
+			pr.On = pr.On && !q.On // only the first match is marked
+		}
+		pg.Presets = append(pg.Presets, pr)
+	}
 	sum, err := s.Report.MonthlySummary(ctx, c.Scope, pg.From, pg.To)
 	if err != nil {
 		return pg, err
@@ -109,6 +122,9 @@ func (s *Server) summaryPage(r *http.Request, c *reqCtx, fromText, toText string
 	pg.TotalLabel = fmt.Sprintf("%d months", months)
 	if months == 1 {
 		pg.TotalLabel = "1 month"
+	}
+	if months >= 2 {
+		pg.Avg = monthlyAvg(pg.Total, months)
 	}
 	lakh := int64(10_000_000) // Rs 1 lakh in paise
 	chart.Interval = lakh
@@ -196,4 +212,21 @@ func (s *Server) timelinePage(r *http.Request, c *reqCtx, selID string) (view.Ti
 		t.Chart.Values = append(t.Chart.Values, x.Value)
 	}
 	return pg, nil
+}
+
+// monthlyAvg is the total over the counted months, in whole rupees. Money in, Invested, Cash left and EMI are rounded
+// and Money out and Other follow by subtraction, so Money in = Money out + Invested + Cash left still holds (D-139).
+func monthlyAvg(t view.SummaryRow, months int) *view.SummaryRow {
+	whole := func(paise int64) int64 { // nearest rupee, halves away from zero
+		d := int64(months) * 100
+		if paise < 0 {
+			return -((-paise + d/2) / d * 100)
+		}
+		return (paise + d/2) / d * 100
+	}
+	a := view.SummaryRow{HasData: true, NoPct: t.NoPct, MoneyIn: whole(t.MoneyIn), Invested: whole(t.Invested), CashLeft: whole(t.CashLeft), EMI: whole(t.EMI),
+		OutPct: t.OutPct, InvPct: t.InvPct, CashPct: t.CashPct}
+	a.MoneyOut = a.MoneyIn - a.Invested - a.CashLeft
+	a.Other = a.MoneyOut - a.EMI
+	return &a
 }

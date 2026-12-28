@@ -2,6 +2,7 @@ package view
 
 import (
 	"fmt"
+	"html/template"
 	"math"
 )
 
@@ -22,7 +23,7 @@ type FlowLine struct {
 // Flow colours (D-039); the same values live in app.css as variables.
 var kindColour = map[string]string{
 	"income": "#34d399", "spending": "#fb7185", "untracked": "#e2e8f0",
-	"loans": "#fbbf24", "invested": "#818cf8", "cash": "#2dd4bf", "total": "#18181b",
+	"loans": "#fbbf24", "invested": "#818cf8", "cash": "#2dd4bf", "total": "#71717a",
 }
 
 type SankeyNode struct {
@@ -111,6 +112,7 @@ type GoalRow struct {
 	Pct                 int
 	Current, Target     int64
 	Done                bool
+	Colour              template.CSS // the band colour, as on the Goals page (D-080)
 }
 
 // NetWorthSeries is the 12-month trend, values in paise; Values is assets minus liabilities.
@@ -167,6 +169,7 @@ type DashboardPage struct {
 	BalanceKPIs               []KPI // net worth, assets, liabilities: always shown
 	KPIs                      []KPI // income, spent
 	SavingsRate               int
+	RateDelta, RateDeltaClass string      // change vs last month in points; empty when either month has no rate
 	Sankey                    *SankeyData // nil when there is a warning
 	Warning, WarningHref      string
 	NWSeries                  NetWorthSeries

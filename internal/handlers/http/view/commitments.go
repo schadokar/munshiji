@@ -2,9 +2,9 @@ package view
 
 // CommitmentRow is one line of the Commitments page. Money is in paise.
 type CommitmentRow struct {
-	ID, Name, Owner, Type, Account, Due string
-	Amount                              int64
-	Autopay, Active                     bool
+	ID, Name, Owner, Type, Colour, Account, Due string
+	Amount                                      int64
+	Autopay, Active                             bool
 }
 
 type CommitmentsPage struct {
