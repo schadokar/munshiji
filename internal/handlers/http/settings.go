@@ -425,6 +425,9 @@ func (s *Server) archiveProfile(w http.ResponseWriter, r *http.Request, c *reqCt
 		}
 		return s.Household.UnarchiveProfile(r.Context(), id)
 	})
+	if errors.Is(err, models.ErrConflict) {
+		return s.renderSettings(w, r, c, http.StatusConflict, "profiles", func(p *view.SettingsPage) { p.Error = cleanMessage(err) })
+	}
 	if err != nil {
 		return err
 	}

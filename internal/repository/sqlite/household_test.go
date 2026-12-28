@@ -269,3 +269,24 @@ func TestScope_T93_03_LastIncludedStays(t *testing.T) {
 		t.Fatalf("exclude with only an archived peer: %v", err)
 	}
 }
+
+// T-93.3b: archiving the last included profile is refused while others are active; alone it is allowed.
+func TestScope_T93_03b_ArchiveLastIncluded(t *testing.T) {
+	svc, _ := newHousehold(t)
+	ctx := context.Background()
+	arjun, _ := svc.CreateProfile(ctx, "Arjun")
+	meera, _ := svc.CreateProfile(ctx, "Meera")
+	svc.ExcludeProfile(ctx, meera.ID)
+	if err := svc.ArchiveProfile(ctx, arjun.ID); !errors.Is(err, models.ErrConflict) {
+		t.Fatalf("archive last included: %v", err)
+	}
+	if got := ids(svc.Household(ctx)); len(got) != 1 {
+		t.Fatalf("household = %v", got)
+	}
+	if err := svc.ArchiveProfile(ctx, meera.ID); err != nil { // the excluded one can go
+		t.Fatal(err)
+	}
+	if err := svc.ArchiveProfile(ctx, arjun.ID); err != nil { // the very last active profile: as before
+		t.Fatalf("archive alone: %v", err)
+	}
+}

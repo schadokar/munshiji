@@ -131,3 +131,12 @@ func TestHouseholdExclude_T93_07_Settings(t *testing.T) {
 		t.Errorf("archived row = %q", t2)
 	}
 }
+
+func TestHouseholdExclude_T93_03b_ArchiveLastIncluded(t *testing.T) {
+	e := newSeeded(t)
+	e.setIn(e.priya.ID, "0")
+	resp, body := e.post("/settings/profiles/archive", url.Values{"id": {string(e.sir.ID)}, "archived": {"1"}})
+	if resp.StatusCode != 409 || !strings.Contains(text(doc(t, body), `[data-testid=error]`), "include another profile first") {
+		t.Errorf("archive last included = %d", resp.StatusCode)
+	}
+}

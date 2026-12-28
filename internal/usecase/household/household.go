@@ -103,12 +103,36 @@ func (s *Service) RenameProfile(ctx context.Context, id models.ID, name string) 
 	return s.profiles.RenameProfile(ctx, id, name, s.clock.Now())
 }
 
+// ArchiveProfile refuses to leave other active profiles with an empty Household (D-141).
 func (s *Service) ArchiveProfile(ctx context.Context, id models.ID) error {
+	included, others, err := s.othersIncluded(ctx, id)
+	if err != nil {
+		return err
+	}
+	if others > 0 && included == 0 {
+		return errLastIncluded
+	}
 	return s.profiles.SetProfileArchived(ctx, id, true, s.clock.Now())
 }
 
 func (s *Service) UnarchiveProfile(ctx context.Context, id models.ID) error {
 	return s.profiles.SetProfileArchived(ctx, id, false, s.clock.Now())
+}
+
+var errLastIncluded = fmt.Errorf("the Household needs at least one included profile; include another profile first: %w", models.ErrConflict)
+
+// othersIncluded counts the active profiles other than id, and how many of them are included.
+func (s *Service) othersIncluded(ctx context.Context, id models.ID) (included, others int, err error) {
+	active, err := s.profiles.ListProfiles(ctx, false)
+	for _, p := range active {
+		if p.ID != id {
+			others++
+			if p.InHousehold {
+				included++
+			}
+		}
+	}
+	return included, others, err
 }
 
 // IncludeProfile puts a profile back in the Household Scope (D-141).
@@ -118,18 +142,12 @@ func (s *Service) IncludeProfile(ctx context.Context, id models.ID) error {
 
 // ExcludeProfile leaves a profile out of the Household Scope; the last included active one stays (D-141).
 func (s *Service) ExcludeProfile(ctx context.Context, id models.ID) error {
-	active, err := s.profiles.ListProfiles(ctx, false)
+	included, _, err := s.othersIncluded(ctx, id)
 	if err != nil {
 		return err
 	}
-	others := 0
-	for _, p := range active {
-		if p.ID != id && p.InHousehold {
-			others++
-		}
-	}
-	if others == 0 {
-		return fmt.Errorf("the Household needs at least one included profile: %w", models.ErrConflict)
+	if included == 0 {
+		return errLastIncluded
 	}
 	return s.profiles.SetProfileInHousehold(ctx, id, false, s.clock.Now())
 }
