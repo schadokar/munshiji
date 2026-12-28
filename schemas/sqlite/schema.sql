@@ -302,4 +302,12 @@ CREATE TABLE IF NOT EXISTS insight_emergency_accounts (
   account_id TEXT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE
 ) STRICT;
 
+-- Asset class override (D-143): rows per account add up to 10000 (usecase). No rows = resolve from the catalogue and pack.
+CREATE TABLE IF NOT EXISTS account_asset_mix (
+  account_id  TEXT NOT NULL REFERENCES accounts(id),
+  asset_class TEXT NOT NULL CHECK (asset_class IN ('equity','intl_equity','debt','gold','cash')),
+  share_bp    INTEGER NOT NULL CHECK (share_bp > 0 AND share_bp <= 10000),
+  PRIMARY KEY (account_id, asset_class)
+) STRICT;
+
 -- End of P1 schema. F-4 summary is read-only; packs/overlay and backups are files.

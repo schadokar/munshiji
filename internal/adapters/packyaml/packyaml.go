@@ -97,6 +97,25 @@ func (d doc) oneOf(m map[string]*yaml.Node, path, key, val string, allowed ...st
 	return nil
 }
 
+// assetClasses are the stored asset classes (D-143).
+var assetClasses = []string{"equity", "intl_equity", "debt", "gold", "cash"}
+
+// mfCategories reads the catalogue category -> asset class map.
+func (d doc) mfCategories(n *yaml.Node) (map[string]string, error) {
+	if n.Kind != yaml.MappingNode {
+		return nil, d.errf(n, "mf_categories", "expected a mapping")
+	}
+	out := map[string]string{}
+	for i := 0; i < len(n.Content); i += 2 {
+		k, v := n.Content[i], n.Content[i+1]
+		if !slices.Contains(assetClasses, v.Value) {
+			return nil, d.errf(v, "mf_categories."+k.Value, "unknown value %q (want one of %v)", v.Value, assetClasses)
+		}
+		out[k.Value] = v.Value
+	}
+	return out, nil
+}
+
 func (d doc) kinds(n *yaml.Node) ([]models.Kind, error) {
 	items, err := d.list(n, "kinds")
 	if err != nil {
@@ -106,7 +125,7 @@ func (d doc) kinds(n *yaml.Node) ([]models.Kind, error) {
 	seen := map[string]bool{}
 	for i, it := range items {
 		path := fmt.Sprintf("kinds[%d]", i)
-		m, err := d.mapping(it, path, "id", "label", "nature", "class", "catalogue", "requires_parent")
+		m, err := d.mapping(it, path, "id", "label", "nature", "class", "catalogue", "requires_parent", "asset_class")
 		if err != nil {
 			return nil, err
 		}
@@ -116,7 +135,7 @@ func (d doc) kinds(n *yaml.Node) ([]models.Kind, error) {
 			key string
 			req bool
 		}{{&k.ID, "id", true}, {&k.Label, "label", true}, {&k.Nature, "nature", true},
-			{&k.Class, "class", true}, {&k.Catalogue, "catalogue", false}, {&k.RequiresParent, "requires_parent", false}} {
+			{&k.Class, "class", true}, {&k.Catalogue, "catalogue", false}, {&k.RequiresParent, "requires_parent", false}, {&k.AssetClass, "asset_class", false}} {
 			if *f.dst, err = d.str(m, it, path, f.key, f.req); err != nil {
 				return nil, err
 			}
@@ -125,6 +144,7 @@ func (d doc) kinds(n *yaml.Node) ([]models.Kind, error) {
 			d.oneOf(m, path, "nature", k.Nature, "asset", "liability"),
 			d.oneOf(m, path, "class", k.Class, "cash", "investment", "loan", "receivable"),
 			d.oneOf(m, path, "catalogue", k.Catalogue, "bank", "brokerage", "mf", "stock"),
+			d.oneOf(m, path, "asset_class", k.AssetClass, assetClasses...),
 		); err != nil {
 			return nil, err
 		}
@@ -193,7 +213,7 @@ func (d doc) tags(n *yaml.Node) ([]string, error) {
 
 func parsePack(file string, data []byte) (models.Pack, error) {
 	d := doc{file}
-	m, top, err := d.root(data, "market", "base_currency", "kinds", "categories", "tags")
+	m, top, err := d.root(data, "market", "base_currency", "kinds", "categories", "tags", "mf_categories")
 	if err != nil {
 		return models.Pack{}, err
 	}
@@ -218,7 +238,12 @@ func parsePack(file string, data []byte) (models.Pack, error) {
 		}
 	}
 	if m["tags"] != nil {
-		p.Tags, err = d.tags(m["tags"])
+		if p.Tags, err = d.tags(m["tags"]); err != nil {
+			return p, err
+		}
+	}
+	if m["mf_categories"] != nil {
+		p.MFCategories, err = d.mfCategories(m["mf_categories"])
 	}
 	return p, err
 }

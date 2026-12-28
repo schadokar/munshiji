@@ -25,6 +25,12 @@ type Account struct {
 	UpdatedAt       string
 }
 
+type AccountAssetMix struct {
+	AccountID  string
+	AssetClass string
+	ShareBp    int64
+}
+
 type AccountEntry struct {
 	ID        string
 	AccountID string
