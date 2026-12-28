@@ -174,3 +174,98 @@ func TestTags_T4_05(t *testing.T) {
 		t.Fatalf("archive unknown: %v", err)
 	}
 }
+
+// T-93.1: a database made before step 93 gains in_household at startup, every profile included.
+func TestProfiles_T93_01_ColumnAddedAtStartup(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "m.db")
+	db, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`ALTER TABLE profiles DROP COLUMN in_household`); err != nil { // back to the old shape
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`INSERT INTO profiles (id, name, created_at, updated_at) VALUES ('p1', 'Arjun', 'x', 'x')`); err != nil {
+		t.Fatal(err)
+	}
+	db.Close()
+	for range 2 { // the second open is a no-op
+		db, err = Open(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var in int
+		if err := db.QueryRow(`SELECT in_household FROM profiles WHERE id = 'p1'`).Scan(&in); err != nil || in != 1 {
+			t.Fatalf("existing profile in_household = %d, %v", in, err)
+		}
+		db.Close()
+	}
+	svc, _ := newHousehold(t)
+	svc.CreateProfile(context.Background(), "Meera")
+	ps, _ := svc.ListProfiles(context.Background(), false)
+	if len(ps) != 1 || !ps[0].InHousehold {
+		t.Errorf("new profile = %+v", ps)
+	}
+}
+
+func ids(sc models.Scope, err error) []models.ID {
+	if err != nil {
+		return nil
+	}
+	return sc.IDs()
+}
+
+// T-93.2
+func TestScope_T93_02_ExcludeAndInclude(t *testing.T) {
+	svc, _ := newHousehold(t)
+	ctx := context.Background()
+	arjun, _ := svc.CreateProfile(ctx, "Arjun")
+	meera, _ := svc.CreateProfile(ctx, "Meera")
+	if err := svc.ExcludeProfile(ctx, meera.ID); err != nil {
+		t.Fatal(err)
+	}
+	if got := ids(svc.Household(ctx)); len(got) != 1 || got[0] != arjun.ID {
+		t.Fatalf("household = %v", got)
+	}
+	if got := ids(svc.ActiveScope(ctx)); len(got) != 2 {
+		t.Fatalf("active scope = %v", got)
+	}
+	if got := ids(svc.Profile(ctx, meera.ID)); len(got) != 1 {
+		t.Fatalf("excluded profile's own scope = %v", got)
+	}
+	svc.IncludeProfile(ctx, meera.ID)
+	if got := ids(svc.Household(ctx)); len(got) != 2 {
+		t.Fatalf("after include = %v", got)
+	}
+	// archived stays out whatever its flag; unarchiving an excluded profile keeps it excluded
+	svc.ExcludeProfile(ctx, meera.ID)
+	svc.ArchiveProfile(ctx, meera.ID)
+	svc.UnarchiveProfile(ctx, meera.ID)
+	if got := ids(svc.Household(ctx)); len(got) != 1 {
+		t.Fatalf("after unarchive = %v", got)
+	}
+	if err := svc.IncludeProfile(ctx, "nope"); !errors.Is(err, models.ErrNotFound) {
+		t.Errorf("include unknown: %v", err)
+	}
+}
+
+// T-93.3
+func TestScope_T93_03_LastIncludedStays(t *testing.T) {
+	svc, _ := newHousehold(t)
+	ctx := context.Background()
+	arjun, _ := svc.CreateProfile(ctx, "Arjun")
+	meera, _ := svc.CreateProfile(ctx, "Meera")
+	svc.ExcludeProfile(ctx, meera.ID)
+	if err := svc.ExcludeProfile(ctx, arjun.ID); !errors.Is(err, models.ErrConflict) {
+		t.Fatalf("exclude last: %v", err)
+	}
+	if got := ids(svc.Household(ctx)); len(got) != 1 || got[0] != arjun.ID {
+		t.Fatalf("flag changed: %v", got)
+	}
+	// an archived included profile doesn't count as included
+	svc.IncludeProfile(ctx, meera.ID)
+	svc.ArchiveProfile(ctx, meera.ID)
+	if err := svc.ExcludeProfile(ctx, arjun.ID); !errors.Is(err, models.ErrConflict) {
+		t.Fatalf("exclude with only an archived peer: %v", err)
+	}
+}

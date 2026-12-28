@@ -44,6 +44,9 @@ func applySchema(db *sql.DB) error {
 	if err := addMilestone(db); err != nil {
 		return err
 	}
+	if err := addInHousehold(db); err != nil {
+		return err
+	}
 	return rebuildCatalogue(db)
 }
 
@@ -94,6 +97,16 @@ func addMilestone(db *sql.DB) error {
 		return err
 	}
 	_, err := db.Exec(`ALTER TABLE goals ADD COLUMN milestone_amount INTEGER CHECK (milestone_amount > 0 AND milestone_amount < target_amount)`)
+	return err
+}
+
+// addInHousehold adds profiles.in_household to a database made before step 93 (D-141); existing profiles stay included.
+func addInHousehold(db *sql.DB) error {
+	var n int
+	if err := db.QueryRow(`SELECT count(*) FROM pragma_table_info('profiles') WHERE name = 'in_household'`).Scan(&n); err != nil || n > 0 {
+		return err
+	}
+	_, err := db.Exec(`ALTER TABLE profiles ADD COLUMN in_household INTEGER NOT NULL DEFAULT 1 CHECK (in_household IN (0,1))`)
 	return err
 }
 

@@ -9,11 +9,11 @@ type SetMenu struct {
 }
 
 // SetRow is one line of the Profiles, Tags and Categories lists. EditHref opens the edit drawer;
-// the archive button posts Hidden to ArchiveAction.
+// the archive button posts Hidden to ArchiveAction; HouseholdAction (profiles only, "" = none) does the same for Include/Exclude.
 type SetRow struct {
-	Name, Icon, Meta, EditHref, ArchiveAction string
-	Archived                                  bool
-	Hidden                                    []Pair
+	Name, Icon, Meta, EditHref, ArchiveAction, HouseholdAction string
+	Archived, Excluded                                         bool
+	Hidden                                                     []Pair
 }
 
 type LoginRow struct {
@@ -44,14 +44,14 @@ type MarketInfo struct{ Market, Currency, Pack, Catalogue, App, Overlay string }
 
 // SettingsPage is the Settings shell plus one section's content.
 type SettingsPage struct {
-	Section, Heading, AddLabel, AddHref, Note, CatType string
-	Owner, Explicit                                    bool // Explicit: the URL named the section
-	Menu                                               []SetMenu
-	Rows                                               []SetRow
-	Logins                                             []LoginRow
-	My                                                 MyLogin
-	Backup                                             BackupInfo
-	Market                                             MarketInfo
+	Section, Heading, AddLabel, AddHref, Note, CatType, Error string
+	Owner, Explicit                                           bool // Explicit: the URL named the section
+	Menu                                                      []SetMenu
+	Rows                                                      []SetRow
+	Logins                                                    []LoginRow
+	My                                                        MyLogin
+	Backup                                                    BackupInfo
+	Market                                                    MarketInfo
 }
 
 // SettingsDrawer is the add/edit drawer shared by Profiles, Tags, Categories and Logins.
