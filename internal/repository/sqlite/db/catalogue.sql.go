@@ -27,18 +27,20 @@ func (q *Queries) DeactivateStaleCatalogue(ctx context.Context, arg DeactivateSt
 }
 
 const getCatalogueItem = `-- name: GetCatalogueItem :one
-SELECT id, market, type, code, isin, name, extra, active FROM catalogue_items WHERE id = ?
+SELECT id, market, type, code, isin, name, extra, scheme_type, category, active FROM catalogue_items WHERE id = ?
 `
 
 type GetCatalogueItemRow struct {
-	ID     string
-	Market string
-	Type   string
-	Code   string
-	Isin   sql.NullString
-	Name   string
-	Extra  sql.NullString
-	Active int64
+	ID         string
+	Market     string
+	Type       string
+	Code       string
+	Isin       sql.NullString
+	Name       string
+	Extra      sql.NullString
+	SchemeType sql.NullString
+	Category   sql.NullString
+	Active     int64
 }
 
 func (q *Queries) GetCatalogueItem(ctx context.Context, id string) (GetCatalogueItemRow, error) {
@@ -52,6 +54,8 @@ func (q *Queries) GetCatalogueItem(ctx context.Context, id string) (GetCatalogue
 		&i.Isin,
 		&i.Name,
 		&i.Extra,
+		&i.SchemeType,
+		&i.Category,
 		&i.Active,
 	)
 	return i, err
@@ -118,25 +122,28 @@ func (q *Queries) SetCatalogueVersion(ctx context.Context, arg SetCatalogueVersi
 }
 
 const upsertCatalogueItem = `-- name: UpsertCatalogueItem :exec
-INSERT INTO catalogue_items (id, market, type, code, isin, name, name_lc, extra, active, version, created_at, updated_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)
+INSERT INTO catalogue_items (id, market, type, code, isin, name, name_lc, extra, scheme_type, category, active, version, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)
 ON CONFLICT (id) DO UPDATE SET
   isin = excluded.isin, name = excluded.name, name_lc = excluded.name_lc, extra = excluded.extra,
+  scheme_type = excluded.scheme_type, category = excluded.category,
   active = 1, version = excluded.version, updated_at = excluded.updated_at
 `
 
 type UpsertCatalogueItemParams struct {
-	ID        string
-	Market    string
-	Type      string
-	Code      string
-	Isin      sql.NullString
-	Name      string
-	NameLc    string
-	Extra     sql.NullString
-	Version   string
-	CreatedAt string
-	UpdatedAt string
+	ID         string
+	Market     string
+	Type       string
+	Code       string
+	Isin       sql.NullString
+	Name       string
+	NameLc     string
+	Extra      sql.NullString
+	SchemeType sql.NullString
+	Category   sql.NullString
+	Version    string
+	CreatedAt  string
+	UpdatedAt  string
 }
 
 func (q *Queries) UpsertCatalogueItem(ctx context.Context, arg UpsertCatalogueItemParams) error {
@@ -149,6 +156,8 @@ func (q *Queries) UpsertCatalogueItem(ctx context.Context, arg UpsertCatalogueIt
 		arg.Name,
 		arg.NameLc,
 		arg.Extra,
+		arg.SchemeType,
+		arg.Category,
 		arg.Version,
 		arg.CreatedAt,
 		arg.UpdatedAt,

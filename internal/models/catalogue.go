@@ -9,7 +9,10 @@ type CatalogueItem struct {
 	ISIN   string
 	Name   string
 	Extra  string // AMC for mutual funds
-	Active bool
+	// Mutual funds only (D-143): equity, debt, hybrid, solution or other, and the SEBI category. "" = unknown.
+	SchemeType string
+	Category   string
+	Active     bool
 }
 
 // CatalogueSnapshot is one embedded catalogue release for a market.

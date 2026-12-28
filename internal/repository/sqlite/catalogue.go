@@ -44,6 +44,7 @@ func (s *CatalogueStore) Apply(ctx context.Context, snap models.CatalogueSnapsho
 		err := q.UpsertCatalogueItem(ctx, gen.UpsertCatalogueItemParams{
 			ID: it.ID, Market: it.Market, Type: it.Type, Code: it.Code,
 			Isin: nullable(it.ISIN), Name: it.Name, NameLc: strings.ToLower(it.Name), Extra: nullable(it.Extra),
+			SchemeType: nullable(it.SchemeType), Category: nullable(it.Category),
 			Version: snap.Version, CreatedAt: ts, UpdatedAt: ts,
 		})
 		if err != nil {
@@ -112,5 +113,5 @@ func (s *CatalogueStore) Item(ctx context.Context, id string) (models.CatalogueI
 		return models.CatalogueItem{}, notFound(err, "catalogue item")
 	}
 	return models.CatalogueItem{ID: r.ID, Market: r.Market, Type: r.Type, Code: r.Code, ISIN: r.Isin.String,
-		Name: r.Name, Extra: r.Extra.String, Active: r.Active == 1}, nil
+		Name: r.Name, Extra: r.Extra.String, SchemeType: r.SchemeType.String, Category: r.Category.String, Active: r.Active == 1}, nil
 }
