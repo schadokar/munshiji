@@ -81,6 +81,18 @@ func (s *Server) summaryPage(r *http.Request, c *reqCtx, fromText, toText string
 			missing = append(missing, p.Name)
 		}
 		row.MissingText = strings.Join(missing, ", ")
+		if len(m.Baselines) > 0 { // baseline check-ins carry balances only, no flows
+			row.Baseline = "baseline"
+			if len(m.Baselines) == m.Checkins {
+				row.HasData = false // every check-in is a baseline: the month is not counted
+			} else {
+				var names []string
+				for _, id := range m.Baselines {
+					names = append(names, c.ownerLabel(profileNames(c.Profiles)[id]))
+				}
+				row.Baseline += ": " + strings.Join(names, ", ")
+			}
+		}
 		pg.Rows = append([]view.SummaryRow{row}, pg.Rows...)
 		if !row.HasData {
 			continue
