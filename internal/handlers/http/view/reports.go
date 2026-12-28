@@ -2,10 +2,10 @@ package view
 
 // SummaryRow is one month of the monthly summary, in paise (D-139): Money in = Money out + Invested + Cash left.
 // Money out = EMI + Other. Percentages are of Money in; NoPct is set when there is none.
-// A month with no check-in in the Scope has HasData false.
+// A month with no check-in in the Scope, or only baselines, has HasData false.
 type SummaryRow struct {
-	Month, MissingText                         string
-	HasData, NoPct, Warning                    bool // Warning: some money out is negative
+	Month, MissingText, Baseline               string // Baseline: badge text; the month is not counted when every check-in is a baseline
+	HasData, NoPct, Warning                    bool   // Warning: some money out is negative
 	MoneyIn, Withdrawals, MoneyOut, EMI, Other int64
 	Invested, CashLeft, Card                   int64
 	OutPct, InvPct, CashPct                    int64

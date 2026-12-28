@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/PuerkitoBio/goquery"
+	"github.com/schadokar/munshiji/internal/models"
 )
 
 func TestReports_Summary(t *testing.T) {
@@ -53,16 +54,16 @@ func TestReports_Summary(t *testing.T) {
 	if !strings.Contains(oct.Text(), "no check-in: Shubham, Priya") || col(oct, "money-in") != "—" {
 		t.Errorf("Oct = %q", oct.Text())
 	}
-	// January is a baseline: it counts as a month with data but has no flows
-	if jan := rows.Eq(1); col(jan, "money-in") != "₹0" {
-		t.Errorf("Jan money in = %q", col(jan, "money-in"))
+	// January is a baseline (T-91.7): badged, no flows, not counted
+	if jan := rows.Eq(1); col(jan, "money-in") != "—" || !strings.Contains(jan.Find(".missing").Text(), "baseline") {
+		t.Errorf("Jan = %q", jan.Text())
 	}
 	total := d.Find(`[data-testid=sum-total]`)
-	if !strings.Contains(total.Text(), "2 months") || !strings.HasPrefix(col(total, "money-out"), "₹50,000") || col(total, "money-in") != "₹1,50,000" {
+	if !strings.Contains(total.Text(), "1 month") || strings.Contains(total.Text(), "2 months") || !strings.HasPrefix(col(total, "money-out"), "₹50,000") || col(total, "money-in") != "₹1,50,000" {
 		t.Errorf("total = %q", total.Text())
 	}
 	// the chart has the months with data
-	if data := d.Find(`#bars-data`).Text(); !strings.Contains(data, `"labels":["Jan","Feb"]`) || !strings.Contains(data, `"name":"Money out"`) || !strings.Contains(data, `"name":"Cash left"`) || strings.Contains(data, "Bills") {
+	if data := d.Find(`#bars-data`).Text(); !strings.Contains(data, `"labels":["Feb"]`) || !strings.Contains(data, `"name":"Money out"`) || !strings.Contains(data, `"name":"Cash left"`) || strings.Contains(data, "Bills") {
 		t.Errorf("chart data = %s", data)
 	}
 	// a range form
@@ -78,8 +79,70 @@ func TestReports_Summary(t *testing.T) {
 	// Priya's Scope: no data at all, all months marked
 	e.get("/scope?to=" + string(e.priya.ID))
 	d, _ = e.page("/reports")
-	if strings.Contains(d.Find(`[data-testid=sum-total]`).Text(), "2 months") || !strings.Contains(d.Find(`[data-testid=sum-total]`).Text(), "0 months") {
+	if d.Find(`[data-testid=sum-total]`).Length() != 0 { // T-91.9: no counted month, no total row
 		t.Errorf("Priya total = %q", d.Find(`[data-testid=sum-total]`).Text())
+	}
+}
+
+// T-91.7: on a one-profile Scope the baseline month has the bare badge and "—" cells, and the total counts only Feb.
+func TestReports_T91_07_BaselineMonth(t *testing.T) {
+	e := newSeeded(t)
+	e.get("/scope?to=" + string(e.sir.ID))
+	d, _ := e.page("/reports")
+	jan := d.Find(`[data-testid=sum-row]`).Eq(1)
+	if got := jan.Find(".missing").Text(); got != "baseline" {
+		t.Errorf("badge = %q", got)
+	}
+	for _, col := range []string{"money-in", "money-out", "invested", "cash"} {
+		if got := strings.TrimSpace(jan.Find(`[data-col=` + col + `]`).Text()); got != "—" {
+			t.Errorf("Jan %s = %q", col, got)
+		}
+	}
+	if got := text(d, `[data-testid=sum-total] td`); got != "1 month" {
+		t.Errorf("total label = %q", got)
+	}
+	if data := d.Find(`#bars-data`).Text(); !strings.Contains(data, `"labels":["Feb"]`) {
+		t.Errorf("chart = %s", data)
+	}
+}
+
+// T-91.8: Priya's first check-in (Feb) is a baseline, Sir's has flows: Feb counts and names her. Jan (Sir baseline, Priya absent) does not count.
+func TestReports_T91_08_MixedMonth(t *testing.T) {
+	e := newSeeded(t)
+	if _, err := e.deps.Checkins.Create(t.Context(), models.Checkin{ProfileID: e.priya.ID, CheckedOn: "2027-02-28",
+		Balances: []models.CheckinBalance{{AccountID: e.acc["SBI Savings"], Amount: rupees(300000)}}}); err != nil {
+		t.Fatal(err)
+	}
+	d, _ := e.page("/reports")
+	rows := d.Find(`[data-testid=sum-row]`)
+	feb := rows.First()
+	if got := feb.Find(".missing").Text(); got != "baseline: Priya" {
+		t.Errorf("Feb badge = %q", got)
+	}
+	if got := strings.TrimSpace(feb.Find(`[data-col=money-in]`).Text()); got != "₹1,50,000" {
+		t.Errorf("Feb money in = %q", got)
+	}
+	if got := text(d, `[data-testid=sum-total] td`); got != "1 month" {
+		t.Errorf("total label = %q", got)
+	}
+	if got := strings.TrimSpace(rows.Eq(5).Find(`[data-col=money-in]`).Text()); got != "—" || !strings.Contains(rows.Eq(5).Text(), "no check-in: Shubham, Priya") {
+		t.Errorf("Sep = %q", rows.Eq(5).Text())
+	}
+}
+
+// T-91.9: a range holding only the baseline month shows the badged row, no total row and an empty chart.
+func TestReports_T91_09_OnlyBaseline(t *testing.T) {
+	e := newSeeded(t)
+	e.get("/scope?to=" + string(e.sir.ID))
+	d, _ := e.page("/reports?tab=summary&from=2027-01&to=2027-01")
+	if d.Find(`[data-testid=sum-row]`).Length() != 1 || d.Find(`[data-testid=sum-row] .missing`).Text() != "baseline" {
+		t.Errorf("rows = %q", d.Find(`[data-testid=sum-row]`).Text())
+	}
+	if d.Find(`[data-testid=sum-total]`).Length() != 0 {
+		t.Error("total row shown")
+	}
+	if data := d.Find(`#bars-data`).Text(); strings.Contains(data, `"labels":["`) {
+		t.Errorf("chart = %s", data)
 	}
 }
 

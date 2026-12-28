@@ -83,19 +83,28 @@ func (f *fakes) MonthlySummary(_ context.Context, sc models.Scope, from, to stri
 }
 func (f *fakes) NetWorthSeries(_ context.Context, sc models.Scope, end string, months int) (out []report.NetWorthPoint, _ error) {
 	e, _ := time.Parse("2006-01", end)
+	last := map[models.ID]report.NetWorthPoint{} // like the real series, a month without a check-in carries the last one forward
 	for i := range months {
 		m := e.AddDate(0, i-(months-1), 0).Format("2006-01")
 		pt := report.NetWorthPoint{Month: m}
 		for _, p := range sc.IDs() {
-			pt.Assets += f.net[p][m].Assets
-			pt.Liabilities += f.net[p][m].Liabilities
+			if v, ok := f.net[p][m]; ok {
+				last[p] = v
+			}
+			pt.Assets += last[p].Assets
+			pt.Liabilities += last[p].Liabilities
 		}
 		out = append(out, pt)
 	}
 	return
 }
-func (f *fakes) AccountValues(context.Context, models.Scope) (report.AccountValues, error) {
-	av := report.AccountValues{ByAccount: map[models.ID]report.AccountValue{}}
+func (f *fakes) AccountValues(_ context.Context, sc models.Scope) (report.AccountValues, error) {
+	av := report.AccountValues{ByAccount: map[models.ID]report.AccountValue{}, AsOf: map[models.ID]string{}}
+	for _, p := range sc.IDs() { // latest check-in: the last month with a net worth point
+		for m := range f.net[p] {
+			av.AsOf[p] = max(av.AsOf[p], m+"-15")
+		}
+	}
 	for id, v := range f.balance {
 		av.ByAccount[id] = report.AccountValue{Value: v, HasValue: true}
 	}
@@ -438,5 +447,76 @@ func TestSavingsReturn_T83_3(t *testing.T) {
 	f.short(-200000, 100000) // negative start: 2 L debt, 1 L a month
 	if m := f.insights(t, A).Projection.Markers[0]; m.Months != 102 {
 		t.Errorf("negative start: %+v", m)
+	}
+}
+
+// netSeries sets a profile's net worth by month, in whole rupees of assets.
+func (f *fakes) netSeries(p models.ID, from string, rupees ...int64) {
+	f.net[p] = map[string]report.NetWorthPoint{}
+	t, _ := time.Parse("2006-01", from)
+	for i, v := range rupees {
+		f.net[p][t.AddDate(0, i, 0).Format("2006-01")] = report.NetWorthPoint{Assets: rs(v)}
+	}
+}
+
+// T-91.1, T-91.2: the clock says December but the last check-in is November: no flat December point.
+func TestEndMonth_T91_1(t *testing.T) {
+	f := setup()
+	f.netSeries(A, "2026-09", 800000, 900000, 1000000) // Sep - Nov; the fake would carry Nov into Dec
+	g := f.insights(t, A).Growth
+	if g.MoM != (models.Change{Minor: rs(100000), BP: 1111, OK: true}) {
+		t.Errorf("MoM = %+v", g.MoM)
+	}
+	if g.AvgMonthlyGain != rs(100000) { // (10,00,000 - 8,00,000) / 2, not / 3
+		t.Errorf("gain = %d", g.AvgMonthlyGain)
+	}
+}
+
+// T-91.3: Dec 2025 .. Nov 2026 is 11 months; a Dec 2026 check-in makes 12.
+func TestCAGRGate_T91_3(t *testing.T) {
+	f := setup()
+	f.netSeries(A, "2025-12", 500000, 500000, 500000, 500000, 500000, 500000, 500000, 500000, 500000, 500000, 500000, 1000000)
+	if g := f.insights(t, A).Growth; g.HasCAGR {
+		t.Errorf("11 months = %+v", g)
+	}
+	f.net[A]["2026-12"] = report.NetWorthPoint{Assets: rs(1000000)}
+	if g := f.insights(t, A).Growth; !g.HasCAGR {
+		t.Errorf("12 months = %+v", g)
+	}
+}
+
+// T-91.4: YoY compares with Nov 2025, and the projection history ends at Nov 2026.
+func TestYoYAndProjection_T91_4(t *testing.T) {
+	f := setup()
+	f.netSeries(A, "2025-11", 500000, 500000, 500000, 500000, 500000, 500000, 500000, 500000, 500000, 500000, 500000, 500000, 1000000)
+	in := f.insights(t, A)
+	if in.Growth.YoY != (models.Change{Minor: rs(500000), BP: 10000, OK: true}) {
+		t.Errorf("YoY = %+v", in.Growth.YoY)
+	}
+	if h := in.Projection.History; h[len(h)-1].Month != "2026-11" {
+		t.Errorf("history ends %s", h[len(h)-1].Month)
+	}
+}
+
+// T-91.5: Meera has no November check-in: the household ends at Nov with her October carried; her own Scope ends at Oct.
+func TestStaggered_T91_5(t *testing.T) {
+	f := setup()
+	f.net[A] = map[string]report.NetWorthPoint{"2026-10": {Assets: rs(600000)}, "2026-11": {Assets: rs(700000)}}
+	f.net[B] = map[string]report.NetWorthPoint{"2026-10": {Assets: rs(300000)}}
+	g := f.insights(t, A, B).Growth
+	if g.MoM != (models.Change{Minor: rs(100000), BP: 1111, OK: true}) {
+		t.Errorf("household MoM = %+v", g.MoM)
+	}
+	h := f.insights(t, A, B).Projection.History
+	if last := h[len(h)-1]; last.Month != "2026-11" || last.Minor != rs(1000000) {
+		t.Errorf("household history ends %+v", last)
+	}
+	h = f.insights(t, B).Projection.History
+	if h[len(h)-1].Month != "2026-10" {
+		t.Errorf("Meera history ends %s", h[len(h)-1].Month)
+	}
+	f.net = map[models.ID]map[string]report.NetWorthPoint{}
+	if in := f.insights(t, A); in.DebtAssets.Reason != "no check-ins" || len(in.Projection.History) != 0 {
+		t.Errorf("no check-ins = %+v", in.DebtAssets)
 	}
 }

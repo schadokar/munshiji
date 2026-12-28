@@ -25,15 +25,15 @@ EMI = loan EMIs paid; Other = the rest (card bills paid, other spends, money len
 cash = bank + cash in hand + wallets; credit cards and money lent are not cash`}}</th></tr></thead>
     <tbody>
     {{range .Rows}}<tr class="mo" data-testid="sum-row">
-      <td>{{.Month}}{{if .MissingText}}<span class="missing">no check-in: {{.MissingText}}</span>{{end}}{{if .Warning}}<span class="missing" data-testid="sum-warn" title="money out came out negative: an unrecorded income or withdrawal?">⚠ check</span>{{end}}</td>
+      <td>{{.Month}}{{if .MissingText}}<span class="missing">no check-in: {{.MissingText}}</span>{{end}}{{if .Baseline}}<span class="missing">{{.Baseline}}</span>{{end}}{{if .Warning}}<span class="missing" data-testid="sum-warn" title="money out came out negative: an unrecorded income or withdrawal?">⚠ check</span>{{end}}</td>
       {{if .HasData}}{{template "sumcells" .}}
       {{else}}
       <td data-col="money-in" data-label="Money in">—</td><td data-col="money-out" data-label="Money out">—</td><td data-col="invested" data-label="Invested">—</td><td data-col="cash" data-label="Cash left">—</td>
       {{end}}
     </tr>{{end}}
     </tbody>
-    {{with .Total}}<tfoot><tr class="mo" data-testid="sum-total">
-      <td>{{$.Summary.TotalLabel}}</td>{{template "sumcells" .}}
+    {{if .Total.HasData}}<tfoot><tr class="mo" data-testid="sum-total">
+      <td>{{.TotalLabel}}</td>{{template "sumcells" .Total}}
     </tr></tfoot>{{end}}
   </table>
 </div>

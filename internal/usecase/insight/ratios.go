@@ -115,7 +115,15 @@ func (s *Service) Insights(ctx context.Context, scope models.Scope) (models.Insi
 	in.EMIIncome = atMost(ratio(emi, avg, 10000, "no income"), a.EMIIncomeMaxBP)
 	in.SavingsRate = atLeast(ratio(saved, moneyIn, 10000, "no income"), a.SavingsRateMinBP)
 
-	pts, err := s.report.NetWorthSeries(ctx, scope, s.clock.Now().Format("2006-01"), seriesMonths)
+	var end string // the series ends at the latest check-in month, as the Dashboard does
+	for _, d := range vals.AsOf {
+		end = max(end, d[:7])
+	}
+	if end == "" {
+		in.DebtAssets = models.Ratio{Empty: true, Reason: "no check-ins"}
+		return in, nil
+	}
+	pts, err := s.report.NetWorthSeries(ctx, scope, end, seriesMonths)
 	if err != nil {
 		return in, err
 	}

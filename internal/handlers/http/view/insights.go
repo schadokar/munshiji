@@ -134,6 +134,9 @@ func NewInsights(in models.Insights, a models.Assumptions) InsightsPage {
 			c.Value, c.Status, c.Text = value, "ok", "✓ OK · target "+target
 		default:
 			c.Value, c.Status, c.Text = value, "short", "! Short · target "+target
+			if strings.HasPrefix(target, "≤") { // an "at most" target is missed by going over
+				c.Text = "! Above target · target " + target
+			}
 		}
 		pg.Ratios = append(pg.Ratios, c)
 	}
