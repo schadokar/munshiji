@@ -25,6 +25,12 @@ type Account struct {
 	UpdatedAt       string
 }
 
+type AccountAssetMix struct {
+	AccountID  string
+	AssetClass string
+	ShareBp    int64
+}
+
 type AccountEntry struct {
 	ID        string
 	AccountID string
@@ -39,19 +45,21 @@ type AccountEntry struct {
 }
 
 type CatalogueItem struct {
-	ID        string
-	Market    string
-	Type      string
-	Code      string
-	Isin      sql.NullString
-	Name      string
-	NameLc    string
-	Extra     sql.NullString
-	Active    int64
-	Version   string
-	Source    string
-	CreatedAt string
-	UpdatedAt string
+	ID         string
+	Market     string
+	Type       string
+	Code       string
+	Isin       sql.NullString
+	Name       string
+	NameLc     string
+	Extra      sql.NullString
+	SchemeType sql.NullString
+	Category   sql.NullString
+	Active     int64
+	Version    string
+	Source     string
+	CreatedAt  string
+	UpdatedAt  string
 }
 
 type Category struct {

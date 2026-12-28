@@ -56,6 +56,22 @@
     <div id="nwchart" role="img" aria-label="Net worth, assets and liabilities, 12 months"></div>
     <script type="application/json" id="nw-data">{{.NWSeries}}</script>
   </div>
+  {{with .AssetMix}}
+  <div class="card" data-testid="asset-mix">
+    <h3 class="cardtitle">{{icon "chart-pie"}}Asset mix<span class="muted"> · latest check-in</span></h3>
+    <div class="mixbody">
+      <div id="mixchart" role="img" aria-label="Asset mix by class"></div>
+      <script type="application/json" id="mix-data">{{.Donut}}</script>
+      <ul class="mixlegend">
+        {{range .Slices}}<li><details data-class="{{.Class}}" data-testid="mix-{{.Class}}">
+          <summary data-testid="mix-row"><i class="sq" style="background:{{.Colour}}"></i>{{.Name}} · {{inr .Total}} · {{.Pct}}%</summary>
+          <ul class="mixaccts">{{range .Holdings}}<li data-testid="mix-acct"><span>{{.Name}}</span><span>{{inr .Value}}{{if .SetClass}} <a href="/accounts" data-testid="set-class" hx-get="/accounts/{{.ID}}/edit" hx-target="#drawer-body">Set class</a>{{end}}</span></li>{{end}}</ul>
+        </details></li>{{end}}
+      </ul>
+    </div>
+    {{if .LeftOut}}<p class="muted" data-testid="mix-leftout">{{.LeftOut}} left out: no rate yet</p>{{end}}
+  </div>
+  {{end}}
 </div>
 <aside>
   <div class="card">

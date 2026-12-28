@@ -1,29 +1,38 @@
 # India market pack (D-008). Nature: asset | liability.
+# asset_class (D-143): equity | intl_equity | debt | gold | cash; absent = none.
 # Class: cash | investment | loan | receivable (D-032, D-047).
 market: in
 base_currency: INR
 
 kinds:
-  - {id: savings,          label: Savings account,   nature: asset,     class: cash, catalogue: bank}
-  - {id: current_account,  label: Current account,   nature: asset,     class: cash, catalogue: bank}
-  - {id: cash_in_hand,     label: Cash in hand,      nature: asset,     class: cash}
-  - {id: prepaid_wallet,   label: Prepaid wallet,    nature: asset,     class: cash}
+  - {id: savings,          label: Savings account,   nature: asset,     class: cash, catalogue: bank, asset_class: cash}
+  - {id: current_account,  label: Current account,   nature: asset,     class: cash, catalogue: bank, asset_class: cash}
+  - {id: cash_in_hand,     label: Cash in hand,      nature: asset,     class: cash, asset_class: cash}
+  - {id: prepaid_wallet,   label: Prepaid wallet,    nature: asset,     class: cash, asset_class: cash}
   - {id: credit_card,      label: Credit card,       nature: liability, class: cash}
-  - {id: brokerage,        label: Brokerage account, nature: asset,     class: cash, catalogue: brokerage}
+  - {id: brokerage,        label: Brokerage account, nature: asset,     class: cash, catalogue: brokerage, asset_class: cash}
   - {id: mutual_fund,      label: Mutual fund,       nature: asset,     class: investment, catalogue: mf, requires_parent: brokerage}
-  - {id: stock,            label: Stock,             nature: asset,     class: investment, catalogue: stock, requires_parent: brokerage}
-  - {id: fixed_deposit,    label: Fixed deposit,     nature: asset,     class: investment}
-  - {id: recurring_deposit, label: Recurring deposit, nature: asset,    class: investment}
-  - {id: ppf,              label: PPF,               nature: asset,     class: investment}
-  - {id: epf,              label: EPF,               nature: asset,     class: investment}
+  - {id: stock,            label: Stock,             nature: asset,     class: investment, catalogue: stock, requires_parent: brokerage, asset_class: equity}
+  - {id: fixed_deposit,    label: Fixed deposit,     nature: asset,     class: investment, asset_class: debt}
+  - {id: recurring_deposit, label: Recurring deposit, nature: asset,    class: investment, asset_class: debt}
+  - {id: ppf,              label: PPF,               nature: asset,     class: investment, asset_class: debt}
+  - {id: epf,              label: EPF,               nature: asset,     class: investment, asset_class: debt}
   - {id: nps,              label: NPS,               nature: asset,     class: investment}
-  - {id: gold,             label: Physical gold,     nature: asset,     class: investment}
-  - {id: digital_gold,     label: Digital gold,      nature: asset,     class: investment}
+  - {id: gold,             label: Physical gold,     nature: asset,     class: investment, asset_class: gold}
+  - {id: digital_gold,     label: Digital gold,      nature: asset,     class: investment, asset_class: gold}
   - {id: home_loan,        label: Home loan,         nature: liability, class: loan}
   - {id: car_loan,         label: Car loan,          nature: liability, class: loan}
   - {id: personal_loan,    label: Personal loan,     nature: liability, class: loan}
   - {id: education_loan,   label: Education loan,    nature: liability, class: loan}
   - {id: money_lent,       label: Money lent,        nature: asset,     class: receivable}
+
+# MF catalogue category -> asset class (D-143). Exact strings as stored by the catalogue; anything else falls back to the scheme type.
+mf_categories:
+  "Gold ETF": gold
+  "Exchange Traded Funds (ETFs) - Gold ETF": gold
+  "FoF Overseas": intl_equity
+  "Overseas Fund of Funds - Fund of Funds investing overseas": intl_equity
+  "Arbitrage Fund": debt
 
 categories:
   income: [Salary, Side income, Interest, Dividends, Rent received, Gift received, Other income]

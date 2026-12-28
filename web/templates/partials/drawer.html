@@ -43,6 +43,13 @@
   <label class="field"><span>Tag (optional)</span>
     <select name="tag" aria-label="Tag"><option value="">—</option>{{range .Tags}}<option{{if eq . $.Tag}} selected{{end}}>{{.}}</option>{{end}}</select></label>
 
+  {{if .ShowClass}}
+  <label class="field"><span>Class</span>
+    <select name="asset_class" aria-label="Class"><option value=""{{if not .AssetClass}} selected{{end}}>{{.AutoLabel}}</option>
+      {{range .Classes}}<option value="{{.ID}}"{{if eq .ID $.AssetClass}} selected{{end}}>{{.Name}}</option>{{end}}</select>
+    {{template "err" dict "E" .Errors "K" "asset_class"}}</label>
+  {{end}}
+
   {{if .CreditCard}}
   <label class="field"><span>Credit limit (optional)</span><input name="limit" value="{{.Limit}}" inputmode="decimal" placeholder="e.g. 5,00,000">{{template "err" dict "E" .Errors "K" "limit"}}</label>
   {{end}}

@@ -102,5 +102,18 @@
     });
     charts.push(c);
   }
+  // asset mix donut: a click on a slice opens or closes its account list in the legend (the legend works without JS)
+  const mix = read("mix-data");
+  if (mix) {
+    const c = echarts.init(document.getElementById("mixchart"));
+    c.setOption({
+      animation: false,
+      tooltip: { trigger: "item", textStyle: font, formatter: (p) => `${p.name}: ₹${Math.round(p.value / 100).toLocaleString("en-IN")} · ${Math.round(p.percent)}%` },
+      series: [{ type: "pie", radius: ["55%", "85%"], label: { show: false }, itemStyle: { borderColor: "#fff", borderWidth: 2 },
+                 data: mix.map((m) => ({ name: m.name, value: m.value, class: m.class, itemStyle: { color: m.colour } })) }],
+    });
+    c.on("click", (p) => { const d = document.querySelector(`details[data-class="${p.data.class}"]`); d.open = !d.open; });
+    charts.push(c);
+  }
   window.addEventListener("resize", () => charts.forEach((c) => c.resize()));
 })();

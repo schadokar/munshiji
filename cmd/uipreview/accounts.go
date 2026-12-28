@@ -5,6 +5,7 @@ import (
 	"math"
 	"net/http"
 	"net/url"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -130,6 +131,9 @@ func (a *app) drawerFor(v url.Values, editID string, errs map[string]string, sco
 				d.EMI = plain(int64(math.Round(emi)) * 100)
 			}
 		}
+	}
+	if d.ShowClass = slices.Contains([]string{"mutual_fund", "stock", "nps"}, kind); d.ShowClass { // D-143; no resolution in the preview
+		d.Classes, d.AssetClass, d.AutoLabel = view.AssetClasses, v.Get("asset_class"), "Auto"
 	}
 	if d.Edit {
 		d.Title = "Edit account"

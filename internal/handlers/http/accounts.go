@@ -7,12 +7,14 @@ import (
 	"math"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/schadokar/munshiji/internal/handlers/http/view"
 	"github.com/schadokar/munshiji/internal/models"
+	"github.com/schadokar/munshiji/internal/usecase/assetmix"
 	"github.com/schadokar/munshiji/internal/usecase/ledger"
 	"github.com/schadokar/munshiji/internal/usecase/loan"
 	"github.com/schadokar/munshiji/internal/usecase/record"
@@ -401,6 +403,23 @@ func (s *Server) drawerFor(r *http.Request, c *reqCtx, v url.Values, editID stri
 			d.ExtraCount++
 		}
 	}
+	if d.ShowClass = assetmix.CanSet(kind); d.ShowClass {
+		d.Classes, d.AssetClass, d.AutoLabel = view.AssetClasses, v.Get("asset_class"), "Auto"
+		if d.Edit { // the resolved class is known once the account exists
+			a, err := s.Ledger.GetAccount(ctx, models.ID(editID))
+			if err != nil {
+				return d, err
+			}
+			over, def, err := s.AssetMix.Class(ctx, a)
+			if err != nil {
+				return d, err
+			}
+			if _, typed := v["asset_class"]; !typed {
+				d.AssetClass = over
+			}
+			d.AutoLabel = "Auto · " + view.ClassLabel(def)
+		}
+	}
 	if d.Edit {
 		d.Title = "Edit account"
 		if k.Class != "loan" && len(record.Types(kind, k.Class)) > 0 {
@@ -641,6 +660,12 @@ func (s *Server) accountSave(w http.ResponseWriter, r *http.Request, c *reqCtx) 
 			errs["tag"] = "Unknown tag."
 		}
 	}
+	// Only funds, stocks and NPS carry a class; checked before anything is written (D-143).
+	class := v.Get("asset_class")
+	_, posted := v["asset_class"] // an absent field leaves the override alone
+	if class != "" && !(kindOK && assetmix.CanSet(k.ID) && slices.ContainsFunc(view.AssetClasses, func(o view.Opt) bool { return o.ID == class })) {
+		errs["asset_class"] = "Choose a class from the list."
+	}
 	var limit int64
 	if kindOK && k.ID == "credit_card" && strings.TrimSpace(v.Get("limit")) != "" {
 		var ok bool
@@ -715,6 +740,11 @@ func (s *Server) accountSave(w http.ResponseWriter, r *http.Request, c *reqCtx) 
 		}
 		if err == nil && terms != nil {
 			err = s.Records.SetLoanFields(ctx, c.Scope, id, fields)
+		}
+		if err == nil && class != "" {
+			err = s.AssetMix.SetClass(ctx, id, class)
+		} else if err == nil && posted && editID != "" && assetmix.CanSet(cur.Kind) {
+			err = s.AssetMix.ClearClass(ctx, id)
 		}
 		if err == nil {
 			write := true // an edit writes only when a value changed

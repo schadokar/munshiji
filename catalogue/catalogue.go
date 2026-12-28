@@ -27,7 +27,7 @@ func (Embedded) Snapshot() (models.CatalogueSnapshot, error) {
 		if err != nil {
 			return snap, err
 		}
-		recs, err := csv.NewReader(f).ReadAll() // columns: code,isin,name,extra
+		recs, err := csv.NewReader(f).ReadAll() // columns: code,isin,name,extra,scheme_type,category
 		f.Close()
 		if err != nil {
 			return snap, fmt.Errorf("%s.csv: %w", t.file, err)
@@ -35,7 +35,7 @@ func (Embedded) Snapshot() (models.CatalogueSnapshot, error) {
 		for _, r := range recs[1:] {
 			snap.Items = append(snap.Items, models.CatalogueItem{
 				ID: "in:" + t.typ + ":" + r[0], Market: "in", Type: t.typ,
-				Code: r[0], ISIN: r[1], Name: r[2], Extra: r[3], Active: true,
+				Code: r[0], ISIN: r[1], Name: r[2], Extra: r[3], SchemeType: r[4], Category: r[5], Active: true,
 			})
 		}
 	}

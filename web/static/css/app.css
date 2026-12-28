@@ -157,6 +157,17 @@ button.wide{width:100%}
 .funnel-head span{font-size:12px}
 #sankey{height:460px}
 #nwchart{height:220px}
+.mixbody{display:flex;align-items:center;gap:24px}
+#mixchart{flex:0 0 220px;height:220px}
+.mixlegend,.mixaccts{list-style:none;margin:0;padding:0}
+.mixlegend{flex:1;min-width:0}
+.mixlegend summary{display:flex;align-items:center;gap:6px;padding:6px 0;cursor:pointer}
+.mixlegend .sq{flex:none;width:10px;height:10px;border-radius:2px}
+.mixaccts li{display:flex;justify-content:space-between;gap:12px;padding:4px 0 4px 16px;font-size:12px}
+.mixaccts a{margin-left:6px}
+.panel .cardtitle{position:relative}
+#mixbars{height:260px}
+@media (max-width:640px){.mixbody{flex-direction:column;align-items:stretch;gap:8px}#mixchart{flex-basis:auto;width:100%}}
 .kpi .short{font-size:12px;font-weight:400;color:var(--muted)}
 .funnel-note{font-size:12px;margin:8px 0 0}
 .warning{background:var(--spending-soft);border:1px solid var(--spending);border-radius:8px;padding:10px 12px}

@@ -31,6 +31,7 @@ import (
 	"github.com/schadokar/munshiji/internal/config"
 	handlers "github.com/schadokar/munshiji/internal/handlers/http"
 	"github.com/schadokar/munshiji/internal/repository/sqlite"
+	"github.com/schadokar/munshiji/internal/usecase/assetmix"
 	"github.com/schadokar/munshiji/internal/usecase/auth"
 	"github.com/schadokar/munshiji/internal/usecase/backup"
 	cat "github.com/schadokar/munshiji/internal/usecase/catalogue"
@@ -121,6 +122,7 @@ func newApp(ctx context.Context, cfg config.Config) (*app, error) {
 		Goals:       goal.New(sqlite.NewGoalStore(db), ledgerStore, profiles, ck, packs, clk),
 		Report:      rep,
 		Insights:    insight.New(sqlite.NewInsightStore(db), cm, led, loans, rep, packs, clk),
+		AssetMix:    assetmix.New(sqlite.NewAssetMixStore(db), ledgerStore, sqlite.NewCatalogueStore(db), ck, packs),
 	}
 	return &app{db: db, auth: authSvc, cat: c, backup: bk, web: web}, nil
 }

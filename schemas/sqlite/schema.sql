@@ -73,7 +73,9 @@ CREATE TABLE IF NOT EXISTS catalogue_items (
   isin        TEXT,                          -- mutual funds
   name        TEXT NOT NULL,
   name_lc     TEXT NOT NULL,                 -- lowercased name for LIKE search (portable, no FTS)
-  extra       TEXT,                          -- AMC, fund category
+  extra       TEXT,                          -- AMC for mutual funds
+  scheme_type TEXT,                          -- mf, D-143: equity, debt, hybrid, solution or other; NULL for user rows
+  category    TEXT,                          -- mf, D-143: SEBI category, e.g. Flexi Cap Fund; NULL for user rows
   active      INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0,1)),
   version     TEXT NOT NULL,                 -- snapshot that last wrote the row; 'user' for user rows
   source      TEXT NOT NULL DEFAULT 'pack' CHECK (source IN ('pack','user')),  -- D-136: user rows survive snapshots
@@ -298,6 +300,14 @@ INSERT OR IGNORE INTO insight_assumptions (key, value) VALUES
 -- Accounts Sir picked as the emergency fund; nothing is inferred.
 CREATE TABLE IF NOT EXISTS insight_emergency_accounts (
   account_id TEXT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE
+) STRICT;
+
+-- Asset class override (D-143): rows per account add up to 10000 (usecase). No rows = resolve from the catalogue and pack.
+CREATE TABLE IF NOT EXISTS account_asset_mix (
+  account_id  TEXT NOT NULL REFERENCES accounts(id),
+  asset_class TEXT NOT NULL CHECK (asset_class IN ('equity','intl_equity','debt','gold','cash')),
+  share_bp    INTEGER NOT NULL CHECK (share_bp > 0 AND share_bp <= 10000),
+  PRIMARY KEY (account_id, asset_class)
 ) STRICT;
 
 -- End of P1 schema. F-4 summary is read-only; packs/overlay and backups are files.

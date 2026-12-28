@@ -174,4 +174,5 @@ type DashboardPage struct {
 	Warning, WarningHref      string
 	NWSeries                  NetWorthSeries
 	Goals                     []GoalRow
+	AssetMix                  *AssetMixCard // nil: nothing counted, no card
 }

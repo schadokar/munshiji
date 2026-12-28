@@ -14,6 +14,7 @@ import (
 
 	"github.com/schadokar/munshiji/internal/handlers/http/view"
 	"github.com/schadokar/munshiji/internal/models"
+	"github.com/schadokar/munshiji/internal/usecase/assetmix"
 	"github.com/schadokar/munshiji/internal/usecase/auth"
 	"github.com/schadokar/munshiji/internal/usecase/backup"
 	"github.com/schadokar/munshiji/internal/usecase/catalogue"
@@ -44,6 +45,7 @@ type Deps struct {
 	Goals        *goal.Service
 	Report       *report.Service
 	Insights     *insight.Service
+	AssetMix     *assetmix.Service
 	Catalogue    *catalogue.Service
 	Market       *market.Service
 	Backup       *backup.Service

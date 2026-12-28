@@ -90,6 +90,7 @@ func ReportsSummary(scope string, from, to time.Time) view.SummaryPage {
 	chart.Max = max(lakh, (top+lakh-1)/lakh*lakh)
 	chart.Min = -((-bottom + lakh - 1) / lakh * lakh)
 	pg.Chart = chart
+	pg.Mix = AssetMixChart(from, to)
 	return pg
 }
 
