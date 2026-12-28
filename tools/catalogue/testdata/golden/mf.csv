@@ -1,5 +1,9 @@
-code,isin,name,extra
-135762,INF846K01WO1,Axis Children's Fund - Direct Plan - Growth Option,Axis Mutual Fund
-135764,INF846K01WR4,Axis Children's Fund - Direct Plan - Growth Option,Axis Mutual Fund
-118955,INF179K01VQ7,HDFC Flexi Cap Fund - Direct Plan - Growth Option,HDFC Mutual Fund
-122639,INF879O01027,Parag Parikh Flexi Cap Fund - Direct Plan - Growth,PPFAS Mutual Fund
+code,isin,name,extra,scheme_type,category
+135762,INF846K01WO1,Axis Children's Fund - Direct Plan - Growth Option,Axis Mutual Fund,,Children’s Fund - Childrens' Fund
+135764,INF846K01WR4,Axis Children's Fund - Direct Plan - Growth Option,Axis Mutual Fund,,Children’s Fund - Childrens' Fund
+118955,INF179K01VQ7,HDFC Flexi Cap Fund - Direct Plan - Growth Option,HDFC Mutual Fund,equity,Flexi Cap Fund
+140001,INF174K01AB1,Kotak Equity Arbitrage Fund - Direct Plan - Growth,Kotak Mahindra Mutual Fund,hybrid,Arbitrage Fund
+140002,INF247L01AB2,Motilal Oswal Nasdaq 100 FoF - Direct Plan - Growth,Motilal Oswal Mutual Fund,other,FoF Overseas
+122639,INF879O01027,Parag Parikh Flexi Cap Fund - Direct Plan - Growth,PPFAS Mutual Fund,equity,Flexi Cap Fund
+140003,INF200K01AB3,SBI Retirement Benefit Fund - Direct Plan - Growth,SBI Mutual Fund,solution,Retirement Fund
+140004,INF789F01AB4,UTI Fixed Interval Fund - Direct Plan - Growth,UTI Mutual Fund,,Income
