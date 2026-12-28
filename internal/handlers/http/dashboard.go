@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"fmt"
 	"net/http"
 	"sort"
 	"strings"
@@ -121,13 +122,18 @@ func (s *Server) dashboard(w http.ResponseWriter, r *http.Request, c *reqCtx) er
 	if err != nil {
 		return err
 	}
+	sort.SliceStable(goals, func(i, j int) bool { // by target date, undated last; ties keep their order
+		a, b := goals[i].Goal.TargetOn, goals[j].Goal.TargetOn
+		return a != "" && (b == "" || a < b)
+	})
 	for _, g := range goals {
 		var who []string
 		for _, id := range g.Goal.Members {
 			who = append(who, names[id])
 		}
 		pg.Goals = append(pg.Goals, view.GoalRow{Name: g.Goal.Name, Date: monthText(g.Goal.TargetOn), Members: strings.Join(who, " + "),
-			Pct: int(min(100, g.PercentBP/100)), Current: g.Current, Target: g.Goal.TargetAmount, Done: g.Achieved})
+			Pct: int(min(100, g.PercentBP/100)), Current: g.Current, Target: g.Goal.TargetAmount, Done: g.Achieved,
+			Colour: view.BandColour(int(min(100, g.PercentBP/100)), g.Achieved)})
 	}
 	sp := s.shell(r, c, "Dashboard")
 	return s.render(w, http.StatusOK, "dashboard.html", dashView{sp, pg})
@@ -140,6 +146,9 @@ func monthText(d string) string {
 	}
 	return ""
 }
+
+// hasRate is true when the month has a savings rate: a check-in with flows (not only baselines) and some money in.
+func hasRate(m report.Month) bool { return m.Checkins > len(m.Baselines) && !m.NoIncome }
 
 // fillMonth fills the KPIs and the funnel from the month's summary and its check-ins (D-057, D-058).
 func (s *Server) fillMonth(r *http.Request, pg *view.DashboardPage, c *reqCtx, m report.Month, prevKey string, views []checkin.View) error {
@@ -163,6 +172,16 @@ func (s *Server) fillMonth(r *http.Request, pg *view.DashboardPage, c *reqCtx, m
 	}
 	pg.KPIs = []view.KPI{kpi("Money in", "income", m.MoneyIn, p.MoneyIn, true), kpi("Money out", "spending", m.MoneyOut, p.MoneyOut, false)}
 	pg.SavingsRate = int((m.SavingsRateBP + 50) / 100)
+	if hasRate(m) && hasRate(p) { // points between the two rounded rates shown
+		switch d := pg.SavingsRate - int((p.SavingsRateBP+50)/100); {
+		case d == 0:
+			pg.RateDelta, pg.RateDeltaClass = "No change vs "+vs.String()[:3], "muted"
+		case d > 0:
+			pg.RateDelta, pg.RateDeltaClass = fmt.Sprintf("▲ %d pts vs %s", d, vs.String()[:3]), "good"
+		default:
+			pg.RateDelta, pg.RateDeltaClass = fmt.Sprintf("▼ %d pts vs %s", -d, vs.String()[:3]), "bad"
+		}
+	}
 
 	cats, err := s.Ledger.ListCategories(ctx, "", true)
 	if err != nil {

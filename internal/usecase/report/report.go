@@ -387,6 +387,7 @@ func (s *Service) NetWorthSeries(ctx context.Context, scope models.Scope, endMon
 type AccountValue struct {
 	Value, Prev       int64
 	HasValue, HasPrev bool
+	PrevOn            string // date of the check-in Prev comes from
 	Invested          *int64 // latest check-in's cost basis in base currency; nil = not tracked (D-064)
 	RateMicros        int64  // the latest check-in's rate for the account's currency; 0 for base
 }
@@ -404,6 +405,7 @@ func (s *Service) AccountValues(ctx context.Context, scope models.Scope) (Accoun
 	}
 	base := s.packs.Pack().BaseCurrency
 	out := AccountValues{ByAccount: map[models.ID]AccountValue{}, AsOf: map[models.ID]string{}}
+	lastOn := map[models.ID]string{} // account -> date of the check-in its Value comes from
 	for _, v := range views {
 		out.AsOf[v.ProfileID] = v.CheckedOn
 		for _, b := range v.Balances {
@@ -430,7 +432,8 @@ func (s *Service) AccountValues(ctx context.Context, scope models.Scope) (Accoun
 				}
 			}
 			cur := out.ByAccount[b.AccountID]
-			cur.Prev, cur.HasPrev = cur.Value, cur.HasValue
+			cur.Prev, cur.HasPrev, cur.PrevOn = cur.Value, cur.HasValue, lastOn[b.AccountID]
+			lastOn[b.AccountID] = v.CheckedOn
 			cur.Value, cur.HasValue, cur.RateMicros = m.Minor, true, rate
 			cur.Invested = nil
 			if b.Invested != nil {

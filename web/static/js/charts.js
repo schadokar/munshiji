@@ -84,7 +84,7 @@
       return s + "₹" + Math.round(r).toLocaleString("en-IN");
     };
     const full = (p) => (p < 0 ? "−" : "") + "₹" + Math.round(Math.abs(p) / 100).toLocaleString("en-IN");
-    const muted = { ...font, color: "#71717a", fontSize: 11 };
+    const muted = { ...font, color: "#52525b", fontSize: 12 };
     const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
     const c = echarts.init(document.getElementById("nwchart"));
     c.setOption({

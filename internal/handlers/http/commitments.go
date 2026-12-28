@@ -23,6 +23,21 @@ var commitmentTypes = []view.Opt{{ID: "debt", Name: "Debt (EMI)"}, {ID: "sip", N
 var months = []view.Opt{{ID: "1", Name: "Jan"}, {ID: "2", Name: "Feb"}, {ID: "3", Name: "Mar"}, {ID: "4", Name: "Apr"}, {ID: "5", Name: "May"}, {ID: "6", Name: "Jun"},
 	{ID: "7", Name: "Jul"}, {ID: "8", Name: "Aug"}, {ID: "9", Name: "Sep"}, {ID: "10", Name: "Oct"}, {ID: "11", Name: "Nov"}, {ID: "12", Name: "Dec"}}
 
+// typeColours is each type's colour, for its tile and the dot on its rows.
+var typeColours = map[string]string{"debt": "loans", "sip": "invested", "subscription": "spending", "bills": "cash"}
+
+// ordinal is 1st, 2nd, 3rd, 4th, 11th, 12th, 13th, 21st ...
+func ordinal(n int) string {
+	suffix := "th"
+	if n%100 < 11 || n%100 > 13 {
+		suffix = map[int]string{1: "st", 2: "nd", 3: "rd"}[n%10]
+		if suffix == "" {
+			suffix = "th"
+		}
+	}
+	return strconv.Itoa(n) + suffix
+}
+
 func typeLabel(id string) string {
 	for _, t := range commitmentTypes {
 		if t.ID == id {
@@ -74,14 +89,14 @@ func (s *Server) commitmentsPage(w http.ResponseWriter, r *http.Request, c *reqC
 	owners := profileNames(profiles)
 	pg := view.CommitmentsPage{Filter: typ, Types: commitmentTypes}
 	for _, m := range list {
-		due := "day " + strconv.Itoa(m.DueDay) + " monthly"
+		due := "Monthly on the " + ordinal(m.DueDay)
 		switch {
 		case m.Payment == "one-time":
-			due = "once, " + monthText(m.DueOn+"-01") + ", day " + strconv.Itoa(m.DueDay)
+			due = "Once on " + strconv.Itoa(m.DueDay) + " " + monthText(m.DueOn+"-01")
 		case m.Frequency == "yearly":
-			due = "day " + strconv.Itoa(m.DueDay) + " " + months[m.DueMonth-1].Name + " yearly"
+			due = "Yearly on " + strconv.Itoa(m.DueDay) + " " + months[m.DueMonth-1].Name
 		}
-		pg.Rows = append(pg.Rows, view.CommitmentRow{ID: string(m.ID), Name: m.Name, Owner: c.ownerLabel(owners[m.ProfileID]), Type: typeLabel(m.Type),
+		pg.Rows = append(pg.Rows, view.CommitmentRow{ID: string(m.ID), Name: m.Name, Owner: c.ownerLabel(owners[m.ProfileID]), Type: typeLabel(m.Type), Colour: typeColours[m.Type],
 			Account: accName[m.AccountID], Due: due, Amount: m.Amount, Autopay: m.Autopay, Active: m.Active})
 	}
 	pg.KPIs = commitmentKPIs(commitment.Outflow(all, toBase))
@@ -90,18 +105,19 @@ func (s *Server) commitmentsPage(w http.ResponseWriter, r *http.Request, c *reqC
 
 // commitmentKPIs is the outflow headline and one tile per type; nothing counted, no tiles (D-119).
 func commitmentKPIs(o commitment.OutflowTotals) []view.KPI {
+	whole := func(paise int64) int64 { return (paise + 50) / 100 * 100 } // tiles show whole rupees; the yearly line stays exact (D-140)
 	if o.Monthly == 0 && o.LeftOut == 0 {
 		return nil
 	}
-	head := view.KPI{Label: "Monthly outflow", Colour: "spending", Icon: "repeat", Paise: o.Monthly, ID: "kpi-commit-monthly",
+	head := view.KPI{Label: "Monthly outflow", Colour: "spending", Icon: "repeat", Paise: whole(o.Monthly), ID: "kpi-commit-monthly",
 		Delta: models.FormatINR(o.Yearly) + " a year", DeltaClass: "muted", DeltaID: "kpi-commit-yearly"}
 	if o.LeftOut > 0 {
 		head.Note = strconv.Itoa(o.LeftOut) + " left out: no rate yet"
 	}
 	kpis := []view.KPI{head}
 	for i, t := range commitmentTypes {
-		kpis = append(kpis, view.KPI{Label: t.Name, Colour: []string{"loans", "invested", "spending", "cash"}[i], Icon: []string{"landmark", "trending-up", "receipt", "zap"}[i],
-			Paise: o.ByType[t.ID], ID: "kpi-commit-" + t.ID})
+		kpis = append(kpis, view.KPI{Label: t.Name, Colour: typeColours[t.ID], Icon: []string{"landmark", "trending-up", "receipt", "zap"}[i],
+			Paise: whole(o.ByType[t.ID]), ID: "kpi-commit-" + t.ID})
 	}
 	return kpis
 }

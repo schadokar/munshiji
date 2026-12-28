@@ -31,10 +31,18 @@ type ChartLine struct {
 	Values []int64  `json:"values"`
 }
 
+// Preset is a range link: 3M, 6M, 1Y or FY, ending at the Scope's latest check-in month (D-140). On marks the one matching the range shown.
+type Preset struct {
+	ID, Label, From, To string
+	On                  bool
+}
+
 type SummaryPage struct {
-	From, To   string       // YYYY-MM
+	From, To   string // YYYY-MM
+	Presets    []Preset
 	Rows       []SummaryRow // newest first
 	Total      SummaryRow
+	Avg        *SummaryRow // monthly average of the counted months; nil under two months
 	TotalLabel string
 	Chart      ChartBars
 }

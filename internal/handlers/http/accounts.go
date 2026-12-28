@@ -16,6 +16,7 @@ import (
 	"github.com/schadokar/munshiji/internal/usecase/ledger"
 	"github.com/schadokar/munshiji/internal/usecase/loan"
 	"github.com/schadokar/munshiji/internal/usecase/record"
+	"github.com/schadokar/munshiji/internal/usecase/report"
 )
 
 type acctView struct {
@@ -92,6 +93,26 @@ func metric(a models.AccountRow, value, basis int64) (string, bool) {
 		return fmt.Sprintf("%d%% repaid", ratioPct(basis-value, basis)), true
 	}
 	return fmt.Sprintf("%d%% used", ratioPct(value, basis)), value*2 <= basis
+}
+
+// changeHead names the month the shown changes compare with, when it is the same for every active account (D-140).
+func changeHead(rows []models.AccountRow, vals report.AccountValues) string {
+	month := ""
+	for _, a := range rows {
+		if v := vals.ByAccount[a.ID]; !a.Archived && v.HasPrev {
+			switch m := v.PrevOn[:7]; {
+			case month == "":
+				month = m
+			case month != m:
+				return "Change vs last check-in"
+			}
+		}
+	}
+	if month == "" {
+		return "Change"
+	}
+	t, _ := time.Parse("2006-01", month)
+	return "Change vs " + t.Format("Jan")
 }
 
 // accountsPage is the grouped balance sheet (D-045), valued at each owner's latest check-in.
@@ -200,6 +221,7 @@ func (s *Server) accountsPage(w http.ResponseWriter, r *http.Request, c *reqCtx)
 				cash.Name, cash.Kind, cash.Icon, cash.Initials, cash.Child = "Unused funds", "Cash in hand", kindIconOf("cash_in_hand"), "", true // the brokerage's own balance
 				sum := shown
 				sum.ID, sum.Kids = "", []view.AcctRow{cash}
+				sum.Holdings = strconv.Itoa(len(kids)) + map[bool]string{true: " holding", false: " holdings"}[len(kids) == 1]
 				sum.Basis, sum.HasBasis, sum.NoBasis, sum.Value, sum.Delta, sum.New = 0, false, false, 0, 0, true
 				var gainBasis, gainValue int64
 				for _, r := range append([]view.AcctRow{shown}, rowsOf(kids, toRow)...) {
@@ -230,7 +252,8 @@ func (s *Server) accountsPage(w http.ResponseWriter, r *http.Request, c *reqCtx)
 		}
 	}
 	groups["Investments"].Rows = append(brkRows, groups["Investments"].Rows...)
-	assets, liabs := view.AcctSheet{Title: "Assets", Solo: solo}, view.AcctSheet{Title: "Liabilities", Solo: solo}
+	change := changeHead(rows, vals)
+	assets, liabs := view.AcctSheet{Title: "Assets", Solo: solo, Change: change}, view.AcctSheet{Title: "Liabilities", Solo: solo, Change: change}
 	for _, t := range order[:3] {
 		if g := groups[t]; len(g.Rows) > 0 {
 			assets.Groups, assets.Total = append(assets.Groups, *g), assets.Total+g.Total

@@ -181,3 +181,18 @@ test('T-37 six KPIs: three per row at 1440px, two under 1024px; trend has three 
   expect(o.tip).toBe('₹3,00,00,000');
   expect(o.title).toBe('Net worth trend (12 months)');
 });
+
+// T-92.4: the unlinked badge is quiet text, not a bordered tag.
+test('T-92.4 the unlinked badge has no border and the muted colour', async ({ page }) => {
+  await page.goto('/accounts');
+  const badge = page.locator('.unl').first();
+  await expect(badge).toHaveText('unlinked');
+  await expect(badge).toHaveAttribute('title', 'typed by hand, not linked to the catalogue');
+  const [border, colour, muted] = await Promise.all([
+    badge.evaluate((e) => getComputedStyle(e).borderTopWidth),
+    badge.evaluate((e) => getComputedStyle(e).color),
+    page.locator('.nwline .muted').first().evaluate((e) => getComputedStyle(e).color),
+  ]);
+  expect(border).toBe('0px');
+  expect(colour).toBe(muted);
+});

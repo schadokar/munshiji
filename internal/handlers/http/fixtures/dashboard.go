@@ -197,7 +197,8 @@ func fillGoals(pg *view.DashboardPage, scope string) {
 		if !in {
 			continue
 		}
+		pct := int(min(100, g.current*100/g.target))
 		pg.Goals = append(pg.Goals, view.GoalRow{Name: g.name, Date: g.date, Members: strings.Join(g.members, " + "),
-			Pct: int(min(100, g.current*100/g.target)), Current: paise(g.current), Target: paise(g.target), Done: g.current >= g.target})
+			Pct: pct, Current: paise(g.current), Target: paise(g.target), Done: g.current >= g.target, Colour: view.BandColour(pct, g.current >= g.target)})
 	}
 }

@@ -29,6 +29,12 @@ func (s *Server) loansPage(w http.ResponseWriter, r *http.Request, c *reqCtx) er
 	}
 	var pg view.LoansPage
 	if len(rows) > 0 {
+		vals, err := s.Report.AccountValues(ctx, c.Scope)
+		if err != nil {
+			return err
+		}
+		base := s.Market.Pack().BaseCurrency
+		pg.Total = &view.LoansTotal{}
 		sel := rows[0]
 		for _, row := range rows {
 			if string(row.AccountID) == r.URL.Query().Get("loan") {
@@ -40,6 +46,24 @@ func (s *Server) loansPage(w http.ResponseWriter, r *http.Request, c *reqCtx) er
 			if !row.HasOutstanding {
 				out = row.Principal // no statement figure yet
 			}
+			emi := row.EMI // the total counts it in base currency; a paid-off loan adds no EMI
+			if row.HasOutstanding && out == 0 {
+				emi = 0
+			}
+			owed, pay := out, emi
+			if row.Currency != base { // at the latest check-in rate, as Commitments does
+				rate := vals.ByAccount[row.AccountID].RateMicros
+				o, err1 := models.Money{Minor: out, Currency: row.Currency}.Convert(base, rate)
+				m, err2 := models.Money{Minor: emi, Currency: row.Currency}.Convert(base, rate)
+				if err1 != nil || err2 != nil {
+					pg.Total.LeftOut++
+					owed, pay = 0, 0
+				} else {
+					owed, pay = o.Minor, m.Minor
+				}
+			}
+			pg.Total.Outstanding += owed
+			pg.Total.EMI += pay
 			pg.Items = append(pg.Items, view.LoanItem{ID: string(row.AccountID), Name: row.Name, Icon: kindIconOf(row.Kind), Owner: c.ownerLabel(row.OwnerName), Outstanding: out, Sanctioned: row.Principal,
 				Pct: int((row.RepaidBP + 50) / 100), Selected: row.AccountID == sel.AccountID})
 		}

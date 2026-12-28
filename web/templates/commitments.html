@@ -2,14 +2,14 @@
 {{define "title"}}Commitments{{end}}
 {{define "actions"}}<button type="button" id="new" hx-get="/commitments/drawer" hx-target="#drawer-body">+ New commitment</button>{{end}}
 {{define "content"}}
-{{if .KPIs}}<div class="kpis">{{range .KPIs}}{{template "kpi" .}}{{end}}</div>{{end}}
+{{if .KPIs}}<div class="kpis commits">{{range .KPIs}}{{template "kpi" .}}{{end}}</div>{{end}}
 <nav class="subtabs" aria-label="Type">
   <a href="/commitments"{{if not .Filter}} class="on"{{end}} data-testid="filter-all">All</a>
   {{range .Types}}<a href="/commitments?type={{.ID}}"{{if eq .ID $.Filter}} class="on"{{end}} data-testid="filter-{{.ID}}">{{.Name}}</a>{{end}}
 </nav>
 <section class="card sheet">
   {{range .Rows}}<div class="arow2" data-testid="commitment-row" data-id="{{.ID}}" hx-get="/commitments/drawer?id={{.ID}}" hx-target="#drawer-body" tabindex="0" role="button">
-    <span><b>{{.Name}}</b>{{if not .Active}} <span class="muted">(inactive)</span>{{end}} <span class="muted"><span class="sep">· </span>{{.Type}}{{if .Owner}} · {{.Owner}}{{end}}{{if .Account}} · {{.Account}}{{end}}</span></span>
+    <span><b><i class="sq" style="background:var(--{{.Colour}})"></i>{{.Name}}</b>{{if not .Active}} <span class="muted">(inactive)</span>{{end}} <span class="muted"><span class="sep">· </span>{{.Type}}{{if .Owner}} · {{.Owner}}{{end}}{{if .Account}} · {{.Account}}{{end}}</span></span>
     <span>{{inr .Amount}} <span class="muted"><span class="sep">· </span>{{.Due}}{{if .Autopay}} · autopay{{end}}</span></span></div>
   {{else}}<div class="empty" data-testid="commitments-empty">No commitments yet.</div>{{end}}
 </section>

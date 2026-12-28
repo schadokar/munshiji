@@ -44,3 +44,19 @@ export async function openDrawerBy(page: Page, target: Locator) {
   }).toPass({ timeout: 10_000 });
   await htmxIdle(page);
 }
+
+// Visible text under 12px on the current page (T-92.24): "<tag.class> 11px text".
+export function smallText(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const out: string[] = [];
+    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+      const el = n.parentElement!;
+      if (!n.textContent!.trim() || el.closest('script,style,noscript,template,select,[hidden]')) continue;
+      const cs = getComputedStyle(el);
+      if (cs.visibility === 'hidden' || el.getClientRects().length === 0 || parseFloat(cs.fontSize) >= 12) continue;
+      out.push(`<${el.tagName.toLowerCase()}.${el.className}> ${cs.fontSize} ${n.textContent!.trim().slice(0, 30)}`);
+    }
+    return out.slice(0, 5);
+  });
+}

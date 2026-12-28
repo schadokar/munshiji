@@ -4,7 +4,7 @@
 {{define "goalcard"}}<div class="card goal{{if .Done}} done{{end}}" data-testid="goal-card" data-id="{{.ID}}">
   <div class="gcol">
     <h3>{{.Name}}</h3>
-    <div class="chips">{{range .Chips}}<span class="chip" style="--c:{{.Colour}}"><i class="dot"></i>{{.Name}} {{inrShort .Amount}}</span>{{end}}{{if .Done}}<span class="badge">achieved</span>{{else}}<span class="pill" data-testid="progress">{{.Pct}}% complete</span>{{if .MilestoneHit}}<span class="badge" data-testid="milestone-badge">Milestone reached</span>{{end}}{{end}}{{if .Shared}}<span class="muted">shared</span>{{end}}</div>
+    <div class="chips">{{range .Chips}}<span class="chip" style="--c:{{.Colour}}" title="{{inr .Amount}}"><i class="dot"></i>{{.Name}} {{inrShort .Amount}}</span>{{end}}{{if .Done}}<span class="badge">achieved</span>{{else}}<span class="pill" data-testid="progress">{{.Pct}}% complete</span>{{if .MilestoneHit}}<span class="badge" data-testid="milestone-badge">Milestone reached</span>{{end}}{{end}}{{if .Shared}}<span class="muted">shared</span>{{end}}</div>
     <div class="muted">Target: {{if .Date}}{{.Date}}{{else}}No date set{{end}}</div>
   </div>
   <div class="gcol">
