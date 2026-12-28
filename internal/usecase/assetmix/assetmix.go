@@ -96,6 +96,26 @@ func (s *Service) Default(ctx context.Context, a models.Account) (string, error)
 	return Unclassified, nil
 }
 
+// Class is the account's override ("" when none) and the class it resolves to without one, for the drawer.
+func (s *Service) Class(ctx context.Context, a models.Account) (override, def string, err error) {
+	scope, err := models.NewScope(a.ProfileID)
+	if err != nil {
+		return "", "", err
+	}
+	mix, err := s.store.ListAssetMix(ctx, scope)
+	if err != nil {
+		return "", "", err
+	}
+	if rows := mix[a.ID]; len(rows) > 0 {
+		override = rows[0].AssetClass
+	}
+	def, err = s.Default(ctx, a)
+	return override, def, err
+}
+
+// CanSet tells whether a kind may carry a class override.
+func CanSet(kind string) bool { return slices.Contains(overrid, kind) }
+
 // SetClass makes the account 100% one class. Only funds, stocks and NPS may be set; it replaces any earlier rows.
 func (s *Service) SetClass(ctx context.Context, accountID models.ID, class string) error {
 	return s.replace(ctx, accountID, []models.AssetShare{{AssetClass: class, ShareBP: 10000}})

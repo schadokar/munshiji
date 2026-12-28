@@ -23,6 +23,7 @@ import (
 	"github.com/schadokar/munshiji/internal/adapters/packyaml"
 	"github.com/schadokar/munshiji/internal/models"
 	"github.com/schadokar/munshiji/internal/repository/sqlite"
+	"github.com/schadokar/munshiji/internal/usecase/assetmix"
 	"github.com/schadokar/munshiji/internal/usecase/auth"
 	"github.com/schadokar/munshiji/internal/usecase/backup"
 	cat "github.com/schadokar/munshiji/internal/usecase/catalogue"
@@ -90,6 +91,7 @@ func newEnv(t *testing.T) *env {
 		Ledger: ledger.New(ledgerStore, profiles, tags, sqlite.NewCatalogueStore(db), packs, clk), Checkins: ck, Loans: loans, Records: record.New(sqlite.NewRecordStore(db), ledgerStore, clk),
 		Commitments: commitment.New(sqlite.NewCommitmentStore(db), ledgerStore, profiles, clk),
 		Goals:       goal.New(sqlite.NewGoalStore(db), ledgerStore, profiles, ck, packs, clk), Report: report.New(ck, ledgerStore, profiles, loans, packs),
+		AssetMix:  assetmix.New(sqlite.NewAssetMixStore(db), ledgerStore, sqlite.NewCatalogueStore(db), ck, packs),
 		Catalogue: catalogueSvc, Market: packs, Clock: clk, Version: "v-test", Log: slog.New(slog.NewTextHandler(io.Discard, nil)),
 	}
 	srv := NewServer(deps)
