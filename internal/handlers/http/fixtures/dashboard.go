@@ -14,7 +14,6 @@ var LatestMonth = time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)
 type lines = map[string]int64
 
 var sourceOrder = []string{"Salary", "Side income", "Interest & dividends", "Withdrawals"}
-var trackedOrder = []string{"Rent", "Groceries", "Utilities", "Other tracked"}
 
 type netWorth struct {
 	assets, liabilities int64     // rupees
@@ -55,7 +54,7 @@ func sum(m lines) (t int64) {
 type totals struct {
 	sources, tracked                         lines
 	untracked, interest, invested, principal int64
-	income, withdrawals, spent, toCash       int64
+	income, withdrawals, moneyOut, cashLeft  int64
 	notes                                    []string
 	missing                                  []Profile
 	negativeID, firstID                      string
@@ -100,8 +99,8 @@ func rollup(scope string, month time.Time) (t totals, any bool) {
 			t.negativeID = id
 		}
 	}
-	t.spent = sum(t.tracked) + t.untracked + t.interest
-	t.toCash = t.income + t.withdrawals - t.spent - t.invested - t.principal // D-057
+	t.moneyOut = sum(t.tracked) + t.untracked + t.interest + t.principal // D-139
+	t.cashLeft = t.income + t.withdrawals - t.moneyOut - t.invested
 	return
 }
 
@@ -131,7 +130,7 @@ func fillMonth(pg *view.DashboardPage, scope string, month time.Time, t totals) 
 	prev, hasPrev := rollup(scope, month.AddDate(0, -1, 0))
 	vs := month.AddDate(0, -1, 0).Format("Jan")
 	kpi := func(label, colour string, cur, before int64, higherGood bool) view.KPI {
-		k := view.KPI{Label: label, Colour: colour, Paise: paise(cur), ID: "kpi-" + strings.ToLower(label)}
+		k := view.KPI{Label: label, Colour: colour, Paise: paise(cur), ID: "kpi-" + strings.ReplaceAll(strings.ToLower(label), " ", "-")}
 		k.DeltaID = k.ID + "-delta"
 		if hasPrev {
 			k.Delta, k.DeltaClass = view.Delta(paise(cur), paise(before), higherGood, vs)
@@ -139,11 +138,11 @@ func fillMonth(pg *view.DashboardPage, scope string, month time.Time, t totals) 
 		return k
 	}
 	pg.KPIs = []view.KPI{
-		kpi("Income", "income", t.income, prev.income, true),
-		kpi("Spent", "spending", t.spent, prev.spent, false),
+		kpi("Money in", "income", t.income+t.withdrawals, prev.income+prev.withdrawals, true),
+		kpi("Money out", "spending", t.moneyOut, prev.moneyOut, false),
 	}
-	if t.income > 0 {
-		pg.SavingsRate = int(math.Round(float64(t.invested+t.toCash) * 100 / float64(t.income)))
+	if t.income+t.withdrawals > 0 {
+		pg.SavingsRate = int(math.Round(float64(t.invested+t.cashLeft) * 100 / float64(t.income+t.withdrawals)))
 	}
 
 	var src []view.Line
@@ -153,17 +152,12 @@ func fillMonth(pg *view.DashboardPage, scope string, month time.Time, t totals) 
 		}
 	}
 	var sinks []view.FlowLine
-	for _, n := range trackedOrder {
-		if t.tracked[n] != 0 {
-			sinks = append(sinks, view.FlowLine{Name: n, Paise: paise(t.tracked[n]), Kind: "spending"})
-		}
-	}
 	for _, f := range []struct {
 		name string
 		v    int64
 		kind string
-	}{{"Untracked", t.untracked, "untracked"}, {"Loan interest", t.interest, "loans"},
-		{"Invested", t.invested, "invested"}, {"Loan principal repaid", t.principal, "loans"}, {"Added to cash", t.toCash, "cash"}} {
+	}{{"EMI", t.interest + t.principal, "loans"}, {"Other", sum(t.tracked) + t.untracked, "spending"},
+		{"Invested", t.invested, "invested"}, {"Cash left", t.cashLeft, "cash"}} {
 		if f.v != 0 {
 			sinks = append(sinks, view.FlowLine{Name: f.name, Paise: paise(f.v), Kind: f.kind})
 		}

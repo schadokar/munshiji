@@ -18,12 +18,12 @@ type reportsView struct {
 	Timeline view.TimelinePage
 }
 
-func pctOf(bp int64) int { return int((bp + 50) / 100) }
+func pctOf(bp int64) int64 { return (bp + 50) / 100 }
 
 func summaryRow(m report.Month, label string) view.SummaryRow {
-	return view.SummaryRow{Month: label, HasData: m.Checkins > 0, Income: m.Income.Minor, Expenses: m.Expenses.Minor, Tracked: m.Tracked.Minor,
-		Untracked: m.Untracked.Minor, Bills: m.Bills.Minor, EMI: m.EMIPaid.Minor, Card: m.CardOwed.Minor, Invested: m.Invested.Minor,
-		Cash: m.AddedToCash.Minor, ExpPct: pctOf(m.ExpensesBP), InvPct: pctOf(m.InvestedBP), BillsPct: pctOf(m.BillsBP)}
+	return view.SummaryRow{Month: label, HasData: m.Checkins > 0, NoPct: m.NoIncome, Warning: m.Warning, MoneyIn: m.MoneyIn.Minor, Withdrawals: m.Withdrawals.Minor,
+		MoneyOut: m.MoneyOut.Minor, EMI: m.EMIPaid.Minor, Other: m.MoneyOut.Minor - m.EMIPaid.Minor, Invested: m.Invested.Minor,
+		CashLeft: m.CashLeft.Minor, Card: m.CardOwed.Minor, OutPct: pctOf(m.MoneyOutBP), InvPct: pctOf(m.InvestedBP), CashPct: pctOf(m.CashLeftBP)}
 }
 
 // reportsPage shows the two tabs (D-053): ?tab=summary with ?from=&to=, or ?tab=timeline with ?account=.
@@ -69,9 +69,9 @@ func (s *Server) summaryPage(r *http.Request, c *reqCtx, fromText, toText string
 	if err != nil {
 		return pg, err
 	}
-	chart := view.ChartBars{Series: []view.ChartSeries{{Name: "Income", Colour: view.FlowColour("income")}, {Name: "Expenses", Colour: view.FlowColour("spending")},
-		{Name: "Invested", Colour: view.FlowColour("invested")}, {Name: "Bills", Colour: view.FlowColour("loans")}}}
-	var top int64
+	chart := view.ChartBars{Series: []view.ChartSeries{{Name: "Money in", Colour: view.FlowColour("income")}, {Name: "Money out", Colour: view.FlowColour("spending")},
+		{Name: "Invested", Colour: view.FlowColour("invested")}, {Name: "Cash left", Colour: view.FlowColour("cash")}}}
+	var top, bottom int64
 	months := 0
 	for _, m := range sum.Months { // oldest first; rows are shown newest first
 		t, _ := time.Parse("2006-01", m.Month)
@@ -87,9 +87,9 @@ func (s *Server) summaryPage(r *http.Request, c *reqCtx, fromText, toText string
 		}
 		months++
 		chart.Labels = append(chart.Labels, t.Format("Jan"))
-		for i, v := range []int64{row.Income, row.Expenses, row.Invested, row.Bills} {
+		for i, v := range []int64{row.MoneyIn, row.MoneyOut, row.Invested, row.CashLeft} {
 			chart.Series[i].Data = append(chart.Series[i].Data, v)
-			top = max(top, v)
+			top, bottom = max(top, v), min(bottom, v)
 		}
 	}
 	pg.Total = summaryRow(sum.Total, "")
@@ -101,6 +101,7 @@ func (s *Server) summaryPage(r *http.Request, c *reqCtx, fromText, toText string
 	lakh := int64(10_000_000) // Rs 1 lakh in paise
 	chart.Interval = lakh
 	chart.Max = max(lakh, (top+lakh-1)/lakh*lakh)
+	chart.Min = -((-bottom + lakh - 1) / lakh * lakh)
 	pg.Chart = chart
 	return pg, nil
 }

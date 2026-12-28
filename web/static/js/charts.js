@@ -10,7 +10,7 @@
   // phone (D-128): the same JSON as ranked bars, largest first; the right-hand nodes are where the money went
   const esc = (t) => t.replace(/[&<>"]/g, (c) => "&#" + c.charCodeAt(0) + ";");
   const drawBars = () => {
-    const to = Object.fromEntries(sk.links.filter((l) => l.source === "Income").map((l) => [l.target, l.value]));
+    const to = Object.fromEntries(sk.links.filter((l) => l.source === "Money in").map((l) => [l.target, l.value]));
     const mid = sk.nodes.find((n) => n.side === "middle");
     skBars = document.createElement("div");
     skBars.className = "sbars";
@@ -61,7 +61,7 @@
                    // the middle label sits where the bands fan out, so it gets a backing to stay readable
                    ...(n.side === "middle" ? { backgroundColor: "rgba(255,255,255,0.9)", padding: [2, 6], borderRadius: 4 } : {}) },
         })),
-        links: sk.links.map((l) => ({ ...l, lineStyle: { color: colour[l.source === "Income" ? l.target : l.source] } })),
+        links: sk.links.map((l) => ({ ...l, lineStyle: { color: colour[l.source === "Money in" ? l.target : l.source] } })),
       }],
     });
     skChart = c;

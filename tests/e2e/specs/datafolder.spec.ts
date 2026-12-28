@@ -43,7 +43,7 @@ async function kpis(browser: Browser, state: string) {
   const ctx = await browser.newContext({ baseURL, storageState: state });
   const page = await ctx.newPage();
   await page.goto('/');
-  const text = await page.locator('[data-testid="kpi-income"]').innerText();
+  const text = await page.locator('[data-testid="kpi-money-in"]').innerText();
   await ctx.close();
   return text;
 }
@@ -71,6 +71,6 @@ test('T-88.10 Settings moves the data folder, signs out, and the figures are unc
   await page.fill('input[name=password]', OWNER.password);
   await page.locator('button[type=submit]').click();
   await page.goto('/scope?to=household'); // a new sign-in starts on the login's own profile
-  await expect(page.locator('[data-testid="kpi-income"]')).toHaveText(before);
+  await expect(page.locator('[data-testid="kpi-money-in"]')).toHaveText(before);
   await ctx.close();
 });

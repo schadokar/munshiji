@@ -438,8 +438,8 @@ func TestCheckin_T7_14_ForeignAccountViaService(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := c.figures(t, f.ID).AddedToCash; got != inrMoney(rupees(42000)) {
-		t.Fatalf("added to cash = %v", got)
+	if got := c.figures(t, f.ID).CashLeft; got != inrMoney(rupees(42000)) {
+		t.Fatalf("cash left = %v", got)
 	}
 }
 

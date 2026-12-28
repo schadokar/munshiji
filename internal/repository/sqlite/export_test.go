@@ -141,7 +141,7 @@ func TestExport_T12_03_EscapingAndFormulaGuard(t *testing.T) {
 		{FromAccountID: evil.ID, FromAmount: rupees(100), CategoryID: e.cat["rent"], Note: "=1+1"},
 	}
 	e.create(t, feb)
-	e.create(t, with(e.mar(false))) // no withdrawal recorded: spending is negative
+	e.create(t, with(e.mar(false))) // no withdrawal recorded: money out is negative
 
 	sir := e.scope(t, false)
 	raw := e.transactions(t, sir, "", "")
@@ -161,10 +161,10 @@ func TestExport_T12_03_EscapingAndFormulaGuard(t *testing.T) {
 	if !strings.Contains(flows, ",balance,'@evil,1000.00,INR") {
 		t.Errorf("account name not guarded:\n%s", flows)
 	}
-	if !strings.Contains(flows, "2027-03-31,Sir,figure,spending,-50000.00,INR") { // numbers are never prefixed
+	if !strings.Contains(flows, "2027-03-31,Sir,figure,money_out,-45000.00,INR") { // numbers are never prefixed
 		t.Errorf("negative amount:\n%s", flows)
 	}
-	if strings.Contains(flows, "'-50000") || strings.HasPrefix(flows, "\xef\xbb\xbf") {
+	if strings.Contains(flows, "'-45000") || strings.HasPrefix(flows, "\xef\xbb\xbf") {
 		t.Error("amount prefixed or BOM written")
 	}
 }

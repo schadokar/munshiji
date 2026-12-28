@@ -50,7 +50,7 @@ test('X-04 amount columns are right-aligned in every table', async ({ page }) =>
   await shot(page, 'x04-reports-table', page.locator('.tablecard').first());
   for (const url of ['/accounts', '/reports?from=2026-10&to=2026-11']) {
     await page.goto(url);
-    const aligns = await page.locator('.val, .rtable td[data-col="income"], .tx > .r').evaluateAll((els) => els.map((e) => getComputedStyle(e).textAlign));
+    const aligns = await page.locator('.val, .rtable td[data-col="money-in"], .tx > .r').evaluateAll((els) => els.map((e) => getComputedStyle(e).textAlign));
     expect(aligns.length, url).toBeGreaterThan(0);
     expect(new Set(aligns), url).toEqual(new Set(['right']));
     expect(await page.evaluate(() => getComputedStyle(document.body).fontVariantNumeric)).toContain('tabular-nums');

@@ -18,17 +18,22 @@ type Figures struct {
 	Income          models.Money
 	CashOpening     models.Money // cash + receivable, base currency
 	CashClosing     models.Money
-	AddedToCash     models.Money // closing - opening
+	MoneyIn         models.Money // income + withdrawals + money lent repaid (D-139)
+	MoneyOut        models.Money // money in - invested - cash left; EMIPaid is part of it
+	CashLeft        models.Money // closing - opening of cash-class asset accounts only; may be negative
+	LentRepaid      models.Money // sum of each money-lent account's drop in balance, not netted
 	Invested        models.Money // contributions to investment accounts
 	LoanInterest    models.Money
-	PrincipalRepaid models.Money // contributions to loans - interest
 	Withdrawals     models.Money
-	EMIPaid         models.Money // loan EMIs paid, base currency (D-113)
+	EMIPaid         models.Money // loan EMIs paid, base currency
 	CardOwed        models.Money // credit card balances owed at this check-in, positive (D-113)
-	Spending        models.Money // includes loan interest
-	Tracked         models.Money // expense transactions
-	Untracked       models.Money // spending - loan interest - tracked (D-058)
-	Warning         bool         // spending or untracked is negative: "unrecorded withdrawal or income?"
+	// Spending, Tracked, Untracked and Warning feed only the transactions views (hidden, phase 2).
+	Spending  models.Money // includes loan interest
+	Tracked   models.Money // expense transactions
+	Untracked models.Money // spending - loan interest - tracked (D-058)
+	Warning   bool         // spending or untracked is negative: "unrecorded withdrawal or income?"
+	// OutWarning: money out is negative, so money arrived that was not recorded (D-139). Shown on every page.
+	OutWarning bool
 	// Loans has an entry for each loan that also had a balance on the previous check-in.
 	// A loan without one is at its own baseline (D-043).
 	Loans map[models.ID]LoanFigures
@@ -103,6 +108,7 @@ func Compute(base models.Currency, accounts map[models.ID]models.Account, prev *
 	}
 
 	isCash := func(a models.Account) bool { return a.Class == "cash" || a.Class == "receivable" }
+	isCashAsset := func(a models.Account) bool { return a.Class == "cash" && a.Nature != "liability" }
 	var f Figures
 	var err error
 	if f.CashClosing, err = balances(&cur, isCash); err != nil {
@@ -135,6 +141,43 @@ func Compute(base models.Currency, accounts map[models.ID]models.Account, prev *
 	cards, err := balances(&cur, func(a models.Account) bool { return a.Nature == "liability" && a.Class == "cash" })
 	if err != nil {
 		return f, err
+	}
+	cashOpen, err := balances(prev, isCashAsset)
+	if err != nil {
+		return f, err
+	}
+	cashClose, err := balances(&cur, isCashAsset)
+	if err != nil {
+		return f, err
+	}
+	// Each money-lent account's drop counts on its own: a repayment is not netted against new lending.
+	lentBase := func(ck *models.Checkin) (map[models.ID]models.Money, error) {
+		out := map[models.ID]models.Money{}
+		for _, b := range ck.Balances {
+			if accounts[b.AccountID].Class != "receivable" {
+				continue
+			}
+			v, err := toBase(ck, b.AccountID, b.Amount)
+			if err != nil {
+				return nil, err
+			}
+			out[b.AccountID] = v
+		}
+		return out, nil
+	}
+	lentPrev, err := lentBase(prev)
+	if err != nil {
+		return f, err
+	}
+	lentCur, err := lentBase(&cur)
+	if err != nil {
+		return f, err
+	}
+	lentRepaid := newSum(base)
+	for id, open := range lentPrev {
+		if drop := open.Minor - lentCur[id].Minor; drop > 0 {
+			lentRepaid.add(models.Money{Minor: drop, Currency: base})
+		}
 	}
 	f.OpeningNetWorth = models.Money{Minor: pa.Minor - pl.Minor, Currency: base}
 	f.PrevOn = prev.CheckedOn
@@ -213,27 +256,34 @@ func Compute(base models.Currency, accounts map[models.ID]models.Account, prev *
 	spending.add(interest.m)
 	spending.add(withdrawn.m)
 
-	principal := newSum(base)
-	principal.add(loanPaid.m)
-	principal.sub(interest.m)
-	added := newSum(base)
-	added.add(f.CashClosing)
-	added.sub(f.CashOpening)
 	untracked := newSum(base)
 	untracked.add(spending.m)
 	untracked.sub(interest.m) // interest is known, never untracked (D-058)
 	untracked.sub(tracked.m)
 
-	for _, s := range []*sum{income, invested, loanPaid, interest, tracked, withdrawn, spending, principal, added, untracked} {
+	moneyIn := newSum(base)
+	moneyIn.add(income.m)
+	moneyIn.add(withdrawn.m)
+	moneyIn.add(lentRepaid.m)
+	cashLeft := newSum(base)
+	cashLeft.add(cashClose)
+	cashLeft.sub(cashOpen)
+	moneyOut := newSum(base)
+	moneyOut.add(moneyIn.m)
+	moneyOut.sub(invested.m)
+	moneyOut.sub(cashLeft.m)
+
+	for _, s := range []*sum{income, invested, loanPaid, interest, tracked, withdrawn, spending, untracked, lentRepaid, moneyIn, cashLeft, moneyOut} {
 		if s.err != nil {
 			return f, fmt.Errorf("check-in %s: %w", cur.CheckedOn, models.ErrInvalid)
 		}
 	}
 	f.Income, f.Invested, f.LoanInterest, f.Withdrawals = income.m, invested.m, interest.m, withdrawn.m
+	f.MoneyIn, f.MoneyOut, f.CashLeft, f.LentRepaid = moneyIn.m, moneyOut.m, cashLeft.m, lentRepaid.m
 	f.EMIPaid = loanPaid.m
 	f.CardOwed = models.Money{Minor: -cards.Minor, Currency: base}
 	f.Spending, f.Tracked, f.Untracked = spending.m, tracked.m, untracked.m
-	f.PrincipalRepaid, f.AddedToCash = principal.m, added.m
 	f.Warning = f.Spending.Minor < 0 || f.Untracked.Minor < 0
+	f.OutWarning = f.MoneyOut.Minor < 0
 	return f, nil
 }

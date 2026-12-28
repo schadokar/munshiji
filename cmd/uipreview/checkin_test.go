@@ -124,7 +124,7 @@ func TestCheckinPrefillVsEdit(t *testing.T) { // C-02, C-22
 	}
 	d = page(e, "/checkins/ci-self-nov", c)
 	row := d.Find(`.row:has(input[name="acc.hdfc"])`)
-	if row.Find("input").AttrOr("value", "") != "1,84,200" || !strings.Contains(row.Find(".prev").Text(), "₹1,50,000") {
+	if row.Find("input").AttrOr("value", "") != "1,84,200" || !strings.Contains(row.Find(".prev").Text(), "₹1,54,400") {
 		t.Errorf("edit row: %q", row.Text())
 	}
 	if d.Find(`input[name$=".val"][name^="exp."]`).Length() != 4 {
@@ -166,9 +166,8 @@ func TestLivePanelDesignNumbers(t *testing.T) { // C-05, UT-4.5, UT-4.5b
 		"edit page":    page(e, "/checkins/ci-self-nov", signedIn(e, "shubham")),
 		"preview post": preview(t, designForm()),
 	}
-	want := map[string]string{"assets": "₹25,96,200", "liabilities": "₹25,15,198", "networth": "₹81,002", "nwchange": "▲ ₹1,46,141",
-		"income": "₹2,13,200", "invested": "₹52,500 · 25%", "principal": "₹24,341 · 11%", "tocash": "₹31,300 · 15%",
-		"spent": "₹1,05,059", "tracked": "₹59,500", "untracked": "₹27,800 · 32%", "interest": "₹17,759"}
+	want := map[string]string{"assets": "₹25,96,200", "liabilities": "₹25,15,198", "networth": "₹81,002", "nwchange": "▲ ₹1,41,741",
+		"moneyin": "₹2,13,200", "moneyout": "₹1,29,400 · 61%", "emi": "₹42,100", "invested": "₹52,500 · 25%", "cashleft": "₹31,300 · 15%", "cardowed": "₹32,400"}
 	for name, d := range pages {
 		for id, w := range want {
 			if got := live(d, id); got != w {
@@ -194,51 +193,49 @@ func TestLivePanelChanges(t *testing.T) { // C-06 (as H), C-07, C-08, C-09, C-10
 	}
 	// C-06 HDFC +₹10,000
 	d := change("hdfc", func(v url.Values) { v.Set("acc.hdfc", "1,94,200") })
-	for id, w := range map[string]string{"assets": "₹26,06,200", "networth": "₹91,002", "spent": "₹95,059", "untracked": "₹17,800 · 23%"} {
+	for id, w := range map[string]string{"assets": "₹26,06,200", "networth": "₹91,002", "moneyout": "₹1,19,400 · 56%", "cashleft": "₹41,300 · 19%"} {
 		if got := live(d, id); got != w {
 			t.Errorf("C-06 %s = %q, want %q", id, got, w)
 		}
 	}
-	// C-07 card owes +₹5,000: liabilities up, net worth down, spent up
+	// C-07 card owes +₹5,000: liabilities up, net worth down; the card is not cash, so the flows stay
 	d = change("card", func(v url.Values) { v.Set("acc.icici", "37,400") })
-	for id, w := range map[string]string{"liabilities": "₹25,20,198", "networth": "₹76,002", "spent": "₹1,10,059"} {
+	for id, w := range map[string]string{"liabilities": "₹25,20,198", "networth": "₹76,002", "moneyout": "₹1,29,400 · 61%", "cardowed": "₹37,400"} {
 		if got := live(d, id); got != w {
 			t.Errorf("C-07 %s = %q, want %q", id, got, w)
 		}
 	}
-	// C-08 loan outstanding −₹10,000 more: interest falls, spent falls, principal rises
+	// C-08 loan outstanding −₹10,000 more: the EMI is one outflow, so the cash flow stays (interest lives on the Loans page)
 	d = change("loan", func(v url.Values) { v.Set("acc.home", "24,72,798") })
-	for id, w := range map[string]string{"interest": "₹7,759", "spent": "₹95,059", "principal": "₹34,341 · 16%"} {
+	for id, w := range map[string]string{"emi": "₹42,100", "moneyout": "₹1,29,400 · 61%"} {
 		if got := live(d, id); got != w {
 			t.Errorf("C-08 %s = %q, want %q", id, got, w)
 		}
 	}
-	// C-09 one more expense of ₹5,000: tracked up, untracked down, spent unchanged
+	// C-09 one more expense of ₹5,000: only the typed-expenses total moves; money out is worked out from balances
 	d = change("exp", func(v url.Values) {
 		v.Set("exp.9.acc", "hdfc")
 		v.Set("exp.9.cat", "Other")
 		v.Set("exp.9.val", "5000")
 	})
-	for id, w := range map[string]string{"tracked": "₹64,500", "untracked": "₹22,800 · 26%", "spent": "₹1,05,059"} {
-		if got := live(d, id); got != w {
-			t.Errorf("C-09 %s = %q, want %q", id, got, w)
-		}
+	if got := live(d, "moneyout"); got != "₹1,29,400 · 61%" || strings.TrimSpace(d.Find("#sumX").Text()) != "₹64,500" {
+		t.Errorf("C-09 money out %q, expenses total %q", got, d.Find("#sumX").Text())
 	}
 	// C-10 removing a row (the row's fields are left out of the post)
 	v := designForm()
 	for _, f := range []string{"acc", "cat", "note", "val"} {
 		v.Del("exp.3." + f)
 	}
-	if got := live(preview(t, v), "tracked"); got != "₹52,700" {
-		t.Errorf("C-10 tracked %q", got)
+	if got := strings.TrimSpace(preview(t, v).Find("#sumX").Text()); got != "₹52,700" {
+		t.Errorf("C-10 expenses total %q", got)
 	}
-	// C-12 withdrawal FD → savings ₹1,50,000 adds to spent
+	// C-12 withdrawal FD → savings ₹1,50,000 is money in and cash left
 	v = designForm()
 	v.Set("wd.0.from", "ppf")
 	v.Set("wd.0.to", "hdfc")
 	v.Set("wd.0.val", "1,50,000")
-	if got := live(preview(t, v), "spent"); got != "₹2,55,059" {
-		t.Errorf("C-12 spent %q", got)
+	if got := live(preview(t, v), "moneyin"); got != "₹3,63,200" {
+		t.Errorf("C-12 money in %q", got)
 	}
 	_ = base
 }
@@ -247,12 +244,8 @@ func TestLivePanelNegativeAndInvalid(t *testing.T) { // C-13, C-15
 	v := designForm()
 	v.Set("acc.hdfc", "6,00,000")
 	d := preview(t, v)
-	w := d.Find(`[data-testid="live-warning"]`)
-	if !w.HasClass("bad") || !strings.Contains(w.Text(), "unrecorded withdrawal or income?") || w.Find(`a[href="#s5"]`).Length() != 1 {
-		t.Errorf("warning %q", w.Text())
-	}
-	if !strings.HasPrefix(live(d, "spent"), "−₹") {
-		t.Errorf("spent %q", live(d, "spent"))
+	if !strings.HasPrefix(live(d, "moneyout"), "−₹") { // no warning for an odd month (D-139)
+		t.Errorf("money out %q", live(d, "moneyout"))
 	}
 
 	// letters or a negative are ignored by the panel (the field keeps its last value)
@@ -260,8 +253,8 @@ func TestLivePanelNegativeAndInvalid(t *testing.T) { // C-13, C-15
 		v = designForm()
 		v.Set("acc.hdfc", bad)
 		d = preview(t, v)
-		if live(d, "spent") != "₹1,05,059" || !strings.Contains(d.Find(`[data-testid="live-notice"]`).Text(), "1 field(s)") {
-			t.Errorf("%q: spent %q, notice %q", bad, live(d, "spent"), d.Find(`[data-testid="live-notice"]`).Text())
+		if live(d, "moneyout") != "₹1,29,400 · 61%" || !strings.Contains(d.Find(`[data-testid="live-notice"]`).Text(), "1 field(s)") {
+			t.Errorf("%q: money out %q, notice %q", bad, live(d, "moneyout"), d.Find(`[data-testid="live-notice"]`).Text())
 		}
 	}
 	e := newEnv(t, true)
@@ -366,8 +359,8 @@ func TestSaveErrorKeepsValues(t *testing.T) { // X-14
 			t.Errorf("%s = %q, want %q", name, got, want)
 		}
 	}
-	if d.Find(`#live`).Length() != 1 || live(d, "spent") != "₹1,10,059" { // +₹5,000 for the Bonus line
-		t.Errorf("Live panel missing or wrong after the error: %q", live(d, "spent"))
+	if d.Find(`#live`).Length() != 1 || live(d, "moneyin") != "₹2,18,200" { // +₹5,000 for the Bonus line
+		t.Errorf("Live panel missing or wrong after the error: %q", live(d, "moneyin"))
 	}
 
 	// 409: a second check-in for the same month is refused, values kept, link to the existing one
@@ -413,7 +406,7 @@ func TestWithdrawalReceivedAmount(t *testing.T) { // a second amount, only for a
 	v.Set("wd.0.val", "1000")
 	v.Set("wd.0.to_val", "abc")
 	got := preview(t, v)
-	if !strings.Contains(got.Find(`[data-testid="live-notice"]`).Text(), "1 field(s)") || live(got, "spent") != "₹1,06,059" {
-		t.Errorf("notice %q spent %q", got.Find(`[data-testid="live-notice"]`).Text(), live(got, "spent"))
+	if !strings.Contains(got.Find(`[data-testid="live-notice"]`).Text(), "1 field(s)") || live(got, "moneyin") != "₹2,14,200" {
+		t.Errorf("notice %q money in %q", got.Find(`[data-testid="live-notice"]`).Text(), live(got, "moneyin"))
 	}
 }

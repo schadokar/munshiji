@@ -49,7 +49,7 @@ func chart(t *testing.T, d *goquery.Document, id string, v any) {
 func flows(s sankey) (in, out map[string]int64) {
 	in, out = map[string]int64{}, map[string]int64{}
 	for _, l := range s.Links {
-		if l.Target == "Income" {
+		if l.Target == "Money in" {
 			in[l.Source] = l.Value
 		} else {
 			out[l.Target] = l.Value
@@ -63,33 +63,32 @@ func TestDashHouseholdNumbers(t *testing.T) { // D-01, UT-3.1, UT-3.1b, UT-3.2
 	if got := strings.TrimSpace(d.Find(".monthnav b").Text()); got != "Nov 2026" {
 		t.Errorf("month %q", got)
 	}
-	income, spent := paise(t, d, "kpi-income"), paise(t, d, "kpi-spent")
-	if income != 33120000 || spent != 16715900 || d.Find(`[data-testid="kpi-invested"]`).Length() != 0 {
+	income, spent := paise(t, d, "kpi-money-in"), paise(t, d, "kpi-money-out")
+	if income != 33120000 || spent != 19150000 || d.Find(`[data-testid="kpi-invested"]`).Length() != 0 {
 		t.Errorf("KPIs %d %d", income, spent)
 	}
-	if got := strings.TrimSpace(d.Find(`[data-testid="kpi-income"]`).Text()); got != "₹3,31,200 ₹3.3 L" { // full amount, short form beside it (D-072)
+	if got := strings.TrimSpace(d.Find(`[data-testid="kpi-money-in"]`).Text()); got != "₹3,31,200 ₹3.3 L" { // full amount, short form beside it (D-072)
 		t.Errorf("income card %q", got)
 	}
-	if got := strings.TrimSpace(d.Find(`[data-testid="kpi-income-short"]`).Text()); got != "₹3.3 L" {
+	if got := strings.TrimSpace(d.Find(`[data-testid="kpi-money-in-short"]`).Text()); got != "₹3.3 L" {
 		t.Errorf("income short %q", got)
 	}
-	if got := strings.TrimSpace(d.Find(`[data-testid="kpi-rate"]`).Text()); got != "42%" { // (invested + added to cash) / income, D-131
+	if got := strings.TrimSpace(d.Find(`[data-testid="kpi-rate"]`).Text()); got != "42%" { // (invested + cash left) / money in, D-139
 		t.Errorf("savings rate %q", got)
 	}
-	for id, want := range map[string]string{"kpi-income": "▼ 2.3% vs Oct", "kpi-spent": "▼ 17.7% vs Oct"} {
+	for id, want := range map[string]string{"kpi-money-in": "▼ 32.3% vs Oct", "kpi-money-out": "▼ 15.8% vs Oct"} {
 		if got := strings.TrimSpace(d.Find(`[data-testid="` + id + `-delta"]`).Text()); got != want {
 			t.Errorf("%s delta %q, want %q", id, got, want)
 		}
 	}
-	if !d.Find(`[data-testid="kpi-spent-delta"]`).HasClass("good") {
-		t.Error("falling spending should be marked good")
+	if !d.Find(`[data-testid="kpi-money-out-delta"]`).HasClass("good") {
+		t.Error("falling money out should be marked good")
 	}
 
 	var s sankey
 	chart(t, d, "sankey-data", &s)
 	in, out := flows(s)
-	want := map[string]int64{"Rent": 3500000, "Groceries": 1850000, "Utilities": 900000, "Other tracked": 2300000,
-		"Untracked": 6390000, "Loan interest": 1775900, "Invested": 8750000, "Loan principal repaid": 2434100, "Added to cash": 5220000}
+	want := map[string]int64{"EMI": 4210000, "Other": 14940000, "Invested": 8750000, "Cash left": 5220000}
 	var inSum, outSum int64
 	for k, v := range want {
 		if out[k] != v {
@@ -105,16 +104,16 @@ func TestDashHouseholdNumbers(t *testing.T) { // D-01, UT-3.1, UT-3.1b, UT-3.2
 	if len(in) != 3 || in["Salary"] != 30000000 || in["Side income"] != 2120000 || in["Interest & dividends"] != 1000000 {
 		t.Errorf("sources %v", in)
 	}
-	if inSum != income || outSum != income {
+	if inSum != income || outSum != income { // withdrawals would add a source; Nov has none
 		t.Errorf("in %d out %d income %d", inSum, outSum, income)
 	}
-	// D-057 identity: income = spent + invested + principal repaid + added to cash
-	if income != spent+out["Invested"]+out["Loan principal repaid"]+out["Added to cash"] {
+	// D-139 identity: money in = money out + invested + cash left
+	if income != spent+out["Invested"]+out["Cash left"] {
 		t.Error("identity broken")
 	}
 	for _, n := range s.Nodes {
-		if n.Name == "Loan principal repaid" && n.Colour != "#fbbf24" {
-			t.Errorf("principal node colour %q", n.Colour)
+		if n.Name == "EMI" && n.Colour != "#fbbf24" {
+			t.Errorf("EMI node colour %q", n.Colour)
 		}
 	}
 }
@@ -142,16 +141,16 @@ func TestDashMonthPicker(t *testing.T) { // D-04, D-05
 	if got := d.Find(`a[data-testid="month-next"]`).AttrOr("href", ""); got != "/?month=2026-11" {
 		t.Errorf("next %q", got)
 	}
-	if paise(t, d, "kpi-income") != 33900000 || paise(t, d, "kpi-spent") != 20313000 {
+	if paise(t, d, "kpi-money-in") != 48900000 || paise(t, d, "kpi-money-out") != 22730000 {
 		t.Error("Oct KPIs wrong")
 	}
 	if d.Find(`[data-testid="due-chip"]`).Length() != 0 {
 		t.Error("everyone checked in for Oct")
 	}
-	if got := txt(d.Find(`[data-testid="kpi-income-delta"]`)); got != "▲ 5.3% vs Sep" {
+	if got := txt(d.Find(`[data-testid="kpi-money-in-delta"]`)); got != "▲ 51.9% vs Sep" {
 		t.Errorf("Oct income delta %q", got)
 	}
-	if strings.Contains(dash(t, "?month=2026-05").Find(`[data-testid="kpi-income-delta"]`).Text(), "vs") {
+	if strings.Contains(dash(t, "?month=2026-05").Find(`[data-testid="kpi-money-in-delta"]`).Text(), "vs") {
 		t.Error("no earlier month, so no delta")
 	}
 }
@@ -173,32 +172,32 @@ func TestDashEmptyMonth(t *testing.T) { // D-06, UT-3.3
 func TestDashNegativeSpending(t *testing.T) { // D-07, UT-3.4
 	d := dash(t, "?month=2026-05", scopeCookie("self"))
 	w := d.Find(`[data-testid="dash-warning"]`)
-	if !strings.Contains(w.Text(), "unrecorded withdrawal or income?") || w.Find("a").AttrOr("href", "") != "/checkins/ci-self-may" {
+	if !strings.Contains(w.Text(), "negative") || w.Find("a").AttrOr("href", "") != "/checkins/ci-self-may" {
 		t.Errorf("warning %q", w.Text())
 	}
 	if d.Find("#sankey, #sankey-data").Length() != 0 {
 		t.Error("Sankey drawn for a negative stream")
 	}
-	if got := paise(t, d, "kpi-spent"); got != -5000000 {
+	if got := paise(t, d, "kpi-money-out"); got != -5000000 {
 		t.Errorf("spent %d", got)
 	}
-	if got := strings.TrimSpace(d.Find(`[data-testid="kpi-spent"]`).Text()); got != "−₹50,000" { // the short form is the same, so it is not repeated
+	if got := strings.TrimSpace(d.Find(`[data-testid="kpi-money-out"]`).Text()); got != "−₹50,000" { // the short form is the same, so it is not repeated
 		t.Errorf("spent card %q", got)
 	}
-	if d.Find(`[data-testid="kpi-spent-short"]`).Length() != 0 {
+	if d.Find(`[data-testid="kpi-money-out-short"]`).Length() != 0 {
 		t.Error("short span shown although it equals the full amount")
 	}
 }
 
 func TestDashSelfScope(t *testing.T) { // X-05 (as H)
 	d := dash(t, "", scopeCookie("self"))
-	if paise(t, d, "kpi-income") != 21320000 || paise(t, d, "kpi-spent") != 10505900 {
+	if paise(t, d, "kpi-money-in") != 21320000 || paise(t, d, "kpi-money-out") != 12940000 {
 		t.Error("Self KPIs wrong")
 	}
 	var s sankey
 	chart(t, d, "sankey-data", &s)
 	_, out := flows(s)
-	if out["Loan principal repaid"] != 2434100 || out["Added to cash"] != 3130000 {
+	if out["EMI"] != 4210000 || out["Cash left"] != 3130000 {
 		t.Errorf("sinks %v", out)
 	}
 	for _, n := range s.Nodes {
@@ -272,12 +271,12 @@ func TestDashWelcomeOnNewInstall(t *testing.T) { // D-10
 		!strings.Contains(txt(steps.Eq(1)), "baseline") || !strings.Contains(txt(steps.Eq(2)), "next month") {
 		t.Errorf("steps %q", txt(w))
 	}
-	if d.Find(`[data-testid="kpi-income"], #sankey, [data-testid="nw-value"]`).Length() != 0 {
+	if d.Find(`[data-testid="kpi-money-in"], #sankey, [data-testid="nw-value"]`).Length() != 0 {
 		t.Error("no figures on an empty install")
 	}
 }
 
-func TestDashSankeyCentreName(t *testing.T) { // Oct has a withdrawal, Nov has none
+func TestDashSankeyCentreName(t *testing.T) { // the centre is always Money in; Oct has a withdrawal source, Nov has none
 	label := func(query string) string {
 		var s struct {
 			Nodes []struct{ Name, Label string }
@@ -285,10 +284,10 @@ func TestDashSankeyCentreName(t *testing.T) { // Oct has a withdrawal, Nov has n
 		chart(t, dash(t, query), "sankey-data", &s)
 		return s.Nodes[0].Label
 	}
-	if got := label("?month=2026-10"); got != "Income + withdrawals ₹4.9 L" {
+	if got := label("?month=2026-10"); got != "Money in ₹4.9 L" {
 		t.Errorf("Oct %q", got)
 	}
-	if got := label("?month=2026-11"); got != "Income ₹3.3 L" {
+	if got := label("?month=2026-11"); got != "Money in ₹3.3 L" {
 		t.Errorf("Nov %q", got)
 	}
 }

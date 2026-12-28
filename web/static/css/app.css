@@ -484,7 +484,6 @@ button[disabled]{opacity:.5;cursor:not-allowed}
 .rtable .sub{display:block;font-size:12px;font-weight:400;text-transform:none;letter-spacing:0;color:var(--muted)}
 .rtable tfoot td{font-weight:600;border-top:var(--outline);border-bottom:0}
 .rtable .down{color:var(--spending-ink)}
-.rtable td[data-col=emi]{display:none} /* shown on phones only (D-128) */
 .pctbar{display:block;height:6px;margin-top:3px;border:1px solid var(--line);border-radius:99px;overflow:hidden;background:var(--surface)}
 .pctbar i{display:block;height:100%}
 .missing{display:inline-block;margin-left:8px;font-size:11px;padding:0 6px;border-radius:4px;border:1px solid var(--line);background:var(--loans-soft)}
@@ -716,7 +715,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
   .rtable.cilist td[data-col]{padding:0;height:auto;border:0;text-align:left;white-space:normal}
   .rtable.cilist td[data-col=month]{grid-area:mo;font-weight:600}
   .rtable.cilist td[data-col=flag]{grid-area:fl}
-  .rtable.cilist td[data-col=spent]{grid-area:sp;text-align:right;font-weight:600}
+  .rtable.cilist td[data-col=money-out]{grid-area:sp;text-align:right;font-weight:600}
   .rtable.cilist td[data-col=date]{grid-area:da;color:var(--muted);font-size:12px}
   .rtable.cilist td[data-col=profile]{grid-area:pr;color:var(--muted);font-size:12px}
   .rtable.cilist td[data-col=edit]{grid-area:ed;text-align:right}
@@ -728,8 +727,6 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
   .tablecard tr.mo>td{display:block;height:auto;padding:0;border:0;text-align:left;white-space:normal;font-weight:600}
   .tablecard tr.mo>td:first-child{grid-column:1/-1;font-size:15px}
   .tablecard tr.mo>td[data-label]::before{content:attr(data-label);display:block;font-size:12px;font-weight:400;color:var(--muted)}
-  .tablecard tr.mo>td[data-col=bills],.tablecard tr.mo>td[data-col=cash],.tablecard tr.mo>td[data-col$=pct]{display:none}
-  .tablecard tr.mo>td[data-col=emi]{display:block}
   .tablecard tr.tl{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"d v" "d c";gap:2px 12px;padding:10px 14px;border-top:var(--outline)}
   .tablecard tr.tl>td{display:block;height:auto;padding:0;border:0;white-space:normal}
   .tablecard tr.tl>td:nth-child(1){grid-area:d;text-align:left}
@@ -787,7 +784,8 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
 }
 
 /* spinner inside a button while its htmx request runs (D-138) */
-.spinner{display:none;width:12px;height:12px;margin-right:6px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;vertical-align:-2px;animation:spin .8s linear infinite}
-.htmx-request>.spinner{display:inline-block}
+/* button-scoped so a wrapping .field (whose spans are display:block) can't show it */
+button>.spinner{display:none;width:12px;height:12px;margin:0 6px 0 0;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;vertical-align:-2px;animation:spin .8s linear infinite}
+button.htmx-request>.spinner{display:inline-block}
 @keyframes spin{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.spinner{animation-duration:2.4s}}
+@media (prefers-reduced-motion:reduce){button>.spinner{animation-duration:2.4s}}

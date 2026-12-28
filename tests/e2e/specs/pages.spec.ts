@@ -94,13 +94,13 @@ test('L-09 signing out ends the session; the Back button shows no data', async (
   await page.fill('input[name=username]', 'shubham');
   await page.fill('input[name=password]', 'correct-horse-1');
   await page.locator('button[type=submit]').click();
-  await expect(page.locator('[data-testid="kpi-income"]')).toBeVisible();
+  await expect(page.locator('[data-testid="kpi-money-in"]')).toBeVisible();
   await page.locator('[data-testid="avatar"]').click();
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page).toHaveURL(/\/login/);
   await page.goBack();
   await page.waitForLoadState('networkidle');
-  await expect(page.locator('[data-testid="kpi-income"]')).toHaveCount(0);
+  await expect(page.locator('[data-testid="kpi-money-in"]')).toHaveCount(0);
   await expect(page.locator('input[name=password]')).toBeVisible();
   await ctx.close();
 });
@@ -159,7 +159,7 @@ test('T-37 six KPIs: three per row at 1440px, two under 1024px; trend has three 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/?month=2026-11');
   const labels = await page.locator('.kpis .kpi .label').allTextContents();
-  expect(labels.map((l) => l.trim())).toEqual(['Net worth', 'Assets', 'Liabilities', 'Income', 'Spent', 'Savings rate']);
+  expect(labels.map((l) => l.trim())).toEqual(['Net worth', 'Assets', 'Liabilities', 'Money in', 'Money out', 'Savings rate']);
   const rows = async () => new Set(await page.locator('.kpis .kpi').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)))).size;
   expect(await rows()).toBe(2); // 3 + 3
   await page.setViewportSize({ width: 800, height: 900 });

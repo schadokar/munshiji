@@ -50,15 +50,13 @@ func (r *reportEnv) month(t *testing.T, scope models.Scope, from, to string) rep
 	return s
 }
 
-// identity checks D-057: income + withdrawals = spent + invested + principal repaid + added to cash.
+// identity checks D-139: money in = money out + invested + cash left.
 func identity(t *testing.T, m report.Month) {
 	t.Helper()
-	lhs, _ := m.Income.Add(m.Withdrawals)
-	rhs, _ := m.Spent.Add(m.Invested)
-	rhs, _ = rhs.Add(m.PrincipalRepaid)
-	rhs, _ = rhs.Add(m.AddedToCash)
-	if lhs != rhs {
-		t.Errorf("%s: income+withdrawals=%v, spent+invested+principal+cash=%v", m.Month, lhs, rhs)
+	rhs, _ := m.MoneyOut.Add(m.Invested)
+	rhs, _ = rhs.Add(m.CashLeft)
+	if m.MoneyIn != rhs {
+		t.Errorf("%s: money in=%v, money out+invested+cash left=%v", m.Month, m.MoneyIn, rhs)
 	}
 }
 
@@ -71,22 +69,16 @@ func TestSummary_T10_01_T10_05_T10_07_FebruaryForShubham(t *testing.T) {
 		t.Fatalf("months = %d", len(s.Months))
 	}
 	jan, feb := s.Months[0], s.Months[1]
-	if !jan.HasBaseline() || jan.Income.Minor != 0 || jan.Spent.Minor != 0 {
+	if !jan.HasBaseline() || jan.MoneyIn.Minor != 0 || jan.MoneyOut.Minor != 0 {
 		t.Errorf("january should be a baseline with no flows: %+v", jan)
 	}
 	want := map[string]struct{ got, want models.Money }{
-		"income":    {feb.Income, inrMoney(rupees(150000))},
-		"spent":     {feb.Spent, inrMoney(rupees(50000))},
-		"tracked":   {feb.Tracked, inrMoney(rupees(17000))},
-		"interest":  {feb.LoanInterest, inrMoney(rupees(25000))},
-		"untracked": {feb.Untracked, inrMoney(rupees(8000))},
-		"cash":      {feb.AddedToCash, inrMoney(rupees(85000))},
+		"money in":  {feb.MoneyIn, inrMoney(rupees(150000))},
+		"money out": {feb.MoneyOut, inrMoney(rupees(50000))},
+		"cash left": {feb.CashLeft, inrMoney(rupees(90000))}, // the card is not cash
 		"invested":  {feb.Invested, inrMoney(rupees(10000))}, // T-10.5
-		"principal": {feb.PrincipalRepaid, inrMoney(rupees(5000))},
-		"expenses":  {feb.Expenses, inrMoney(rupees(25000))}, // T-53.2: tracked + untracked
 		"emi":       {feb.EMIPaid, inrMoney(rupees(30000))},
 		"card":      {feb.CardOwed, inrMoney(rupees(25000))},
-		"bills":     {feb.Bills, inrMoney(rupees(55000))},
 	}
 	for name, w := range want {
 		if w.got != w.want {
@@ -94,15 +86,11 @@ func TestSummary_T10_01_T10_05_T10_07_FebruaryForShubham(t *testing.T) {
 		}
 	}
 	identity(t, feb)
-	// 50,000 / 1,50,000 = 33.33%; (10,000 + 85,000) / 1,50,000 = 63.33% (T-10.7, D-131)
-	if feb.SpentBP != 3333 || feb.InvestedBP != 667 || feb.PrincipalBP != 333 || feb.SavingsRateBP != 6333 {
-		t.Errorf("percentages = spent %d invested %d principal %d savings %d", feb.SpentBP, feb.InvestedBP, feb.PrincipalBP, feb.SavingsRateBP)
+	// 50,000 / 1,50,000 = 33.33%; (10,000 + 90,000) / 1,50,000 = 66.67% (T-90.6)
+	if feb.MoneyOutBP != 3333 || feb.InvestedBP != 667 || feb.CashLeftBP != 6000 || feb.SavingsRateBP != 6667 {
+		t.Errorf("percentages = out %d invested %d cash left %d savings %d", feb.MoneyOutBP, feb.InvestedBP, feb.CashLeftBP, feb.SavingsRateBP)
 	}
-	// 25,000 / 1,50,000 = 16.67%; 55,000 / 1,50,000 = 36.67%
-	if feb.ExpensesBP != 1667 || feb.BillsBP != 3667 || s.Total.Bills != feb.Bills || s.Total.ExpensesBP != 1667 || s.Total.BillsBP != 3667 {
-		t.Errorf("expenses %d bills %d, total bills %v", feb.ExpensesBP, feb.BillsBP, s.Total.Bills)
-	}
-	if s.Total.Income != feb.Income || s.Total.Spent != feb.Spent { // January adds nothing
+	if s.Total.MoneyIn != feb.MoneyIn || s.Total.MoneyOut != feb.MoneyOut || s.Total.CardOwed != feb.CardOwed { // January adds nothing
 		t.Errorf("total = %+v", s.Total)
 	}
 }
@@ -113,10 +101,10 @@ func TestSummary_T10_02_HouseholdSumsProfiles(t *testing.T) {
 	r.create(t, r.feb())
 	r.create(t, models.Checkin{ProfileID: r.maya.ID, CheckedOn: "2027-01-31", Balances: r.bal("sbi", int64(100000))})
 	r.create(t, models.Checkin{ProfileID: r.maya.ID, CheckedOn: "2027-02-28", Balances: r.bal("sbi", int64(130000)),
-		Income: []models.IncomeLine{{CategoryID: r.cat["salary"], Amount: rupees(50000)}}}) // spent 20,000, added to cash 30,000
+		Income: []models.IncomeLine{{CategoryID: r.cat["salary"], Amount: rupees(50000)}}}) // Maya: money out 20,000, cash left 30,000
 	s := r.month(t, r.household(t), "2027-02", "2027-02")
 	feb := s.Months[0]
-	if feb.Income != inrMoney(rupees(200000)) || feb.Spent != inrMoney(rupees(70000)) || feb.AddedToCash != inrMoney(rupees(115000)) ||
+	if feb.MoneyIn != inrMoney(rupees(200000)) || feb.MoneyOut != inrMoney(rupees(70000)) || feb.CashLeft != inrMoney(rupees(120000)) ||
 		feb.Invested != inrMoney(rupees(10000)) || len(feb.Missing) != 0 || feb.Checkins != 2 {
 		t.Fatalf("household february = %+v", feb)
 	}
@@ -153,12 +141,12 @@ func TestSummary_T10_04_MoneyLent(t *testing.T) {
 	if got := s.Months[0].MoneyLent; got != inrMoney(rupees(50000)) {
 		t.Fatalf("money lent = %v", got)
 	}
-	if got := s.Months[0].Spent; got != inrMoney(rupees(50000)) { // lending itself is not spending
-		t.Fatalf("spent = %v", got)
+	if got := s.Months[0].MoneyOut; got != inrMoney(rupees(100000)) { // lending is money out (D-139): 50,000 + 50,000 spent
+		t.Fatalf("money out = %v", got)
 	}
 }
 
-func TestSummary_T10_06_PrepaymentIsPrincipalNotInvested(t *testing.T) {
+func TestSummary_T10_06_PrepaymentIsEMINotInvested(t *testing.T) {
 	r := newReportEnv(t)
 	r.create(t, r.jan())
 	feb := r.feb()
@@ -167,10 +155,37 @@ func TestSummary_T10_06_PrepaymentIsPrincipalNotInvested(t *testing.T) {
 		"ppfas", int64(61000), "loan", int64(2795000), "lent", int64(0))
 	r.create(t, feb)
 	m := r.month(t, r.sirScope(t), "2027-02", "2027-02").Months[0]
-	if m.PrincipalRepaid != inrMoney(rupees(205000)) || m.Invested != inrMoney(rupees(10000)) || m.LoanInterest != inrMoney(rupees(25000)) || m.Spent != inrMoney(rupees(50000)) {
+	if m.EMIPaid != inrMoney(rupees(230000)) || m.Invested != inrMoney(rupees(10000)) || m.MoneyOut != inrMoney(rupees(250000)) || m.CashLeft != inrMoney(-rupees(110000)) {
 		t.Fatalf("month = %+v", m)
 	}
 	identity(t, m)
+}
+
+// T-90.6: flows add up over a range; the card owed in the total is the last month's balance, not a sum.
+func TestSummary_T90_06_TotalCardOwedIsLastMonths(t *testing.T) {
+	r := newReportEnv(t)
+	r.create(t, r.jan())
+	r.create(t, r.feb())
+	mar := r.mar(true)
+	mar.Balances = r.bal("hdfc", int64(475000), "card", int64(5000), "fd1", int64(0), "zer", int64(0), "ppfas", int64(61000), "loan", int64(2990000), "lent", int64(0))
+	r.create(t, mar)
+	s := r.month(t, r.sirScope(t), "2027-02", "2027-03")
+	if s.Total.CardOwed != inrMoney(rupees(5000)) || s.Total.MoneyIn != inrMoney(rupees(400000)) {
+		t.Fatalf("total card owed %v, money in %v", s.Total.CardOwed, s.Total.MoneyIn)
+	}
+	identity(t, s.Total)
+}
+
+// A month with an unrecorded withdrawal (money out below zero) is flagged; a normal month is not.
+func TestSummary_NegativeMoneyOutIsFlagged(t *testing.T) {
+	r := newReportEnv(t)
+	r.create(t, r.jan())
+	r.create(t, r.feb())
+	r.create(t, r.mar(false)) // the FD matured and no withdrawal was recorded
+	s := r.month(t, r.sirScope(t), "2027-02", "2027-03")
+	if s.Months[0].Warning || !s.Months[1].Warning || !s.Total.Warning {
+		t.Errorf("warnings = %v %v total %v", s.Months[0].Warning, s.Months[1].Warning, s.Total.Warning)
+	}
 }
 
 func TestSummary_Validation(t *testing.T) {
@@ -189,7 +204,7 @@ func TestSummary_ZeroIncomeHasNoPercentages(t *testing.T) {
 	f.Income = nil
 	r.create(t, f)
 	m := r.month(t, r.sirScope(t), "2027-02", "2027-02").Months[0]
-	if !m.NoIncome || m.SpentBP != 0 || m.SavingsRateBP != 0 {
+	if !m.NoIncome || m.MoneyOutBP != 0 || m.SavingsRateBP != 0 {
 		t.Fatalf("month = %+v", m)
 	}
 }

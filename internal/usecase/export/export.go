@@ -225,8 +225,8 @@ func (s *Service) WriteFlows(ctx context.Context, scope models.Scope, from, to s
 			for _, fig := range []struct {
 				name string
 				m    models.Money
-			}{{"spending", f.Spending}, {"loan_interest", f.LoanInterest}, {"untracked", f.Untracked}, {"invested", f.Invested},
-				{"principal_repaid", f.PrincipalRepaid}, {"added_to_cash", f.AddedToCash}, {"withdrawals", f.Withdrawals}} {
+			}{{"money_in", f.MoneyIn}, {"money_out", f.MoneyOut}, {"emi_paid", f.EMIPaid}, {"invested", f.Invested},
+				{"cash_left", f.CashLeft}, {"card_owed", f.CardOwed}, {"withdrawals", f.Withdrawals}, {"lent_repaid", f.LentRepaid}} {
 				add("figure", fig.name, amount(fig.m.Minor), base)
 			}
 		}

@@ -58,35 +58,29 @@ type Missing struct {
 	Name      string
 }
 
-// Month holds the summed figures of the in-scope profiles' check-ins in one month.
-// Percentages are basis points of income (10000 = 100%); with no income they are 0 and NoIncome is set.
+// Month holds the summed figures of the in-scope profiles' check-ins in one month (D-139).
+// Percentages are basis points of money in (10000 = 100%); with none they are 0 and NoIncome is set.
 type Month struct {
-	Month           string // YYYY-MM
-	Income          models.Money
-	Spent           models.Money // includes loan interest
-	Expenses        models.Money // tracked + untracked, excludes loan interest (D-113)
-	EMIPaid         models.Money
-	CardOwed        models.Money // card balances owed at the check-ins; a balance, not a payment
-	Bills           models.Money // EMI paid + card owed
-	Tracked         models.Money
-	LoanInterest    models.Money
-	Untracked       models.Money
-	Invested        models.Money
-	PrincipalRepaid models.Money
-	AddedToCash     models.Money
-	Withdrawals     models.Money
-	MoneyLent       models.Money // closing total of receivable accounts
-	SpentBP         int64
-	ExpensesBP      int64
-	BillsBP         int64
-	InvestedBP      int64
-	PrincipalBP     int64
-	SavingsRateBP   int64 // (invested + added to cash) / income; principal repaid is not saving (D-131)
-	NoIncome        bool
-	Checkins        int
-	Baselines       []models.ID // profiles whose check-in this month is a baseline: balances only, no flows
-	Missing         []Missing
-	Warning         bool // some check-in has negative spending or untracked
+	Month         string // YYYY-MM
+	Income        models.Money
+	MoneyIn       models.Money // income + withdrawals + money lent repaid
+	MoneyOut      models.Money // money in - invested - cash left
+	Invested      models.Money
+	CashLeft      models.Money // closing - opening cash; may be negative
+	EMIPaid       models.Money // part of money out
+	CardOwed      models.Money // card balances owed at the check-ins; a balance, not a payment
+	Withdrawals   models.Money
+	LentRepaid    models.Money
+	MoneyLent     models.Money // closing total of receivable accounts
+	MoneyOutBP    int64
+	InvestedBP    int64
+	CashLeftBP    int64
+	SavingsRateBP int64 // (invested + cash left) / money in
+	NoIncome      bool
+	Warning       bool // some check-in has negative money out (an unrecorded income or withdrawal)
+	Checkins      int
+	Baselines     []models.ID // profiles whose check-in this month is a baseline: balances only, no flows
+	Missing       []Missing
 }
 
 // HasBaseline reports whether any check-in in the month is a baseline.
@@ -94,7 +88,7 @@ func (m Month) HasBaseline() bool { return len(m.Baselines) > 0 }
 
 type Summary struct {
 	Months []Month
-	// Total sums the flows over the range. MoneyLent is a balance, so it is the last month's.
+	// Total sums the flows over the range. MoneyLent and CardOwed are balances, so they are the last month's.
 	Total Month
 }
 
@@ -127,8 +121,7 @@ func bp(part, whole int64) (int64, error) {
 
 func (s *Service) newMonth(label string) Month {
 	z := models.Money{Currency: s.packs.Pack().BaseCurrency}
-	return Month{Month: label, Income: z, Spent: z, Expenses: z, EMIPaid: z, CardOwed: z, Bills: z, Tracked: z, LoanInterest: z, Untracked: z, Invested: z,
-		PrincipalRepaid: z, AddedToCash: z, Withdrawals: z, MoneyLent: z}
+	return Month{Month: label, Income: z, MoneyIn: z, MoneyOut: z, Invested: z, CashLeft: z, EMIPaid: z, CardOwed: z, Withdrawals: z, LentRepaid: z, MoneyLent: z}
 }
 
 // addFlows adds one check-in's figures into m. A baseline adds only its balances (money lent).
@@ -138,42 +131,32 @@ func addFlows(acc *sums, m *Month, f checkin.Figures) {
 		return
 	}
 	acc.add(&m.Income, f.Income)
-	acc.add(&m.Spent, f.Spending)
-	acc.add(&m.Tracked, f.Tracked)
-	acc.add(&m.Expenses, f.Tracked)
-	acc.add(&m.Expenses, f.Untracked)
+	acc.add(&m.MoneyIn, f.MoneyIn)
+	acc.add(&m.MoneyOut, f.MoneyOut)
+	acc.add(&m.Invested, f.Invested)
+	acc.add(&m.CashLeft, f.CashLeft)
 	acc.add(&m.EMIPaid, f.EMIPaid)
 	acc.add(&m.CardOwed, f.CardOwed)
-	acc.add(&m.Bills, f.EMIPaid)
-	acc.add(&m.Bills, f.CardOwed)
-	acc.add(&m.LoanInterest, f.LoanInterest)
-	acc.add(&m.Untracked, f.Untracked)
-	acc.add(&m.Invested, f.Invested)
-	acc.add(&m.PrincipalRepaid, f.PrincipalRepaid)
-	acc.add(&m.AddedToCash, f.AddedToCash)
 	acc.add(&m.Withdrawals, f.Withdrawals)
-	m.Warning = m.Warning || f.Warning
+	acc.add(&m.LentRepaid, f.LentRepaid)
+	m.Warning = m.Warning || f.OutWarning
 }
 
 // percentages fills the basis-point fields from the summed money.
 func percentages(m *Month) error {
-	if m.Income.Minor <= 0 {
+	if m.MoneyIn.Minor <= 0 {
 		m.NoIncome = true
 		return nil
 	}
-	cash := models.Money{Currency: m.Income.Currency}
-	var err error
-	if cash, err = cash.Add(m.Invested); err != nil {
-		return err
-	}
-	if cash, err = cash.Add(m.AddedToCash); err != nil {
+	saved, err := m.Invested.Add(m.CashLeft)
+	if err != nil {
 		return err
 	}
 	for _, p := range []struct {
 		dst *int64
 		v   int64
-	}{{&m.SpentBP, m.Spent.Minor}, {&m.ExpensesBP, m.Expenses.Minor}, {&m.BillsBP, m.Bills.Minor}, {&m.InvestedBP, m.Invested.Minor}, {&m.PrincipalBP, m.PrincipalRepaid.Minor}, {&m.SavingsRateBP, cash.Minor}} {
-		if *p.dst, err = bp(p.v, m.Income.Minor); err != nil {
+	}{{&m.MoneyOutBP, m.MoneyOut.Minor}, {&m.InvestedBP, m.Invested.Minor}, {&m.CashLeftBP, m.CashLeft.Minor}, {&m.SavingsRateBP, saved.Minor}} {
+		if *p.dst, err = bp(p.v, m.MoneyIn.Minor); err != nil {
 			return err
 		}
 	}
@@ -250,17 +233,16 @@ func (s *Service) MonthlySummary(ctx context.Context, scope models.Scope, fromMo
 			dst *models.Money
 			v   models.Money
 		}{
-			{&out.Total.Income, m.Income}, {&out.Total.Spent, m.Spent}, {&out.Total.Expenses, m.Expenses}, {&out.Total.EMIPaid, m.EMIPaid},
-			{&out.Total.CardOwed, m.CardOwed}, {&out.Total.Bills, m.Bills}, {&out.Total.Tracked, m.Tracked},
-			{&out.Total.LoanInterest, m.LoanInterest}, {&out.Total.Untracked, m.Untracked}, {&out.Total.Invested, m.Invested},
-			{&out.Total.PrincipalRepaid, m.PrincipalRepaid}, {&out.Total.AddedToCash, m.AddedToCash}, {&out.Total.Withdrawals, m.Withdrawals},
+			{&out.Total.Income, m.Income}, {&out.Total.MoneyIn, m.MoneyIn}, {&out.Total.MoneyOut, m.MoneyOut}, {&out.Total.Invested, m.Invested},
+			{&out.Total.CashLeft, m.CashLeft}, {&out.Total.EMIPaid, m.EMIPaid}, {&out.Total.Withdrawals, m.Withdrawals}, {&out.Total.LentRepaid, m.LentRepaid},
 		} {
 			tot.add(p.dst, p.v)
 		}
 		out.Total.Checkins += m.Checkins
 		out.Total.Warning = out.Total.Warning || m.Warning
 	}
-	out.Total.MoneyLent = out.Months[len(out.Months)-1].MoneyLent
+	last := out.Months[len(out.Months)-1]
+	out.Total.MoneyLent, out.Total.CardOwed = last.MoneyLent, last.CardOwed
 	if tot.err != nil {
 		return Summary{}, invalid("totals: %v", tot.err)
 	}

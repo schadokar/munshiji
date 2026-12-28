@@ -13,7 +13,7 @@ import (
 )
 
 // T-13.3: each page shows real data from "Shubham's February": the same numbers the UI fixtures
-// and the usecase tests use (spent 50,000, untracked 8,000, loan interest 25,000, ...).
+// and the usecase tests use (money out 50,000, cash left 90,000, EMI 30,000, ...).
 
 func TestDashboard_T13_03(t *testing.T) {
 	e := newSeeded(t)
@@ -25,15 +25,15 @@ func TestDashboard_T13_03(t *testing.T) {
 		v, _ := d.Find(`[data-testid=kpi-` + label + `]`).Attr("data-paise")
 		return v
 	}
-	if paise("income") != "15000000" || paise("spent") != "5000000" || d.Find(`[data-testid=kpi-invested]`).Length() != 0 {
-		t.Errorf("KPIs = income %s spent %s", paise("income"), paise("spent"))
+	if paise("money-in") != "15000000" || paise("money-out") != "5000000" || d.Find(`[data-testid=kpi-invested]`).Length() != 0 {
+		t.Errorf("KPIs = money in %s money out %s", paise("money-in"), paise("money-out"))
 	}
-	if got := text(d, `[data-testid=kpi-rate]`); got != "63%" { // (10,000 + 85,000) / 1,50,000 (D-131)
+	if got := text(d, `[data-testid=kpi-rate]`); got != "67%" { // (10,000 invested + 90,000 cash left) / 1,50,000 (D-139)
 		t.Errorf("savings rate = %q", got)
 	}
-	// the funnel adds up per D-057 and names every sink (UT-3.2)
+	// the funnel adds up per D-139 and names every sink (UT-3.2)
 	data := d.Find(`#sankey-data`).Text()
-	for _, n := range []string{"Groceries", "Dining out", "Untracked", "Loan interest", "Invested", "Loan principal repaid", "Added to cash", "Salary"} {
+	for _, n := range []string{"EMI", "Other", "Invested", "Cash left", "Salary"} {
 		if !strings.Contains(data, `"name":"`+n+`"`) {
 			t.Errorf("sankey lacks %q", n)
 		}
@@ -421,7 +421,7 @@ func TestDashboard_WelcomeOnANewInstall(t *testing.T) { // D-10
 	e := newEnv(t)
 	e.post("/setup", url.Values{"username": {"shubham"}, "password": {pw}, "confirm": {pw}})
 	d, _ := e.page("/")
-	if d.Find(`[data-testid=dash-welcome]`).Length() != 1 || d.Find(`[data-testid=kpi-income]`).Length() != 0 {
+	if d.Find(`[data-testid=dash-welcome]`).Length() != 1 || d.Find(`[data-testid=kpi-money-in]`).Length() != 0 {
 		t.Fatal("no welcome on an install without check-ins")
 	}
 	if d.Find(`[data-testid=dash-welcome] a[href="/checkins/new"]`).Length() != 1 {
@@ -528,13 +528,13 @@ func TestGoals_T33_Milestone(t *testing.T) {
 func TestDashboard_T36_Grid(t *testing.T) {
 	e := newSeeded(t)
 	d, _ := e.page("/")
-	if got := text(d, `[data-testid=kpi-income]`); !strings.Contains(got, "₹1,50,000") {
+	if got := text(d, `[data-testid=kpi-money-in]`); !strings.Contains(got, "₹1,50,000") {
 		t.Errorf("KPI lacks the full amount: %q", got)
 	}
-	if got := text(d, `[data-testid=kpi-income-short]`); got != "₹1.5 L" {
+	if got := text(d, `[data-testid=kpi-money-in-short]`); got != "₹1.5 L" {
 		t.Errorf("KPI short form = %q", got)
 	}
-	if v, _ := d.Find(`[data-testid=kpi-income]`).Attr("data-paise"); v != "15000000" {
+	if v, _ := d.Find(`[data-testid=kpi-money-in]`).Attr("data-paise"); v != "15000000" {
 		t.Errorf("data-paise = %q", v)
 	}
 	if d.Find(`.dashgrid > .dashmain #sankey`).Length() != 1 || d.Find(`.dashgrid > .dashmain #nwchart`).Length() != 1 {
@@ -554,7 +554,7 @@ func TestDashboard_T37_KPIsAndTrend(t *testing.T) {
 	d, _ := e.page("/")
 	var labels []string
 	d.Find(`.kpis .kpi .label`).Each(func(_ int, s *goquery.Selection) { labels = append(labels, strings.TrimSpace(s.Text())) })
-	if got := strings.Join(labels, ","); got != "Net worth,Assets,Liabilities,Income,Spent,Savings rate" {
+	if got := strings.Join(labels, ","); got != "Net worth,Assets,Liabilities,Money in,Money out,Savings rate" {
 		t.Errorf("KPI cards = %s", got)
 	}
 	for id, want := range map[string]string{"nw-assets": "45100000", "nw-liabilities": "302000000"} {
@@ -586,7 +586,7 @@ func TestDashboard_T37_KPIsAndTrend(t *testing.T) {
 	}
 	// a month with no check-in still shows the balance cards, but not the flow cards
 	d, _ = e.page("/?month=2026-06")
-	if d.Find(`[data-testid=nw-value]`).Length() != 1 || d.Find(`[data-testid=nw-assets]`).Length() != 1 || d.Find(`[data-testid=kpi-income]`).Length() != 0 {
+	if d.Find(`[data-testid=nw-value]`).Length() != 1 || d.Find(`[data-testid=nw-assets]`).Length() != 1 || d.Find(`[data-testid=kpi-money-in]`).Length() != 0 {
 		t.Error("empty month: want balance cards only")
 	}
 }

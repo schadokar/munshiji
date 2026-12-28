@@ -157,14 +157,14 @@ func (s *Server) fillMonth(r *http.Request, pg *view.DashboardPage, c *reqCtx, m
 		vs = t.Month()
 	}
 	kpi := func(label, colour string, cur, before models.Money, higherGood bool) view.KPI {
-		k := view.KPI{Label: label, Colour: colour, Icon: view.KPIIcons[label], Paise: cur.Minor, ID: "kpi-" + strings.ToLower(label)}
+		k := view.KPI{Label: label, Colour: colour, Icon: view.KPIIcons[label], Paise: cur.Minor, ID: "kpi-" + strings.ReplaceAll(strings.ToLower(label), " ", "-")}
 		k.DeltaID = k.ID + "-delta"
 		if p.Checkins > 0 {
 			k.Delta, k.DeltaClass = view.Delta(cur.Minor, before.Minor, higherGood, vs.String()[:3])
 		}
 		return k
 	}
-	pg.KPIs = []view.KPI{kpi("Income", "income", m.Income, p.Income, true), kpi("Spent", "spending", m.Spent, p.Spent, false)}
+	pg.KPIs = []view.KPI{kpi("Money in", "income", m.MoneyIn, p.MoneyIn, true), kpi("Money out", "spending", m.MoneyOut, p.MoneyOut, false)}
 	pg.SavingsRate = int((m.SavingsRateBP + 50) / 100)
 
 	cats, err := s.Ledger.ListCategories(ctx, "", true)
@@ -175,39 +175,32 @@ func (s *Server) fillMonth(r *http.Request, pg *view.DashboardPage, c *reqCtx, m
 	for _, ct := range cats {
 		catName[ct.ID] = ct.Name
 	}
-	income, tracked := map[string]int64{}, map[string]int64{}
+	income := map[string]int64{}
 	for _, v := range views {
 		for _, l := range v.Income {
 			income[catName[l.CategoryID]] += l.Amount
-		}
-		for _, t := range v.Transactions {
-			if t.ToAccountID != "" {
-				continue
-			}
-			amt, err := s.baseAmount(r, v, t.FromAccountID, t.FromAmount)
-			if err != nil {
-				return err
-			}
-			tracked[catName[t.CategoryID]] += amt
 		}
 	}
 	var src []view.Line
 	for _, n := range sortedKeys(income) {
 		src = append(src, view.Line{Name: n, Paise: income[n]})
 	}
-	if m.Withdrawals.Minor != 0 { // money coming back from investments balances the funnel (D-035)
-		src = append(src, view.Line{Name: "Withdrawals", Paise: m.Withdrawals.Minor})
+	// the other ways money came in, so the funnel adds up to Money in (D-139)
+	for _, f := range []struct {
+		name string
+		v    int64
+	}{{"Withdrawals", m.Withdrawals.Minor}, {"Money lent repaid", m.LentRepaid.Minor}, {"Cash used", max(0, -m.CashLeft.Minor)}} {
+		if f.v != 0 {
+			src = append(src, view.Line{Name: f.name, Paise: f.v})
+		}
 	}
 	var sinks []view.FlowLine
-	for _, n := range sortedKeys(tracked) {
-		sinks = append(sinks, view.FlowLine{Name: n, Paise: tracked[n], Kind: "spending"})
-	}
 	for _, f := range []struct {
 		name string
 		v    int64
 		kind string
-	}{{"Untracked", m.Untracked.Minor, "untracked"}, {"Loan interest", m.LoanInterest.Minor, "loans"}, {"Invested", m.Invested.Minor, "invested"},
-		{"Loan principal repaid", m.PrincipalRepaid.Minor, "loans"}, {"Added to cash", m.AddedToCash.Minor, "cash"}} {
+	}{{"EMI", m.EMIPaid.Minor, "loans"}, {"Other", m.MoneyOut.Minor - m.EMIPaid.Minor, "spending"}, {"Invested", m.Invested.Minor, "invested"},
+		{"Cash left", max(0, m.CashLeft.Minor), "cash"}} {
 		if f.v != 0 {
 			sinks = append(sinks, view.FlowLine{Name: f.name, Paise: f.v, Kind: f.kind})
 		}

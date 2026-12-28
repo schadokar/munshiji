@@ -405,34 +405,30 @@ func panelOf(in models.Checkin, f checkin.Figures) view.LivePanel {
 	p := view.LivePanel{Assets: f.Assets.Minor, Liabilities: f.Liabilities.Minor, NetWorth: f.Assets.Minor - f.Liabilities.Minor}
 	if f.Baseline {
 		p.Since = "first check-in"
-		p.Notices = append(p.Notices, "First check-in for this profile: it is the baseline. Spending is worked out from the next one.")
+		p.Notices = append(p.Notices, "First check-in for this profile: it is the baseline. Money in and out are worked out from the next one.")
 		for _, l := range in.Income {
 			p.Income += l.Amount
 		}
 		p.Identity = true
-		p.InvestedPct, p.PrincipalPct, p.ToCashPct, p.UntrackedPct = "–", "–", "–", "–"
+		p.MoneyOutPct, p.InvestedPct, p.CashLeftPct = "–", "–", "–"
 		return p
 	}
 	p.NWChange = p.NetWorth - f.OpeningNetWorth.Minor
 	if t, err := time.Parse("2006-01-02", f.PrevOn); err == nil {
 		p.Since = "since " + t.Format("2 Jan")
 	}
-	p.Income, p.Invested, p.Principal, p.ToCash = f.Income.Minor, f.Invested.Minor, f.PrincipalRepaid.Minor, f.AddedToCash.Minor
-	p.Spent, p.Tracked, p.Untracked, p.LoanInterest, p.Withdrawals = f.Spending.Minor, f.Tracked.Minor, f.Untracked.Minor, f.LoanInterest.Minor, f.Withdrawals.Minor
-	p.Contributions = f.Invested.Minor + f.PrincipalRepaid.Minor + f.LoanInterest.Minor
-	p.Identity = p.Income+p.Withdrawals == p.Spent+p.Invested+p.Principal+p.ToCash
-	p.Warning = f.Warning
+	p.Income, p.MoneyIn, p.MoneyOut, p.EMI = f.Income.Minor, f.MoneyIn.Minor, f.MoneyOut.Minor, f.EMIPaid.Minor
+	p.Invested, p.CashLeft, p.CardOwed, p.Tracked = f.Invested.Minor, f.CashLeft.Minor, f.CardOwed.Minor, f.Tracked.Minor
+	p.Contributions = f.Invested.Minor + f.EMIPaid.Minor
+	p.Identity = p.MoneyIn == p.MoneyOut+p.Invested+p.CashLeft
+	p.Warning, p.OutWarning = f.Warning, f.OutWarning
 	share := func(n int64) string {
-		if p.Income <= 0 {
+		if p.MoneyIn <= 0 {
 			return "–"
 		}
-		return fmt.Sprintf("%d%%", (n*100+p.Income/2)/p.Income)
+		return fmt.Sprintf("%d%%", (n*100+p.MoneyIn/2)/p.MoneyIn)
 	}
-	p.InvestedPct, p.PrincipalPct, p.ToCashPct = share(p.Invested), share(p.Principal), share(p.ToCash)
-	p.UntrackedPct = "0%"
-	if base := p.Spent - p.LoanInterest; base != 0 {
-		p.UntrackedPct = fmt.Sprintf("%d%%", (p.Untracked*100+base/2)/base)
-	}
+	p.MoneyOutPct, p.InvestedPct, p.CashLeftPct = share(p.MoneyOut), share(p.Invested), share(p.CashLeft)
 	return p
 }
 
@@ -440,7 +436,7 @@ func panelOf(in models.Checkin, f checkin.Figures) view.LivePanel {
 func (s *Server) livePanel(ctx context.Context, in models.Checkin, notices []string) view.LivePanel {
 	f, err := s.Checkins.Preview(ctx, in)
 	if err != nil {
-		return view.LivePanel{Notices: append(notices, cleanMessage(err)), Identity: true, InvestedPct: "–", PrincipalPct: "–", ToCashPct: "–", UntrackedPct: "–"}
+		return view.LivePanel{Notices: append(notices, cleanMessage(err)), Identity: true, MoneyOutPct: "–", InvestedPct: "–", CashLeftPct: "–"}
 	}
 	p := panelOf(in, f)
 	p.Notices = append(p.Notices, notices...)

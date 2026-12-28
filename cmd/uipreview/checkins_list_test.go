@@ -18,7 +18,7 @@ func TestCheckinsList(t *testing.T) {
 		t.Fatalf("%d rows, or still a placeholder", rows.Length())
 	}
 	// newest first, Self before Spouse on the same month
-	if got := strings.Join(cells(rows.First()), "|"); !strings.HasPrefix(got, "Nov 2026|Self|30 Nov|₹1,05,059|32%") {
+	if got := strings.Join(cells(rows.First()), "|"); !strings.HasPrefix(got, "Nov 2026|Self|30 Nov|₹1,29,400|32%") {
 		t.Errorf("first row %q", got)
 	}
 	if got := cells(rows.Eq(1)); got[1] != "Spouse" || got[2] != "28 Nov" || got[3] != "₹62,100" || got[4] != "58%" {

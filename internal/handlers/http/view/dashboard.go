@@ -12,7 +12,7 @@ type Line struct {
 }
 
 // FlowLine is a right-hand Sankey node. Kind picks the colour:
-// spending, untracked, loans, invested or cash.
+// spending, loans, invested or cash.
 type FlowLine struct {
 	Name  string
 	Paise int64
@@ -43,12 +43,8 @@ type SankeyData struct {
 	Links []SankeyLink `json:"links"`
 }
 
-// WithdrawalsSource is the name of the source line for money that came back from investments (D-035).
-const WithdrawalsSource = "Withdrawals"
-
-// BuildSankey draws sources -> Income -> sinks. When a Withdrawals source is present the centre node
-// reads "Income + withdrawals", and every share is a share of that whole. It returns a warning instead of data when a
-// stream is negative (D-035) or the outflows do not add up to the inflows.
+// BuildSankey draws sources -> Money in -> sinks (D-139); every share is a share of that whole.
+// It returns a warning instead of data when a stream is negative or the outflows do not add up to the inflows.
 func BuildSankey(sources []Line, sinks []FlowLine) (*SankeyData, string) {
 	var in, out int64
 	for _, s := range sources {
@@ -60,27 +56,21 @@ func BuildSankey(sources []Line, sinks []FlowLine) (*SankeyData, string) {
 	for _, s := range sinks {
 		out += s.Paise
 		if s.Paise < 0 {
-			return nil, "Spending is negative this month (unrecorded withdrawal or income?), so the funnel cannot be drawn."
+			return nil, "A flow is negative this month, so the funnel cannot be drawn."
 		}
 	}
 	if in != out {
 		return nil, fmt.Sprintf("Outflows (%s) and inflows (%s) do not add up, so the funnel cannot be drawn.", inr(out), inr(in))
 	}
-	centre := "Income "
-	for _, s := range sources {
-		if s.Name == WithdrawalsSource && s.Paise > 0 {
-			centre = "Income + withdrawals "
-		}
-	}
-	d := &SankeyData{Nodes: []SankeyNode{{"Income", kindColour["total"], centre + inrShort(in), "middle"}}}
+	d := &SankeyData{Nodes: []SankeyNode{{"Money in", kindColour["total"], "Money in " + inrShort(in), "middle"}}}
 	for _, s := range sources {
 		d.Nodes = append(d.Nodes, SankeyNode{s.Name, kindColour["income"], s.Name + "  " + inrShort(s.Paise), "left"})
-		d.Links = append(d.Links, SankeyLink{s.Name, "Income", s.Paise})
+		d.Links = append(d.Links, SankeyLink{s.Name, "Money in", s.Paise})
 	}
 	for _, s := range sinks {
 		label := fmt.Sprintf("%s  %s · %d%%", s.Name, inrShort(s.Paise), int(math.Round(float64(s.Paise)*100/float64(in))))
 		d.Nodes = append(d.Nodes, SankeyNode{s.Name, kindColour[s.Kind], label, "right"})
-		d.Links = append(d.Links, SankeyLink{"Income", s.Name, s.Paise})
+		d.Links = append(d.Links, SankeyLink{"Money in", s.Name, s.Paise})
 	}
 	return d, ""
 }
@@ -104,7 +94,7 @@ func Delta(cur, prev int64, higherIsGood bool, vs string) (text, class string) {
 }
 
 // KPIIcons are the D-077 icons of the KPI cards, by label (Savings rate is fixed in the template).
-var KPIIcons = map[string]string{"Net worth": "scale", "Assets": "wallet", "Liabilities": "trending-down", "Income": "arrow-down-to-line", "Spent": "arrow-up-from-line"}
+var KPIIcons = map[string]string{"Net worth": "scale", "Assets": "wallet", "Liabilities": "trending-down", "Money in": "arrow-down-to-line", "Money out": "arrow-up-from-line"}
 
 type KPI struct {
 	Label, Colour, Icon string
