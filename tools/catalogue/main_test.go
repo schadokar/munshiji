@@ -98,3 +98,19 @@ func TestBuild_T95_02_Headers(t *testing.T) {
 		t.Fatalf("interval header:\n%s", b)
 	}
 }
+
+// Unknown type words keep the whole header as the category; runs of spaces collapse.
+func TestParseCategory(t *testing.T) {
+	for in, want := range map[string][2]string{
+		"Equity Schemes - Flexi Cap Fund":                {"equity", "Flexi Cap Fund"},
+		"Solution Oriented Schemes ** - Retirement Fund": {"solution", "Retirement Fund"},
+		"Index Funds - Equity Funds":                     {"", "Index Funds - Equity Funds"},
+		"Exchange Traded Funds (ETFs) - Equity ETF":      {"", "Exchange Traded Funds (ETFs) - Equity ETF"},
+		"Income":                     {"", "Income"},
+		"Other Scheme - Other  ETFs": {"other", "Other ETFs"},
+	} {
+		if st, c := parseCategory(in); st != want[0] || c != want[1] {
+			t.Errorf("%q = (%q, %q), want %q", in, st, c, want)
+		}
+	}
+}

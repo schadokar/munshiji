@@ -102,16 +102,20 @@ var schemeTypes = map[string]string{
 	"Income/Debt Oriented": "debt", // older AMFI wording for debt funds
 }
 
-// parseCategory splits the inside of "Open Ended Schemes(<Type> Scheme - <Category>)". Without " - "
-// (e.g. "Interval Fund Schemes(Income)") the type is empty and the whole text is the category.
+// parseCategory splits the inside of "Open Ended Schemes(<Type> Scheme - <Category>)". A known type word
+// gives (scheme_type, text after " - "); otherwise (e.g. "Index Funds - Equity Funds", "Income") the type is
+// empty and the whole text is the category, so no information is lost. Inner spaces are collapsed.
 func parseCategory(inner string) (schemeType, category string) {
+	inner = strings.Join(strings.Fields(inner), " ")
 	typ, cat, ok := strings.Cut(inner, " - ")
-	if !ok {
-		return "", strings.TrimSpace(inner)
+	if ok {
+		typ = strings.TrimSpace(strings.TrimSuffix(typ, "**"))                   // "Solution Oriented Schemes **"
+		typ = strings.TrimSuffix(strings.TrimSuffix(typ, " Schemes"), " Scheme") // AMFI writes both
+		if t, known := schemeTypes[typ]; known {
+			return t, cat
+		}
 	}
-	typ = strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(typ), "**")) // "Solution Oriented Schemes **"
-	typ = strings.TrimSuffix(strings.TrimSuffix(typ, " Schemes"), " Scheme")  // AMFI writes both
-	return schemeTypes[typ], strings.TrimSpace(cat)
+	return "", inner
 }
 
 // parseAMFI keeps Direct + Growth schemes. AMFI has no plan field in older files, so the
