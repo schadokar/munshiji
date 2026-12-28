@@ -178,8 +178,8 @@ func TestIcons_T41_03_Dashboard(t *testing.T) {
 	e := newSeeded(t)
 	e.emergencyGoal()
 	d, _ := e.page("/?month=2027-02")
-	want := map[string]string{"Net worth": "scale", "Assets": "wallet", "Liabilities": "trending-down", "Income": "arrow-down-to-line",
-		"Spent": "arrow-up-from-line", "Savings rate": "piggy-bank"}
+	want := map[string]string{"Net worth": "scale", "Assets": "wallet", "Liabilities": "trending-down", "Money in": "arrow-down-to-line",
+		"Money out": "arrow-up-from-line", "Savings rate": "piggy-bank"}
 	n := 0
 	for _, k := range d.Find(".kpi").EachIter() {
 		l := k.Find(".label")
@@ -329,7 +329,7 @@ func TestInfo_T44_03_Text(t *testing.T) {
 	}
 }
 
-// T-44.4: the Live panel has no formula block; Spent carries it in an info; Contributions has no hint.
+// T-44.4: the Live panel has no formula block; Money out carries it in an info; Contributions has no hint.
 func TestInfo_T44_04_Live(t *testing.T) {
 	e := newSeeded(t)
 	d, _ := e.page("/checkins/new?profile=" + string(e.sir.ID) + "&date=2027-03-31")
@@ -344,11 +344,11 @@ func TestInfo_T44_04_Live(t *testing.T) {
 		if dd.Find(`[data-testid=live-identity]`).Length() != 1 {
 			t.Errorf("%s: identity line missing", name)
 		}
-		b := dd.Find("button.info").FilterFunction(func(_ int, s *goquery.Selection) bool { return s.AttrOr("aria-label", "") == "About Spent" })
+		b := dd.Find("button.info").FilterFunction(func(_ int, s *goquery.Selection) bool { return s.AttrOr("aria-label", "") == "About Money out" })
 		tip := dd.Find("#" + b.AttrOr("aria-describedby", "none"))
-		if b.Length() != 1 || b.AttrOr("aria-label", "") != "About Spent" || tip.AttrOr("role", "") != "tooltip" ||
-			!strings.Contains(tip.Text(), "untracked = spent − loan interest − expenses") || !strings.Contains(tip.Text(), "spent = income") {
-			t.Errorf("%s: Spent info = %d buttons, tip %q", name, b.Length(), tip.Text())
+		if b.Length() != 1 || b.AttrOr("aria-label", "") != "About Money out" || tip.AttrOr("role", "") != "tooltip" ||
+			!strings.Contains(tip.Text(), "Money out = money in − invested − cash left") {
+			t.Errorf("%s: Money out info = %d buttons, tip %q", name, b.Length(), tip.Text())
 		}
 	}
 }

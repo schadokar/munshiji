@@ -48,7 +48,7 @@ test.describe.serial('S-17 and S-18 Restore', () => {
       await page.fill('input[name=password]', OWNER.password);
       await page.locator('button[type=submit]').click();
       await page.goto('/');
-      await expect(page.locator('[data-testid="kpi-income"]')).toBeVisible();
+      await expect(page.locator('[data-testid="kpi-money-in"]')).toBeVisible();
       // the safety snapshot is a file in the backup folder (the Recent backups list does not show it)
       const dir = path.join(readState().dataDir, 'backups');
       expect(fs.readdirSync(dir).filter((f) => f.startsWith('munshiji-pre-restore-') && f.endsWith('.zip')).length).toBeGreaterThan(0);

@@ -28,32 +28,30 @@ func TestSummaryTable(t *testing.T) { // R-02, UT-9.1, R-04
 	if rows.Length() != 6 || !strings.HasPrefix(txt(rows.First()), "Nov 2026") || !strings.HasPrefix(txt(rows.Last()), "Jun 2026") {
 		t.Fatalf("%d rows, newest first expected", rows.Length())
 	}
-	for _, h := range []string{"Month", "Income", "Expenses", "Bills", "Invested", "Cash left", "Expenses % of income", "Invested % of income", "Bills % of income"} {
+	for _, h := range []string{"Month", "Money in", "Money out", "Invested", "Cash left"} {
 		if !strings.Contains(txt(d.Find(`[data-testid="sum-head"]`)), h) {
 			t.Errorf("column %q missing", h)
 		}
 	}
+	for _, h := range []string{"Expenses", "Bills", "% of income"} {
+		if strings.Contains(txt(d.Find(`[data-testid="sum-head"]`)), h) {
+			t.Errorf("old column %q still shown", h)
+		}
+	}
 	nov := sumRow(d, "Nov 2026")
-	for col, want := range map[string]string{"income": "₹3,31,200", "expenses": "₹1,49,400 ₹85,500 / ₹63,900", "bills": "₹42,100 ₹42,100 / ₹0", "invested": "₹87,500",
-		"cash": "₹52,200", "exp-pct": "45%", "inv-pct": "26%", "bills-pct": "13%"} {
+	for col, want := range map[string]string{"money-in": "₹3,31,200", "money-out": "₹1,91,500 · 58%EMI ₹42,100 / Other ₹1,49,400", "invested": "₹87,500 · 26%",
+		"cash": "₹52,200 · 16%"} {
 		if got := cell(nov, col); got != want {
 			t.Errorf("Nov %s = %q, want %q", col, got, want)
 		}
 	}
-	if got := cell(sumRow(d, "Jun 2026"), "bills"); got != "—" { // no EMI and no card
-		t.Errorf("Jun bills %q", got)
-	}
-	// D-057: the Aug prepayment is part of bills, not invested; and cash went negative
+	// D-139: the Aug prepayment is money out (EMI), not invested; and cash went negative
 	aug := sumRow(d, "Aug 2026")
-	if cell(aug, "bills") != "₹2,42,100 ₹2.4 L / ₹0" || cell(aug, "invested") != "₹72,500" || cell(aug, "cash") != "−₹1,49,500" || !aug.Find(`[data-col="cash"]`).HasClass("down") {
-		t.Errorf("Aug: bills %q invested %q cash %q", cell(aug, "bills"), cell(aug, "invested"), cell(aug, "cash"))
-	}
-	if aug.Find(`[data-col="exp-pct"] .pctbar i`).AttrOr("style", "") == "" {
-		t.Error("percent mini bar missing")
+	if cell(aug, "money-out") != "₹4,03,000 · 124%EMI ₹2,42,100 / Other ₹1,60,900" || cell(aug, "invested") != "₹72,500 · 22%" || cell(aug, "cash") != "−₹1,49,500 · −46%" || !aug.Find(`[data-col="cash"]`).HasClass("down") {
+		t.Errorf("Aug: money out %q invested %q cash %q", cell(aug, "money-out"), cell(aug, "invested"), cell(aug, "cash"))
 	}
 	tot := d.Find(`[data-testid="sum-total"]`)
-	for col, want := range map[string]string{"income": "₹19,57,200", "expenses": "₹9,89,300", "bills": "₹4,10,500", "invested": "₹4,50,000", "cash": "₹2,57,400",
-		"exp-pct": "51%", "inv-pct": "23%", "bills-pct": "21%"} {
+	for col, want := range map[string]string{"money-in": "₹21,07,200+ ₹1,50,000 withdrawn", "invested": "₹4,50,000 · 21%", "cash": "₹2,57,400 · 12%"} {
 		if got := cell(tot, col); got != want {
 			t.Errorf("total %s = %q, want %q", col, got, want)
 		}
@@ -76,7 +74,7 @@ func TestSummaryMissingMonth(t *testing.T) { // R-03, UT-9.2
 	// a scope whose only profile is missing: marked, dashes instead of zeros, left out of the totals
 	d = reportsPage(t, e, "", scopeCookie("mom"))
 	nov = sumRow(d, "Nov 2026")
-	if !strings.Contains(txt(nov), "no check-in: Mom") || strings.Contains(txt(nov), "₹0") || cell(nov, "income") != "—" {
+	if !strings.Contains(txt(nov), "no check-in: Mom") || strings.Contains(txt(nov), "₹0") || cell(nov, "money-in") != "—" {
 		t.Errorf("Mom Nov row %q", txt(nov))
 	}
 	if got := txt(d.Find(`[data-testid="sum-total"]`)); !strings.HasPrefix(got, "5 months") || !strings.Contains(got, "₹1,45,000") {
@@ -92,8 +90,8 @@ func TestSummaryMissingMonth(t *testing.T) { // R-03, UT-9.2
 func TestSummaryRangeAndScope(t *testing.T) { // R-05, R-06
 	e := newEnv(t, true)
 	d := reportsPage(t, e, "?from=2026-09&to=2026-11")
-	if d.Find(`[data-testid="sum-row"]`).Length() != 3 || cell(d.Find(`[data-testid="sum-total"]`), "income") != "₹9,92,200" {
-		t.Errorf("3-month range: %d rows, income %q", d.Find(`[data-testid="sum-row"]`).Length(), cell(d.Find(`[data-testid="sum-total"]`), "income"))
+	if d.Find(`[data-testid="sum-row"]`).Length() != 3 || cell(d.Find(`[data-testid="sum-total"]`), "money-in") != "₹11,42,200+ ₹1,50,000 withdrawn" {
+		t.Errorf("3-month range: %d rows, income %q", d.Find(`[data-testid="sum-row"]`).Length(), cell(d.Find(`[data-testid="sum-total"]`), "money-in"))
 	}
 	if d.Find(`input[name=from]`).AttrOr("value", "") != "2026-09" || d.Find(`input[name=to]`).AttrOr("value", "") != "2026-11" {
 		t.Error("range inputs do not show the range")
@@ -104,12 +102,12 @@ func TestSummaryRangeAndScope(t *testing.T) { // R-05, R-06
 	}
 	d = reportsPage(t, e, "", scopeCookie("self"))
 	nov := sumRow(d, "Nov 2026")
-	if cell(nov, "income") != "₹2,13,200" || cell(nov, "invested") != "₹52,500" || nov.Find(".missing").Length() != 0 || cell(nov, "bills") != "₹42,100 ₹42,100 / ₹0" {
-		t.Errorf("Self Nov: income %q invested %q", cell(nov, "income"), cell(nov, "invested"))
+	if cell(nov, "money-in") != "₹2,13,200" || cell(nov, "invested") != "₹52,500 · 25%" || nov.Find(".missing").Length() != 0 || !strings.Contains(cell(nov, "money-out"), "EMI ₹42,100 / Other ₹87,300") {
+		t.Errorf("Self Nov: money in %q invested %q money out %q", cell(nov, "money-in"), cell(nov, "invested"), cell(nov, "money-out"))
 	}
 	d = reportsPage(t, e, "", scopeCookie("spouse"))
-	if got := cell(sumRow(d, "Nov 2026"), "income"); got != "₹1,18,000" || cell(sumRow(d, "Nov 2026"), "bills") != "—" {
-		t.Errorf("Spouse Nov income %q", got)
+	if got := cell(sumRow(d, "Nov 2026"), "money-in"); got != "₹1,18,000" || !strings.Contains(cell(sumRow(d, "Nov 2026"), "money-out"), "EMI ₹0 / Other") {
+		t.Errorf("Spouse Nov money in %q", got)
 	}
 }
 
@@ -121,7 +119,7 @@ func TestSummaryChartJSON(t *testing.T) {
 			Name, Colour string
 			Data         []int64
 		}
-		Max, Interval int64
+		Min, Max, Interval int64
 	}
 	if err := json.Unmarshal([]byte(d.Find("script#bars-data").Text()), &c); err != nil {
 		t.Fatal(err)
@@ -133,14 +131,14 @@ func TestSummaryChartJSON(t *testing.T) {
 	for _, s := range c.Series {
 		names = append(names, s.Name)
 	}
-	if strings.Join(names, ",") != "Income,Expenses,Invested,Bills" || c.Series[0].Data[5] != 33120000 || c.Series[3].Data[2] != 24210000 {
-		t.Errorf("series %v, Nov income %d, Aug bills %d", names, c.Series[0].Data[5], c.Series[3].Data[2])
+	if strings.Join(names, ",") != "Money in,Money out,Invested,Cash left" || c.Series[0].Data[5] != 33120000 || c.Series[3].Data[2] != -14950000 {
+		t.Errorf("series %v, Nov money in %d, Aug cash left %d", names, c.Series[0].Data[5], c.Series[3].Data[2])
 	}
-	if c.Max != 40000000 || c.Interval != 10000000 {
-		t.Errorf("axis max %d interval %d (round lakh ticks)", c.Max, c.Interval)
+	if c.Max != 50000000 || c.Min != -20000000 || c.Interval != 10000000 { // Aug cash left is negative: the axis goes below zero
+		t.Errorf("axis min %d max %d interval %d (round lakh ticks)", c.Min, c.Max, c.Interval)
 	}
-	if c.Series[3].Colour != "#fbbf24" {
-		t.Errorf("principal colour %q", c.Series[3].Colour)
+	if c.Series[3].Colour != "#2dd4bf" {
+		t.Errorf("cash left colour %q", c.Series[3].Colour)
 	}
 }
 
@@ -296,5 +294,12 @@ func TestAccountDrawerGoalsFollowGoals(t *testing.T) { // the warning reads the 
 	e.do("POST", "/goals/home-dp/archive", url.Values{}, c)
 	if got := w(); got != "" {
 		t.Errorf("no active goal uses it now, got %q", got)
+	}
+}
+
+func TestSummaryNegativeMoneyOutMarker(t *testing.T) { // May: an FD matured with no withdrawal recorded
+	d := reportsPage(t, newEnv(t, true), "?from=2026-05&to=2026-06", scopeCookie("self"))
+	if sumRow(d, "May 2026").Find(`[data-testid="sum-warn"]`).Length() != 1 || sumRow(d, "Jun 2026").Find(`[data-testid="sum-warn"]`).Length() != 0 {
+		t.Error("only the May row should carry the warning marker")
 	}
 }

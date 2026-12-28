@@ -69,13 +69,11 @@ func compute(t *testing.T, prev *models.Checkin, cur models.Checkin) Figures {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !f.Baseline { // the monthly identity (D-057) must hold for every case
-		lhs, _ := f.Income.Add(f.Withdrawals)
-		rhs, _ := f.Spending.Add(f.Invested)
-		rhs, _ = rhs.Add(f.PrincipalRepaid)
-		rhs, _ = rhs.Add(f.AddedToCash)
-		if lhs != rhs {
-			t.Errorf("identity broken: income+withdrawals=%v, spent+invested+principal+cash=%v", lhs, rhs)
+	if !f.Baseline { // the monthly identity (D-139) must hold for every case
+		rhs, _ := f.MoneyOut.Add(f.Invested)
+		rhs, _ = rhs.Add(f.CashLeft)
+		if f.MoneyIn != rhs {
+			t.Errorf("identity broken: money in=%v, money out+invested+cash left=%v", f.MoneyIn, rhs)
 		}
 	}
 	return f
@@ -100,9 +98,10 @@ func TestCompute_T7_03_to_05_February(t *testing.T) {
 		{"spending", f.Spending, inr(rs(50000))},          // T-7.4
 		{"tracked", f.Tracked, inr(rs(17000))},            // T-7.5
 		{"untracked", f.Untracked, inr(rs(8000))},
-		{"added to cash", f.AddedToCash, inr(rs(85000))},
+		{"cash left", f.CashLeft, inr(rs(90000))}, // T-90.1: the card does not count as cash
+		{"money in", f.MoneyIn, inr(rs(150000))},
+		{"money out", f.MoneyOut, inr(rs(50000))},
 		{"invested", f.Invested, inr(rs(10000))},
-		{"principal repaid", f.PrincipalRepaid, inr(rs(5000))},
 		{"income", f.Income, inr(rs(150000))},
 	}
 	for _, c := range checks {
@@ -227,8 +226,8 @@ func TestCompute_T7_14_ForeignCurrency(t *testing.T) {
 	p := &models.Checkin{CheckedOn: "2027-01-31", Balances: bal("usd", rs(1000)), FXRates: rate} // USD 1,000.00
 	c := models.Checkin{CheckedOn: "2027-02-28", Balances: bal("usd", rs(1500)), FXRates: rate}  // USD 1,500.00
 	f := compute(t, p, c)
-	if f.AddedToCash != inr(rs(42000)) {
-		t.Fatalf("added to cash = %v", f.AddedToCash)
+	if f.CashLeft != inr(rs(42000)) {
+		t.Fatalf("cash left = %v", f.CashLeft)
 	}
 	c.FXRates = nil
 	if _, err := Compute(base, accounts, p, c); !errors.Is(err, models.ErrInvalid) {
@@ -264,8 +263,107 @@ func TestCompute_T22_06_InvestedChangesNothing(t *testing.T) {
 		}
 	}
 	got := compute(t, ck1(), feb)
-	if got.Spending != plain.Spending || got.Untracked != plain.Untracked || got.Invested != plain.Invested || got.AddedToCash != plain.AddedToCash ||
+	if got.Spending != plain.Spending || got.Untracked != plain.Untracked || got.Invested != plain.Invested || got.CashLeft != plain.CashLeft ||
 		got.Assets != plain.Assets || got.Income != plain.Income {
 		t.Errorf("figures moved: %+v vs %+v", got, plain)
+	}
+}
+
+// step90 builds one month for the base case of T-90 (opening bank 1,00,000, card owed 0) with the closing
+// bank, card and lent balances, an optional extra income line and an optional withdrawal.
+func step90(income, closeBank, closeCard, prevLent, curLent int64) (*models.Checkin, models.Checkin) {
+	p := &models.Checkin{CheckedOn: "2027-01-31", Balances: bal("hdfc", rs(100000), "card", rs(0), "lent", rs(prevLent), "loan", rs(1000000))}
+	c := models.Checkin{CheckedOn: "2027-02-28", Income: []models.IncomeLine{{CategoryID: "salary", Amount: rs(income)}},
+		Contributions: contrib("fd1", rs(20000), "loan", rs(30000)),
+		Balances:      bal("hdfc", rs(closeBank), "card", rs(closeCard), "lent", rs(curLent), "loan", rs(990000))}
+	return p, c
+}
+
+func want90(t *testing.T, f Figures, in, out, invested, left, emi, card int64) {
+	t.Helper()
+	got := []models.Money{f.MoneyIn, f.MoneyOut, f.Invested, f.CashLeft, f.EMIPaid, f.CardOwed}
+	for i, w := range []int64{in, out, invested, left, emi, card} {
+		if got[i] != inr(rs(w)) {
+			t.Errorf("figure %d = %v, want %v", i, got[i], inr(rs(w)))
+		}
+	}
+}
+
+// T-90.1, T-90.2, T-90.5: the base month, a card bill paid later, an overspend and a baseline.
+func TestCompute_T90_01_CashFlow(t *testing.T) {
+	p, c := step90(100000, 135000, 10000, 0, 0)
+	f := compute(t, p, c)
+	want90(t, f, 100000, 45000, 20000, 35000, 30000, 10000) // other = 15,000
+	// T-90.5: per-loan interest and principal stay for the Loans page (EMI 30,000, outstanding 10,00,000 -> 9,90,000)
+	if l := f.Loans["loan"]; l.Interest != rs(20000) || l.Principal != rs(10000) {
+		t.Errorf("loan figures = %+v", l)
+	}
+	// T-90.2: the bill is paid out of the bank the next month
+	p2 := &models.Checkin{CheckedOn: "2027-02-28", Balances: bal("hdfc", rs(135000), "card", rs(10000))}
+	c2 := models.Checkin{CheckedOn: "2027-03-31", Income: c.Income, Contributions: contrib("fd1", rs(20000), "loan", rs(30000)),
+		Balances: bal("hdfc", rs(170000), "card", rs(0))}
+	want90(t, compute(t, p2, c2), 100000, 45000, 20000, 35000, 30000, 0)
+	// T-90.5: overspend, cash left negative, no warning
+	p, c = step90(100000, 80000, 0, 0, 0)
+	c.Contributions = nil
+	f = compute(t, p, c)
+	if f.CashLeft != inr(-rs(20000)) || f.MoneyOut != inr(rs(120000)) || f.Warning {
+		t.Errorf("overspend: %+v", f)
+	}
+	if b := compute(t, nil, *ck1()); b.MoneyIn != (models.Money{}) || b.MoneyOut != (models.Money{}) || b.CashLeft != (models.Money{}) {
+		t.Errorf("baseline has flows: %+v", b)
+	}
+}
+
+// T-90.3: money lent and repaid.
+func TestCompute_T90_03_MoneyLent(t *testing.T) {
+	lend := func(income, openBank, bank, prevLent, curLent int64) Figures {
+		p := &models.Checkin{CheckedOn: "2027-01-31", Balances: bal("hdfc", rs(openBank), "lent", rs(prevLent))}
+		c := models.Checkin{CheckedOn: "2027-02-28", Income: []models.IncomeLine{{CategoryID: "salary", Amount: rs(income)}},
+			Balances: bal("hdfc", rs(bank), "lent", rs(curLent))}
+		return compute(t, p, c)
+	}
+	f := lend(100000, 100000, 190000, 0, 10000) // (a) lend 10,000 from the bank
+	want90(t, f, 100000, 10000, 0, 90000, 0, 0)
+	f = lend(100000, 190000, 300000, 10000, 0) // (b) repaid in full
+	if f.LentRepaid != inr(rs(10000)) {
+		t.Errorf("lent repaid = %v", f.LentRepaid)
+	}
+	want90(t, f, 110000, 0, 0, 110000, 0, 0)
+	f = lend(100000, 100000, 200000, 10000, 0) // (c) written off, no cash arrives besides income
+	want90(t, f, 110000, 10000, 0, 100000, 0, 0)
+	// (d) two borrowers in one month: A borrows 5,000, B repays 5,000; each account's drop counts alone
+	acc := map[models.ID]models.Account{"hdfc": accounts["hdfc"], "a": acct("a", "receivable", "asset", base), "b": acct("b", "receivable", "asset", base)}
+	p := &models.Checkin{CheckedOn: "2027-01-31", Balances: bal("hdfc", rs(100000), "a", rs(0), "b", rs(5000))}
+	c := models.Checkin{CheckedOn: "2027-02-28", Income: []models.IncomeLine{{CategoryID: "salary", Amount: rs(100000)}}, Balances: bal("hdfc", rs(195000), "a", rs(5000), "b", rs(0))}
+	f, err := Compute(base, acc, p, c)
+	if err != nil || f.LentRepaid != inr(rs(5000)) || f.MoneyIn != inr(rs(105000)) || f.MoneyOut != inr(rs(10000)) {
+		t.Errorf("same month: %+v %v", f, err)
+	}
+}
+
+// T-90.4: a withdrawal from an investment is money in.
+func TestCompute_T90_04_Withdrawal(t *testing.T) {
+	p := &models.Checkin{CheckedOn: "2027-01-31", Balances: bal("hdfc", rs(100000), "fd1", rs(100000))}
+	c := models.Checkin{CheckedOn: "2027-02-28", Income: []models.IncomeLine{{CategoryID: "salary", Amount: rs(100000)}},
+		Balances:     bal("hdfc", rs(220000), "fd1", rs(80000)),
+		Transactions: []models.Transaction{{FromAccountID: "fd1", FromAmount: rs(20000), ToAccountID: "hdfc", ToAmount: rs(20000)}}}
+	f := compute(t, p, c)
+	if f.Withdrawals != inr(rs(20000)) {
+		t.Errorf("withdrawals = %v", f.Withdrawals)
+	}
+	want90(t, f, 120000, 0, 0, 120000, 0, 0)
+}
+
+// Money out below zero means money arrived that was not recorded: it warns (D-139); negative cash left alone does not.
+func TestCompute_T90_05_NegativeMoneyOutWarns(t *testing.T) {
+	p := &models.Checkin{CheckedOn: "2027-01-31", Balances: bal("hdfc", rs(100000))}
+	c := models.Checkin{CheckedOn: "2027-02-28", Income: []models.IncomeLine{{CategoryID: "salary", Amount: rs(100000)}}, Balances: bal("hdfc", rs(220000))}
+	if f := compute(t, p, c); f.MoneyOut != inr(-rs(20000)) || !f.OutWarning {
+		t.Errorf("unrecorded withdrawal: %+v", f)
+	}
+	c.Balances = bal("hdfc", rs(80000)) // overspend: cash left -20,000, money out 1,20,000
+	if f := compute(t, p, c); f.OutWarning {
+		t.Errorf("overspend warned: %+v", f)
 	}
 }

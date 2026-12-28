@@ -46,7 +46,7 @@ func TestAccountsBalanceSheet(t *testing.T) { // A-01..A-04, UT-5.1, UT-5.6
 		t.Errorf("%d rows", d.Find(`[data-testid="acct-row"]`).Length())
 	}
 	hdfc := acctRow(d, "hdfc-savings")
-	for sel, want := range map[string]string{".av": "HD", ".kind": "Savings account", ".owner": "Self", ".tg": "salary account", ".val": "₹1,84,200", ".chg": "▲ ₹34,200"} {
+	for sel, want := range map[string]string{".av": "HD", ".kind": "Savings account", ".owner": "Self", ".tg": "salary account", ".val": "₹1,84,200", ".chg": "▲ ₹29,800"} {
 		if got := txt(hdfc.Find(sel)); got != want {
 			t.Errorf("hdfc %s = %q, want %q", sel, got, want)
 		}

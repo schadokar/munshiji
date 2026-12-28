@@ -42,20 +42,16 @@ func TestDelta(t *testing.T) {
 	}
 }
 
-func TestSankeyCentreLabelWithWithdrawals(t *testing.T) { // the centre is what flows through: income, plus withdrawals when there are any
-	sinks := []FlowLine{{"Rent", 7500000, "spending"}, {"Invested", 7500000, "invested"}}
-	with, _ := BuildSankey([]Line{{"Salary", 10000000}, {WithdrawalsSource, 5000000}}, sinks)
-	if got := with.Nodes[0].Label; got != "Income + withdrawals ₹1.5 L" {
+func TestSankeyCentreLabel(t *testing.T) { // the centre is Money in, whatever the sources (D-139)
+	sinks := []FlowLine{{"EMI", 7500000, "loans"}, {"Invested", 7500000, "invested"}}
+	d, _ := BuildSankey([]Line{{"Salary", 10000000}, {"Withdrawals", 5000000}}, sinks)
+	if got := d.Nodes[0].Label; got != "Money in ₹1.5 L" {
 		t.Errorf("centre label %q", got)
 	}
-	for _, n := range with.Nodes {
-		if n.Name == "Rent" && !strings.Contains(n.Label, "· 50%") {
+	for _, n := range d.Nodes {
+		if n.Name == "EMI" && !strings.Contains(n.Label, "· 50%") {
 			t.Errorf("shares are against the whole centre: %q", n.Label)
 		}
-	}
-	without, _ := BuildSankey([]Line{{"Salary", 15000000}}, sinks)
-	if got := without.Nodes[0].Label; got != "Income ₹1.5 L" {
-		t.Errorf("centre label %q", got)
 	}
 }
 

@@ -373,7 +373,7 @@ func TestSettings_BackupAndExport(t *testing.T) {
 		t.Fatalf("export = %d %q", resp.StatusCode, resp.Header.Get("Content-Disposition"))
 	}
 	files = readZipBody(t, []byte(body))
-	if !strings.Contains(files["transactions.csv"], "2027-02-28,Shubham,expense,HDFC Salary,,12000.00,INR") || !strings.Contains(files["checkin_flows.csv"], "figure,spending,50000.00,INR") {
+	if !strings.Contains(files["transactions.csv"], "2027-02-28,Shubham,expense,HDFC Salary,,12000.00,INR") || !strings.Contains(files["checkin_flows.csv"], "figure,money_out,50000.00,INR") {
 		t.Errorf("export contents:\n%s\n%s", files["transactions.csv"], files["checkin_flows.csv"])
 	}
 	_, body = e.get("/settings/backup/export?from=2027-02&to=2027-02&profile=" + string(e.priya.ID))
@@ -462,8 +462,8 @@ func TestSettings_Restore(t *testing.T) {
 	if d, _ = e.page("/accounts"); text(d, `[data-testid=backup]`) != "Last backup: never" {
 		t.Errorf("a safety snapshot counts as the last backup: %q", text(d, `[data-testid=backup]`))
 	}
-	if d, _ = e.page("/"); !strings.Contains(text(d, `[data-testid=kpi-income]`), "₹1.5 L") {
-		t.Errorf("dashboard after the restore: %q", text(d, `[data-testid=kpi-income]`))
+	if d, _ = e.page("/"); !strings.Contains(text(d, `[data-testid=kpi-money-in]`), "₹1.5 L") {
+		t.Errorf("dashboard after the restore: %q", text(d, `[data-testid=kpi-money-in]`))
 	}
 }
 

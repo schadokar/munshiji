@@ -30,7 +30,7 @@ test('T-73.2 no Sankey at 390: ranked bars with the chart JSON numbers', async (
   await expect(page.locator('#sankey')).toBeHidden();
   const sk = await data(page);
   const sinks = sk.nodes.filter((n: any) => n.side === 'right');
-  const total = sk.links.filter((l: any) => l.source === 'Income').reduce((a: number, l: any) => a + l.value, 0);
+  const total = sk.links.filter((l: any) => l.source === 'Money in').reduce((a: number, l: any) => a + l.value, 0);
   const rows = page.locator('.sbars .srow2');
   expect(await rows.count()).toBe(sinks.length);
   const val = (n: any) => sk.links.find((l: any) => l.target === n.name).value;
@@ -42,7 +42,7 @@ test('T-73.2 no Sankey at 390: ranked bars with the chart JSON numbers', async (
     await expect(rows.nth(i)).toContainText(`${pct}%`);
     expect(await page.locator('.sbars .sbar i').nth(i).evaluate((e) => (e as HTMLElement).style.width)).toBe(`${pct}%`);
   }
-  await expect(page.locator('.sbars > p')).toContainText('Income');
+  await expect(page.locator('.sbars > p')).toContainText('Money in');
 });
 
 test('T-73.2 resizing swaps the Sankey and the bars without a reload', async ({ page }) => {

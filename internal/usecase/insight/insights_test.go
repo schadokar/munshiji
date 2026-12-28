@@ -19,16 +19,17 @@ func rs(rupees int64) int64 { return rupees * 100 }
 
 // fakes answer per profile; the Scope picks which profiles are summed.
 type fakes struct {
-	picks   map[models.ID][]models.ID
-	commits map[models.ID][]models.Commitment
-	loans   map[models.ID][]loan.ListRow
-	emi     map[models.ID]int64 // by loan account
-	income  map[models.ID]map[string]int64
-	saved   map[models.ID]map[string]int64
-	net     map[models.ID]map[string]report.NetWorthPoint
-	balance map[models.ID]int64 // by account
-	usd     map[models.ID]bool  // accounts in USD, at ₹80
-	a       models.Assumptions
+	picks    map[models.ID][]models.ID
+	commits  map[models.ID][]models.Commitment
+	loans    map[models.ID][]loan.ListRow
+	emi      map[models.ID]int64 // by loan account
+	income   map[models.ID]map[string]int64
+	saved    map[models.ID]map[string]int64
+	cashLeft map[models.ID]map[string]int64 // optional: counts as saved too (D-139)
+	net      map[models.ID]map[string]report.NetWorthPoint
+	balance  map[models.ID]int64 // by account
+	usd      map[models.ID]bool  // accounts in USD, at ₹80
+	a        models.Assumptions
 }
 
 func (f *fakes) Assumptions(context.Context) (models.Assumptions, error)  { return f.a, nil }
@@ -71,7 +72,9 @@ func (f *fakes) MonthlySummary(_ context.Context, sc models.Scope, from, to stri
 			if inc, ok := f.income[p][m.Month]; ok {
 				m.Checkins++
 				m.Income.Minor += inc
+				m.MoneyIn.Minor += inc
 				m.Invested.Minor += f.saved[p][m.Month]
+				m.CashLeft.Minor += f.cashLeft[p][m.Month]
 			}
 		}
 		s.Months = append(s.Months, m)
@@ -200,6 +203,15 @@ func TestSavingsAndDebt_T79_3(t *testing.T) {
 	f.income[A]["2026-09"] = rs(900000) // only the last three check-in months count
 	if r := f.insights(t, A).SavingsRate; r.Value != 1000 {
 		t.Errorf("fourth month leaked in: %+v", r)
+	}
+}
+
+// T-90.7: saved = invested + cash left, over money in.
+func TestSavingsRate_T90_07(t *testing.T) {
+	f := setup() // 1,00,000 in and 20,000 invested a month: 20%
+	f.cashLeft = map[models.ID]map[string]int64{A: {"2026-10": rs(35000), "2026-11": rs(35000), "2026-12": rs(35000)}}
+	if r := f.insights(t, A).SavingsRate; r.Value != 5500 || !r.OK { // (20,000 + 35,000) / 1,00,000
+		t.Errorf("55%% = %+v", r)
 	}
 }
 

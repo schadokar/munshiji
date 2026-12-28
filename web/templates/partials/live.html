@@ -7,23 +7,18 @@
 <div class="kv big"><span>Net worth</span><span data-testid="live-networth">{{inr .NetWorth}}</span></div>
 <div class="kv"><span class="k">{{.Since}}</span><span data-testid="live-nwchange" class="{{if ge .NWChange 0}}good{{else}}bad{{end}}">{{if ge .NWChange 0}}▲{{else}}▼{{end}} {{inr (abs .NWChange)}}</span></div>
 <div class="sep"></div>
-<div class="kv"><span class="k"><i class="sq" style="background:var(--income)"></i>Income</span><span data-testid="live-income">{{inr .Income}}</span></div>
+<div class="kv"><span class="k"><i class="sq" style="background:var(--income)"></i>Money in{{template "info" dict "ID" "moneyin" "Label" "Money in" "Text" `Money in = income + withdrawals + money lent repaid`}}</span><span data-testid="live-moneyin">{{inr .MoneyIn}}</span></div>
+<div class="kv"><span class="k"><i class="sq" style="background:var(--spending)"></i>Money out{{template "info" dict "ID" "moneyout" "Label" "Money out" "Text" `Money out = money in − invested − cash left
+loan EMIs are part of it; a card spend counts when the bill is paid`}}</span><span data-testid="live-moneyout">{{inr .MoneyOut}} · {{.MoneyOutPct}}</span></div>
+<div class="kv in"><span class="k">EMI</span><span data-testid="live-emi">{{inr .EMI}}</span></div>
 <div class="kv"><span class="k"><i class="sq" style="background:var(--invested)"></i>Invested</span><span data-testid="live-invested">{{inr .Invested}} · {{.InvestedPct}}</span></div>
-<div class="kv"><span class="k"><i class="sq" style="background:var(--loans)"></i>Loan principal repaid</span><span data-testid="live-principal">{{inr .Principal}} · {{.PrincipalPct}}</span></div>
-<div class="kv"><span class="k"><i class="sq" style="background:var(--cash)"></i>Added to cash</span><span data-testid="live-tocash">{{inr .ToCash}} · {{.ToCashPct}}</span></div>
-<div class="sep"></div>
-<div class="kv big"><span><i class="sq" style="background:var(--spending)"></i>Spent{{template "info" dict "ID" "spent" "Label" "Spent" "Text" `untracked = spent − loan interest − expenses
-spent = income + (cash+receivable)(open) − (cash+receivable)(close) − contributions + loan interest + withdrawals
-loan interest = EMI paid − drop in outstanding
-principal repaid = EMI paid − loan interest
-cards count as cash (negative); money lent counts with cash`}}</span><span data-testid="live-spent">{{inr .Spent}}</span></div>
-{{if txOn}}<div class="kv in"><span class="k">tracked</span><span data-testid="live-tracked">{{inr .Tracked}}</span></div>{{end}}
-<div class="kv in"><span class="k">loan interest</span><span data-testid="live-interest">{{inr .LoanInterest}}</span></div>
-{{if txOn}}<div class="kv in"><span class="k">untracked</span><span data-testid="live-untracked">{{inr .Untracked}} · {{.UntrackedPct}}</span></div>{{end}}
-<p class="identity" data-testid="live-identity">income + withdrawals = spent + invested + principal repaid + added to cash<br>
-  <span class="{{if .Identity}}good{{else}}bad{{end}}">{{inr (add .Income .Withdrawals)}} = {{inr .Spent}} + {{inr .Invested}} + {{inr .Principal}} + {{inr .ToCash}} {{if .Identity}}✓{{else}}✗{{end}}</span></p>
-<div class="warn {{if .Warning}}bad{{else}}ok{{end}}" data-testid="live-warning">{{if lt .Spent 0}}⚠ Spending came out negative. Is there an unrecorded withdrawal or income? <a href="#s5">Add a withdrawal</a>
-  {{else if .Warning}}⚠ Listed expenses are more than the spending worked out from balances. Check a balance, or an unrecorded withdrawal or income. <a href="#s5">Add a withdrawal</a>
+<div class="kv"><span class="k"><i class="sq" style="background:var(--cash)"></i>Cash left{{template "info" dict "ID" "cashleft" "Label" "Cash left" "Text" `Cash left = cash now − cash at the last check-in
+cash = bank + cash in hand + wallets; credit cards and money lent are not cash`}}</span><span data-testid="live-cashleft">{{inr .CashLeft}} · {{.CashLeftPct}}</span></div>
+{{if .CardOwed}}<div class="kv in"><span class="k">owed on card</span><span data-testid="live-cardowed">{{inr .CardOwed}}</span></div>{{end}}
+<p class="identity" data-testid="live-identity">Money in = Money out + Invested + Cash left<br>
+  <span class="{{if .Identity}}good{{else}}bad{{end}}">{{inr .MoneyIn}} = {{inr .MoneyOut}} + {{inr .Invested}} + {{inr .CashLeft}} {{if .Identity}}✓{{else}}✗{{end}}</span></p>
+<div class="warn {{if or .OutWarning (and txOn .Warning)}}bad{{else}}ok{{end}}" data-testid="live-warning">{{if .OutWarning}}⚠ Money out came out negative. Is there an unrecorded income or withdrawal? <a href="#s5">Add a withdrawal</a>
+  {{else if and txOn .Warning}}⚠ Listed expenses are more than the spending worked out from balances. Check a balance, or an unrecorded withdrawal or income. <a href="#s5">Add a withdrawal</a>
   {{else}}✓ Numbers add up. No warnings.{{end}}</div>
 {{end}}
 

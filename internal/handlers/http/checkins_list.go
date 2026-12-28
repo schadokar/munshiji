@@ -29,7 +29,7 @@ func (s *Server) pastSnapshots(ctx context.Context, c *reqCtx) (view.CheckinsPag
 		}
 		row := view.CheckinListRow{ID: string(v.ID), Month: d.Format("Jan 2006"), Profile: names[v.ProfileID], Date: d.Format("2 Jan"), EditHref: "/checkins/" + string(v.ID)}
 		if f := v.Figures; !f.Baseline {
-			row.Spent, row.Warning = f.Spending.Minor, f.Warning
+			row.MoneyOut, row.Warning, row.OutWarning = f.MoneyOut.Minor, f.Warning, f.OutWarning
 			if base := f.Spending.Minor - f.LoanInterest.Minor; base > 0 {
 				row.UntrackedPct = int((f.Untracked.Minor*100 + base/2) / base)
 			}

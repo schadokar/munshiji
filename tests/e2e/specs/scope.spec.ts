@@ -35,9 +35,9 @@ test('X-05 Household → Shubham: every page follows, and the switcher keeps say
 
 test('X-05 the dashboard numbers and charts reload for the chosen Scope', async ({ page }) => {
   await page.goto('/');
-  const income = await page.locator('[data-testid="kpi-income"]').getAttribute('data-paise');
+  const income = await page.locator('[data-testid="kpi-money-in"]').getAttribute('data-paise');
   await page.goto(`/scope?to=${profileId('Priya')}&next=/`);
   await expect(switcher(page)).toContainText('Priya');
-  expect(await page.locator('[data-testid="kpi-income"]').getAttribute('data-paise')).not.toBe(income);
+  expect(await page.locator('[data-testid="kpi-money-in"]').getAttribute('data-paise')).not.toBe(income);
   await expect(page.locator('#sankey canvas')).toHaveCount(1);
 });

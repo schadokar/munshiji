@@ -15,7 +15,8 @@ import (
 // Household rows of design/ui-07-reports.html are the sum of the profiles present; Mom has no
 // November check-in. Untracked excludes loan interest (D-058). inc is income, tr the tracked
 // expenses, un untracked, li loan interest, pr loan principal repaid, inv invested, wd withdrawals
-// from investments (D-035). Added to cash is worked out from these (D-057), never stored.
+// from investments (D-035). Cash left is worked out from these (D-139), never stored; and the check-in forms' cash balances
+// (checkin.go) are authored so their change in cash equals it (one fixture source).
 type fig struct{ inc, tr, un, li, pr, inv, wd int64 }
 
 // month key -> profile slug -> figures. 2026-05 is the "negative spending" case: an FD matured
@@ -159,7 +160,7 @@ func CheckinsList(scope string, today time.Time) view.CheckinsPage {
 			month, _ := time.Parse("2006-01", key)
 			date, id := checkinDate(p.Slug(), month), checkinID(p.Slug(), month)
 			r := view.CheckinListRow{ID: id, Month: month.Format("Jan 2006"), Profile: p.Name, Date: date.Format("2 Jan"), EditHref: "/checkins/" + id,
-				Spent: paise(f.spent()), Warning: f.spent() < 0 || f.un < 0}
+				MoneyOut: paise(f.spent() + f.pr), Warning: f.spent() < 0 || f.un < 0, OutWarning: f.spent()+f.pr < 0}
 			if base := f.spent() - f.li; base > 0 {
 				r.UntrackedPct = int(math.Round(float64(f.un) * 100 / float64(base)))
 			}

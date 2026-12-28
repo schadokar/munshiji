@@ -44,7 +44,7 @@ type ciDef struct {
 var ciDefs = []ciDef{
 	{slug: "self", name: "Self", id: "ci-self-nov", date: d(2026, 11, 30), prevDate: d(2026, 10, 31),
 		accts: []ciAcct{
-			{id: "hdfc", name: "HDFC Savings", kind: "Savings", class: "cash", side: "asset", prev: 150000, val: 184200},
+			{id: "hdfc", name: "HDFC Savings", kind: "Savings", class: "cash", side: "asset", prev: 154400, val: 184200},
 			{id: "zc", name: "Zerodha Coin", kind: "Brokerage", class: "cash", side: "asset", note: "unused funds", prev: 500, val: 2000},
 			{id: "axis", name: "Axis Bluechip Fund – Direct Growth", kind: "Mutual fund", class: "investment", side: "asset", parent: "zc", prev: 562000, val: 610000},
 			{id: "zer", name: "Stocks · Zerodha", kind: "Stocks", class: "investment", side: "asset", parent: "zc", prev: 465000, val: 480000},
@@ -61,7 +61,7 @@ var ciDefs = []ciDef{
 	},
 	{slug: "spouse", name: "Spouse", id: "ci-spouse-nov", date: d(2026, 11, 28), prevDate: d(2026, 10, 30),
 		accts: []ciAcct{
-			{id: "kotak", name: "Kotak Savings", kind: "Savings", class: "cash", side: "asset", prev: 78500, val: 96500},
+			{id: "kotak", name: "Kotak Savings", kind: "Savings", class: "cash", side: "asset", prev: 76100, val: 96500},
 			{id: "groww", name: "Groww", kind: "Brokerage", class: "cash", side: "asset", note: "unused funds", prev: 500, val: 1000},
 			{id: "ppfas", name: "Parag Parikh Flexi Cap – Direct Growth", kind: "Mutual fund", class: "investment", side: "asset", parent: "groww", prev: 140000, val: 150000},
 			{id: "usb", name: "US Brokerage", kind: "Brokerage", class: "cash", side: "asset", currency: "USD", note: "unused funds", isNew: true},
@@ -165,7 +165,8 @@ func opts(accts []ciAcct, keep func(ciAcct) bool) (out []view.Opt) {
 	return
 }
 
-func isCashLike(a ciAcct) bool { return a.class == "cash" || a.class == "receivable" }
+// isCashAsset: bank, cash in hand, wallets. Cards and money lent are not cash (D-139).
+func isCashAsset(a ciAcct) bool { return a.class == "cash" && a.side == "asset" }
 
 // Checkin builds the form. date is the check-in date for a new one.
 func Checkin(slug string, edit bool, date time.Time) (view.CheckinForm, bool) {

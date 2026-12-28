@@ -1,17 +1,17 @@
 import { test, expect } from '../fixtures';
 import { profileId } from '../lib/ui';
 
-// the centre of the funnel is what flowed through: income, plus withdrawals when a month has them
+// the centre of the funnel is what flowed through: Money in (D-139)
 const centre = (page: any) =>
   page.evaluate(() => {
     const chart = (window as any).echarts.getInstanceByDom(document.getElementById('sankey'));
-    return chart.getOption().series[0].data.find((n: any) => n.name === 'Income').label.formatter as string;
+    return chart.getOption().series[0].data.find((n: any) => n.name === 'Money in').label.formatter as string;
   });
 
 // phase 2 (D-121): the seed's withdrawal is ignored while transactions are off
-test.skip('D-02 a month with a withdrawal labels the centre "Income + withdrawals", shares are of that total', async ({ page }) => {
+test.skip('D-02 a month with a withdrawal labels the centre "Money in", shares are of that total', async ({ page }) => {
   await page.goto('/?month=2026-11'); // Shubham's FD withdrawal of ₹1,50,000
-  expect(await centre(page)).toMatch(/^Income \+ withdrawals ₹/);
+  expect(await centre(page)).toMatch(/^Money in ₹/);
   const sinks = await page.evaluate(() => {
     const chart = (window as any).echarts.getInstanceByDom(document.getElementById('sankey'));
     return chart.getOption().series[0].data.map((n: any) => n.label.formatter as string).filter((l: string) => /· \d+%/.test(l));
@@ -21,10 +21,10 @@ test.skip('D-02 a month with a withdrawal labels the centre "Income + withdrawal
   expect(shares.reduce((a: number, b: number) => a + b, 0)).toBeLessThanOrEqual(102);
 });
 
-test('D-02 a Scope without withdrawals keeps "Income"', async ({ page }) => {
+test('D-02 a Scope without withdrawals labels the centre "Money in"', async ({ page }) => {
   await page.goto(`/scope?to=${profileId('Priya')}&next=/%3Fmonth%3D2026-11`);
   try {
-    expect(await centre(page)).toMatch(/^Income ₹/);
+    expect(await centre(page)).toMatch(/^Money in ₹/);
   } finally {
     await page.goto('/scope?to=household&next=/'); // leave the shared session as we found it
   }
@@ -38,7 +38,7 @@ const layout = (page: any) =>
     const sk = JSON.parse(document.getElementById('sankey-data')!.textContent!);
     const data = chart.getModel().getSeriesByIndex(0).getData();
     const val: Record<string, number> = {};
-    for (const l of sk.links) { val[l.target] = (val[l.target] || 0) + l.value; if (l.source !== 'Income') val[l.source] = (val[l.source] || 0) + l.value; }
+    for (const l of sk.links) { val[l.target] = (val[l.target] || 0) + l.value; if (l.source !== 'Money in') val[l.source] = (val[l.source] || 0) + l.value; }
     const nodes = sk.nodes.map((n: any) => {
       // ECharts applies localY when drawing, so read the drawn node, not the item layout
       const i = data.indexOfName(n.name), l = data.getItemLayout(i), r = data.getItemGraphicEl(i).shape;

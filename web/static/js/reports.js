@@ -15,7 +15,7 @@
       grid: { left: 50, right: 10, top: 10, bottom: 24 },
       tooltip: { trigger: "axis", valueFormatter: (v) => "₹" + Math.round(v / 100).toLocaleString("en-IN") },
       xAxis: { type: "category", data: bars.labels, axisLine: { lineStyle: { color: "#e4e4e7" } } },
-      yAxis: { type: "value", min: 0, max: bars.max, interval: bars.interval, axisLabel: { formatter: lakh },
+      yAxis: { type: "value", min: bars.min, max: bars.max, interval: bars.interval, axisLabel: { formatter: lakh },
                splitLine: { lineStyle: { type: "dashed", color: "#e4e4e7" } } },
       series: bars.series.map((s) => ({ type: "bar", name: s.name, data: s.data, barMaxWidth: 24,
         itemStyle: { color: s.colour, borderRadius: [3, 3, 0, 0] } })),

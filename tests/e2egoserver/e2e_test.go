@@ -247,15 +247,15 @@ func TestE2E_T14_01_WholeProduct(t *testing.T) {
 	feb.Set("exp.1.val", "5,000")
 	_, panel := a.post("/checkins/preview", feb)
 	pd, _ := goquery.NewDocumentFromReader(strings.NewReader(panel))
-	if txt(pd, `[data-testid=live-spent]`) != "₹50,000" { // transactions are off (D-121): the typed expenses are ignored
-		t.Errorf("live panel: spent %q", txt(pd, `[data-testid=live-spent]`))
+	if txt(pd, `[data-testid=live-moneyout]`) != "₹50,000 · 33%" { // transactions are off (D-121): the typed expenses are ignored
+		t.Errorf("live panel: money out %q", txt(pd, `[data-testid=live-moneyout]`))
 	}
 	a.must("/checkins", feb, http.StatusSeeOther)
 
-	// the dashboard shows spent 50,000
+	// the dashboard shows money out 50,000
 	d := a.page("/")
-	if got := d.Find(`[data-testid=kpi-spent]`).AttrOr("data-paise", ""); got != "5000000" {
-		t.Errorf("dashboard spent = %q paise", got)
+	if got := d.Find(`[data-testid=kpi-money-out]`).AttrOr("data-paise", ""); got != "5000000" {
+		t.Errorf("dashboard money out = %q paise", got)
 	}
 	if d = a.page("/loans"); txt(d, `[data-testid=stat-outstanding] .v`) != "₹29,95,000" {
 		t.Errorf("loan outstanding = %q", txt(d, `[data-testid=stat-outstanding] .v`))
@@ -273,7 +273,7 @@ func TestE2E_T14_01_WholeProduct(t *testing.T) {
 		return txt(d, `[data-testid=sum-total]`) + " | " + txt(d, `[data-testid=sum-row]`)
 	}
 	before := summary()
-	if !strings.Contains(before, "₹1,50,000") || !strings.Contains(before, "₹25,000 ₹30,000 ₹55,000") {
+	if !strings.Contains(before, "₹1,50,000") || !strings.Contains(before, "₹50,000 · 33%EMI ₹30,000 / Other ₹20,000") {
 		t.Fatalf("summary = %q", before)
 	}
 	resp, backupZip := a.get("/settings/backup/download")

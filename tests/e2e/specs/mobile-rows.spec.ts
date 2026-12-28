@@ -93,14 +93,13 @@ test('T-72.3 Reports summary is one card per month with four labelled amounts', 
   const rows = page.locator('[data-testid=sum-row]');
   expect(await rows.count()).toBeGreaterThan(1);
   const first = rows.first();
-  const labels = await first.evaluate((tr) => ['income', 'expenses', 'invested', 'emi'].map((k) => {
+  const labels = await first.evaluate((tr) => ['money-in', 'money-out', 'invested', 'cash'].map((k) => {
     const td = tr.querySelector<HTMLElement>(`td[data-col=${k}]`)!;
     return td ? [getComputedStyle(td, '::before').content, td.getBoundingClientRect().width > 0 && getComputedStyle(td).display !== 'none'] : null;
   }));
-  expect(labels).toEqual([['"Income"', true], ['"Expenses"', true], ['"Invested"', true], ['"Loan EMI"', true]]);
-  for (const k of ['cash', 'exp-pct', 'inv-pct', 'bills-pct', 'bills']) await expect(first.locator(`td[data-col=${k}]`)).toBeHidden();
-  const a = (await first.locator('td[data-col=income]').boundingBox())!, b = (await first.locator('td[data-col=invested]').boundingBox())!;
-  const e = (await first.locator('td[data-col=expenses]').boundingBox())!;
+  expect(labels).toEqual([['"Money in"', true], ['"Money out"', true], ['"Invested"', true], ['"Cash left"', true]]);
+    const a = (await first.locator('td[data-col=money-in]').boundingBox())!, b = (await first.locator('td[data-col=invested]').boundingBox())!;
+  const e = (await first.locator('td[data-col=money-out]').boundingBox())!;
   expect(e.x, 'two columns').toBeGreaterThan(a.x + 20);
   expect(b.y, 'second row of the 2x2').toBeGreaterThan(a.y + 10);
   await expect(page.locator('[data-testid=sum-row] .missing').first()).toBeVisible();
@@ -108,7 +107,7 @@ test('T-72.3 Reports summary is one card per month with four labelled amounts', 
   expect(r2.y, 'cards stack').toBeGreaterThan(r1.y + r1.height - 2);
   const tot = page.locator('[data-testid=sum-total]');
   await expect(tot).toBeVisible();
-  await expect(tot.locator('td[data-col=income]')).toBeVisible();
+  await expect(tot.locator('td[data-col=money-in]')).toBeVisible();
 });
 
 test('T-72.3 Account timeline is one row per check-in with date, value and change', async ({ page }) => {

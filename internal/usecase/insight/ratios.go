@@ -82,7 +82,7 @@ func (s *Service) Insights(ctx context.Context, scope models.Scope) (models.Insi
 	if in.Essentials, err = s.essentials(ctx, scope, toBase); err != nil {
 		return in, err
 	}
-	income, saved, avg, avgSaved, err := s.income(ctx, scope)
+	moneyIn, saved, avg, avgSaved, err := s.income(ctx, scope)
 	if err != nil {
 		return in, err
 	}
@@ -113,7 +113,7 @@ func (s *Service) Insights(ctx context.Context, scope models.Scope) (models.Insi
 		return in, err
 	}
 	in.EMIIncome = atMost(ratio(emi, avg, 10000, "no income"), a.EMIIncomeMaxBP)
-	in.SavingsRate = atLeast(ratio(saved, income, 10000, "no income"), a.SavingsRateMinBP)
+	in.SavingsRate = atLeast(ratio(saved, moneyIn, 10000, "no income"), a.SavingsRateMinBP)
 
 	pts, err := s.report.NetWorthSeries(ctx, scope, s.clock.Now().Format("2006-01"), seriesMonths)
 	if err != nil {
@@ -167,14 +167,15 @@ func (s *Service) essentials(ctx context.Context, scope models.Scope, toBase con
 	return o.Monthly - o.ByType["sip"], nil
 }
 
-// income returns the summed income and saved of the last three check-in months, and their monthly averages.
-func (s *Service) income(ctx context.Context, scope models.Scope) (income, saved, avg, avgSaved int64, err error) {
+// income returns the summed income, money in (D-139) and saved (invested + cash left) of the last three check-in months, and their monthly averages.
+func (s *Service) income(ctx context.Context, scope models.Scope) (moneyIn, saved, avg, avgSaved int64, err error) {
 	now := s.clock.Now()
 	sum, err := s.report.MonthlySummary(ctx, scope, now.AddDate(0, -(lookback-1), 0).Format("2006-01"), now.Format("2006-01"))
 	if err != nil {
 		return
 	}
 	n := 0
+	var income int64
 	for i := len(sum.Months) - 1; i >= 0 && n < incomeMonths; i-- {
 		m := sum.Months[i]
 		if m.Checkins == 0 || len(m.Baselines) == m.Checkins { // no flows to count
@@ -182,7 +183,8 @@ func (s *Service) income(ctx context.Context, scope models.Scope) (income, saved
 		}
 		n++
 		income += m.Income.Minor
-		saved += m.Invested.Minor + m.AddedToCash.Minor
+		moneyIn += m.MoneyIn.Minor
+		saved += m.Invested.Minor + m.CashLeft.Minor
 	}
 	if n > 0 {
 		avg, avgSaved = income/int64(n), saved/int64(n)
