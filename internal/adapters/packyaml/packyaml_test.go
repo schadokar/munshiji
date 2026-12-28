@@ -165,3 +165,25 @@ func TestTags_T35_01(t *testing.T) {
 		}
 	}
 }
+
+// T-96.1: asset_class and mf_categories take only the five classes; the India pack loads with both.
+func TestParse_T96_01_AssetClass(t *testing.T) {
+	head := "market: in\nbase_currency: INR\n"
+	kind := "kinds:\n  - {id: fd, label: FD, nature: asset, class: investment, asset_class: %s}\n"
+	if _, err := parsePack("in.yaml", []byte(head+strings.Replace(kind, "%s", "stocks", 1))); err == nil || !strings.Contains(err.Error(), "asset_class") {
+		t.Errorf("bad kind asset_class: %v", err)
+	}
+	if _, err := parsePack("in.yaml", []byte(head+strings.Replace(kind, "%s", "debt", 1))); err != nil {
+		t.Errorf("good kind asset_class: %v", err)
+	}
+	_, err := parsePack("in.yaml", []byte(head+"kinds: []\nmf_categories:\n  Arbitrage Fund: bonds\n"))
+	if err == nil || !strings.Contains(err.Error(), "mf_categories.Arbitrage Fund") {
+		t.Errorf("bad mf_categories value: %v", err)
+	}
+	p := embedded(t)
+	fd, _ := kindByID(p, "fixed_deposit")
+	nps, _ := kindByID(p, "nps")
+	if fd.AssetClass != "debt" || nps.AssetClass != "" || p.MFCategories["Arbitrage Fund"] != "debt" || p.MFCategories["FoF Overseas"] != "intl_equity" {
+		t.Errorf("india pack: fd=%q nps=%q map=%v", fd.AssetClass, nps.AssetClass, p.MFCategories)
+	}
+}

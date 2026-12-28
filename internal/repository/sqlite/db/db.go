@@ -45,6 +45,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.deleteAllSessionsStmt, err = db.PrepareContext(ctx, deleteAllSessions); err != nil {
 		return nil, fmt.Errorf("error preparing query DeleteAllSessions: %w", err)
 	}
+	if q.deleteAssetMixStmt, err = db.PrepareContext(ctx, deleteAssetMix); err != nil {
+		return nil, fmt.Errorf("error preparing query DeleteAssetMix: %w", err)
+	}
 	if q.deleteCheckinStmt, err = db.PrepareContext(ctx, deleteCheckin); err != nil {
 		return nil, fmt.Errorf("error preparing query DeleteCheckin: %w", err)
 	}
@@ -123,6 +126,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.insertAccountEntryStmt, err = db.PrepareContext(ctx, insertAccountEntry); err != nil {
 		return nil, fmt.Errorf("error preparing query InsertAccountEntry: %w", err)
 	}
+	if q.insertAssetMixStmt, err = db.PrepareContext(ctx, insertAssetMix); err != nil {
+		return nil, fmt.Errorf("error preparing query InsertAssetMix: %w", err)
+	}
 	if q.insertBalanceStmt, err = db.PrepareContext(ctx, insertBalance); err != nil {
 		return nil, fmt.Errorf("error preparing query InsertBalance: %w", err)
 	}
@@ -185,6 +191,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.listAccountsStmt, err = db.PrepareContext(ctx, listAccounts); err != nil {
 		return nil, fmt.Errorf("error preparing query ListAccounts: %w", err)
+	}
+	if q.listAssetMixStmt, err = db.PrepareContext(ctx, listAssetMix); err != nil {
+		return nil, fmt.Errorf("error preparing query ListAssetMix: %w", err)
 	}
 	if q.listBalancesStmt, err = db.PrepareContext(ctx, listBalances); err != nil {
 		return nil, fmt.Errorf("error preparing query ListBalances: %w", err)
@@ -355,6 +364,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing deleteAllSessionsStmt: %w", cerr)
 		}
 	}
+	if q.deleteAssetMixStmt != nil {
+		if cerr := q.deleteAssetMixStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing deleteAssetMixStmt: %w", cerr)
+		}
+	}
 	if q.deleteCheckinStmt != nil {
 		if cerr := q.deleteCheckinStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing deleteCheckinStmt: %w", cerr)
@@ -485,6 +499,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing insertAccountEntryStmt: %w", cerr)
 		}
 	}
+	if q.insertAssetMixStmt != nil {
+		if cerr := q.insertAssetMixStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing insertAssetMixStmt: %w", cerr)
+		}
+	}
 	if q.insertBalanceStmt != nil {
 		if cerr := q.insertBalanceStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing insertBalanceStmt: %w", cerr)
@@ -588,6 +607,11 @@ func (q *Queries) Close() error {
 	if q.listAccountsStmt != nil {
 		if cerr := q.listAccountsStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing listAccountsStmt: %w", cerr)
+		}
+	}
+	if q.listAssetMixStmt != nil {
+		if cerr := q.listAssetMixStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listAssetMixStmt: %w", cerr)
 		}
 	}
 	if q.listBalancesStmt != nil {
@@ -851,6 +875,7 @@ type Queries struct {
 	deleteAccountEntriesByTypeStmt *sql.Stmt
 	deleteAccountEntryStmt         *sql.Stmt
 	deleteAllSessionsStmt          *sql.Stmt
+	deleteAssetMixStmt             *sql.Stmt
 	deleteCheckinStmt              *sql.Stmt
 	deleteCommitmentStmt           *sql.Stmt
 	deleteEmergencyAccountsStmt    *sql.Stmt
@@ -877,6 +902,7 @@ type Queries struct {
 	getTransactionStmt             *sql.Stmt
 	insertAccountStmt              *sql.Stmt
 	insertAccountEntryStmt         *sql.Stmt
+	insertAssetMixStmt             *sql.Stmt
 	insertBalanceStmt              *sql.Stmt
 	insertCategoryStmt             *sql.Stmt
 	insertCheckinStmt              *sql.Stmt
@@ -898,6 +924,7 @@ type Queries struct {
 	insertUserCatalogueItemStmt    *sql.Stmt
 	listAccountEntriesStmt         *sql.Stmt
 	listAccountsStmt               *sql.Stmt
+	listAssetMixStmt               *sql.Stmt
 	listBalancesStmt               *sql.Stmt
 	listCategoriesStmt             *sql.Stmt
 	listCheckinsByProfilesStmt     *sql.Stmt
@@ -954,6 +981,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		deleteAccountEntriesByTypeStmt: q.deleteAccountEntriesByTypeStmt,
 		deleteAccountEntryStmt:         q.deleteAccountEntryStmt,
 		deleteAllSessionsStmt:          q.deleteAllSessionsStmt,
+		deleteAssetMixStmt:             q.deleteAssetMixStmt,
 		deleteCheckinStmt:              q.deleteCheckinStmt,
 		deleteCommitmentStmt:           q.deleteCommitmentStmt,
 		deleteEmergencyAccountsStmt:    q.deleteEmergencyAccountsStmt,
@@ -980,6 +1008,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		getTransactionStmt:             q.getTransactionStmt,
 		insertAccountStmt:              q.insertAccountStmt,
 		insertAccountEntryStmt:         q.insertAccountEntryStmt,
+		insertAssetMixStmt:             q.insertAssetMixStmt,
 		insertBalanceStmt:              q.insertBalanceStmt,
 		insertCategoryStmt:             q.insertCategoryStmt,
 		insertCheckinStmt:              q.insertCheckinStmt,
@@ -1001,6 +1030,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		insertUserCatalogueItemStmt:    q.insertUserCatalogueItemStmt,
 		listAccountEntriesStmt:         q.listAccountEntriesStmt,
 		listAccountsStmt:               q.listAccountsStmt,
+		listAssetMixStmt:               q.listAssetMixStmt,
 		listBalancesStmt:               q.listBalancesStmt,
 		listCategoriesStmt:             q.listCategoriesStmt,
 		listCheckinsByProfilesStmt:     q.listCheckinsByProfilesStmt,
