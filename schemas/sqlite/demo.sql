@@ -4,7 +4,7 @@
 --
 -- Hand-checkable figures (the Go test asserts these):
 --   Meera, latest check-in: spending 67,000 = income 150,000 + cash 524,000 - cash 568,000 - SIPs and EMIs 44,000 + loan interest 5,000.
---   Household net worth, latest check-in: 1,317,000 (Meera) + -249,000 (Arjun) = 1,068,000.
+--   Household net worth, latest check-in: 1,343,000 (Meera) + -63,000 (Arjun) = 1,280,000.
 -- Check-in balances are chosen so every month's spending and untracked figure is positive.
 
 -- "Today" can be pinned by creating demo_anchor(today) before this file runs (tests do).
@@ -35,49 +35,64 @@ INSERT INTO profiles (id, name, created_at, updated_at) VALUES
   ('p-1-meera', 'Meera', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'),
   ('p-2-arjun', 'Arjun', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z');
 
--- Accounts: kind/nature/class as in packs/in.yaml. Fund and stock holdings sit under their brokerage and are typed by hand (no catalogue link).
-WITH v(id, profile_id, name, kind, nature, class, tag, credit_limit, parent) AS (VALUES
-  ('a-m-sav', 'p-1-meera', 'Salary account', 'savings', 'asset', 'cash', 'Salary', NULL, NULL),
-  ('a-m-sav2', 'p-1-meera', 'Emergency savings', 'savings', 'asset', 'cash', 'Emergency', NULL, NULL),
-  ('a-m-sav3', 'p-1-meera', 'Travel savings', 'savings', 'asset', 'cash', 'Travel', NULL, NULL),
-  ('a-m-card', 'p-1-meera', 'Rewards credit card', 'credit_card', 'liability', 'cash', 'Expenses', 200000, NULL),
-  ('a-m-card2', 'p-1-meera', 'Cashback credit card', 'credit_card', 'liability', 'cash', 'Expenses', 150000, NULL),
-  ('a-m-card3', 'p-1-meera', 'Travel credit card', 'credit_card', 'liability', 'cash', 'Expenses', 300000, NULL),
-  ('a-m-fd', 'p-1-meera', 'Tax-saver FD', 'fixed_deposit', 'asset', 'investment', 'Tax saving', NULL, NULL),
-  ('a-m-brk', 'p-1-meera', 'Zerodha Kite', 'brokerage', 'asset', 'cash', 'Investment', NULL, NULL),
-  ('a-m-idx', 'p-1-meera', 'Blue Chip Index Fund', 'mutual_fund', 'asset', 'investment', 'Investment', NULL, 'a-m-brk'),
-  ('a-m-mid', 'p-1-meera', 'Midcap Growth Fund', 'mutual_fund', 'asset', 'investment', 'Investment', NULL, 'a-m-brk'),
-  ('a-m-flexi', 'p-1-meera', 'Flexi Cap Fund', 'mutual_fund', 'asset', 'investment', 'Investment', NULL, 'a-m-brk'),
-  ('a-m-elss', 'p-1-meera', 'ELSS Tax Saver Fund', 'mutual_fund', 'asset', 'investment', 'Tax saving', NULL, 'a-m-brk'),
-  ('a-m-liq', 'p-1-meera', 'Liquid Fund', 'mutual_fund', 'asset', 'investment', 'Emergency', NULL, 'a-m-brk'),
-  ('a-m-infy', 'p-1-meera', 'Infosys', 'stock', 'asset', 'investment', 'Investment', NULL, 'a-m-brk'),
-  ('a-m-hdfc', 'p-1-meera', 'HDFC Bank', 'stock', 'asset', 'investment', 'Investment', NULL, 'a-m-brk'),
-  ('a-m-tcs', 'p-1-meera', 'TCS', 'stock', 'asset', 'investment', 'Investment', NULL, 'a-m-brk'),
-  ('a-m-itc', 'p-1-meera', 'ITC', 'stock', 'asset', 'investment', 'Investment', NULL, 'a-m-brk'),
-  ('a-m-ppf', 'p-1-meera', 'PPF', 'ppf', 'asset', 'investment', 'Retirement', NULL, NULL),
-  ('a-m-gold', 'p-1-meera', 'Gold coins', 'gold', 'asset', 'investment', 'Investment', NULL, NULL),
-  ('a-m-car', 'p-1-meera', 'Car loan', 'car_loan', 'liability', 'loan', 'Bills', NULL, NULL),
-  ('a-m-edu', 'p-1-meera', 'Education loan', 'education_loan', 'liability', 'loan', 'Education', NULL, NULL),
-  ('a-a-sav', 'p-2-arjun', 'Everyday account', 'savings', 'asset', 'cash', 'Expenses', NULL, NULL),
-  ('a-a-sav2', 'p-2-arjun', 'Salary account', 'savings', 'asset', 'cash', 'Salary', NULL, NULL),
-  ('a-a-sav3', 'p-2-arjun', 'Rainy day savings', 'savings', 'asset', 'cash', 'Emergency', NULL, NULL),
-  ('a-a-card', 'p-2-arjun', 'Fuel credit card', 'credit_card', 'liability', 'cash', 'Expenses', 100000, NULL),
-  ('a-a-card2', 'p-2-arjun', 'Shopping credit card', 'credit_card', 'liability', 'cash', 'Expenses', 150000, NULL),
-  ('a-a-card3', 'p-2-arjun', 'Lifetime free card', 'credit_card', 'liability', 'cash', 'Expenses', 75000, NULL),
-  ('a-a-brk', 'p-2-arjun', 'Zerodha Kite', 'brokerage', 'asset', 'cash', 'Investment', NULL, NULL),
-  ('a-a-idx', 'p-2-arjun', 'Nasdaq 100 Fund of Fund', 'mutual_fund', 'asset', 'investment', 'Investment', NULL, 'a-a-brk'),
-  ('a-a-small', 'p-2-arjun', 'Small Cap Fund', 'mutual_fund', 'asset', 'investment', 'Investment', NULL, 'a-a-brk'),
-  ('a-a-debt', 'p-2-arjun', 'Short Term Debt Fund', 'mutual_fund', 'asset', 'investment', 'Savings', NULL, 'a-a-brk'),
-  ('a-a-hyb', 'p-2-arjun', 'Balanced Advantage Fund', 'mutual_fund', 'asset', 'investment', 'Retirement', NULL, 'a-a-brk'),
-  ('a-a-rel', 'p-2-arjun', 'Reliance Industries', 'stock', 'asset', 'investment', 'Investment', NULL, 'a-a-brk'),
-  ('a-a-tata', 'p-2-arjun', 'Tata Motors', 'stock', 'asset', 'investment', 'Investment', NULL, 'a-a-brk'),
-  ('a-a-asian', 'p-2-arjun', 'Asian Paints', 'stock', 'asset', 'investment', 'Investment', NULL, 'a-a-brk'),
-  ('a-a-loan', 'p-2-arjun', 'Home loan', 'home_loan', 'liability', 'loan', 'Home', NULL, NULL),
-  ('a-a-car', 'p-2-arjun', 'Car loan', 'car_loan', 'liability', 'loan', 'Bills', NULL, NULL),
-  ('a-a-dgold', 'p-2-arjun', 'Digital gold', 'digital_gold', 'asset', 'investment', 'Investment', NULL, NULL),
-  ('a-a-lent', 'p-2-arjun', 'Loan to Kabir', 'money_lent', 'asset', 'receivable', 'Lent', NULL, NULL))
-INSERT INTO accounts (id, profile_id, name, kind, nature, class, currency, tag_id, credit_limit, parent_account_id, created_at, updated_at)
-SELECT id, profile_id, name, kind, nature, class, 'INR', (SELECT id FROM tags WHERE name = tag), credit_limit * 100, parent, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'
+-- Stocks have no shipped list (D-136): each is a user catalogue row, as the drawer's "+ Add" creates it.
+INSERT INTO catalogue_items (id, market, type, code, name, name_lc, version, source, created_at, updated_at)
+SELECT 'in:stock:u-' || code, 'in', 'stock', 'u-' || code, name, lower(name), 'user', 'user', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'
+FROM (SELECT 'infy' AS code, 'Infosys' AS name UNION ALL SELECT 'hdfcbank', 'HDFC Bank' UNION ALL SELECT 'tcs', 'TCS'
+      UNION ALL SELECT 'itc', 'ITC' UNION ALL SELECT 'reliance', 'Reliance Industries' UNION ALL SELECT 'tatasteel', 'Tata Steel'
+      UNION ALL SELECT 'asianpaint', 'Asian Paints' UNION ALL SELECT 'sbin', 'State Bank of India' UNION ALL SELECT 'lt', 'Larsen & Toubro');
+
+-- Accounts: kind/nature/class as in packs/in.yaml. Bank, brokerage and fund accounts link to the shipped catalogue
+-- (cat = item id), stocks to the rows above; accounts.name is the nickname (D-136). Cards have no catalogue.
+-- The shipped rows are imported after this file (the household row, which holds the catalogue version, is made here),
+-- so seedDemo switches foreign keys off for the load.
+WITH v(id, profile_id, name, kind, nature, class, tag, credit_limit, parent, cat) AS (VALUES
+  ('a-m-sav', 'p-1-meera', 'HDFC Bank Salary', 'savings', 'asset', 'cash', 'Salary', NULL, NULL, 'in:bank:HDFC'),
+  ('a-m-sav2', 'p-1-meera', 'SBI Emergency Savings', 'savings', 'asset', 'cash', 'Emergency', NULL, NULL, 'in:bank:SBI'),
+  ('a-m-sav3', 'p-1-meera', 'ICICI Travel Savings', 'savings', 'asset', 'cash', 'Travel', NULL, NULL, 'in:bank:ICICI'),
+  ('a-m-card', 'p-1-meera', 'HDFC Regalia Gold', 'credit_card', 'liability', 'cash', 'Expenses', 200000, NULL, NULL),
+  ('a-m-card2', 'p-1-meera', 'SBI Cashback', 'credit_card', 'liability', 'cash', 'Expenses', 150000, NULL, NULL),
+  ('a-m-card3', 'p-1-meera', 'Axis Atlas', 'credit_card', 'liability', 'cash', 'Expenses', 300000, NULL, NULL),
+  ('a-m-fd', 'p-1-meera', 'Tax-saver FD', 'fixed_deposit', 'asset', 'investment', 'Tax saving', NULL, NULL, NULL),
+  ('a-m-brk', 'p-1-meera', 'Zerodha Kite', 'brokerage', 'asset', 'cash', 'Investment', NULL, NULL, 'in:brokerage:ZERODHA'),
+  ('a-m-idx', 'p-1-meera', 'UTI Nifty 50 Index', 'mutual_fund', 'asset', 'investment', 'Investment', NULL, 'a-m-brk', 'in:mf:120716'),
+  ('a-m-mid', 'p-1-meera', 'HDFC Mid Cap', 'mutual_fund', 'asset', 'investment', 'Investment', NULL, 'a-m-brk', 'in:mf:118989'),
+  ('a-m-flexi', 'p-1-meera', 'Parag Parikh Flexi Cap', 'mutual_fund', 'asset', 'investment', 'Investment', NULL, 'a-m-brk', 'in:mf:122639'),
+  ('a-m-elss', 'p-1-meera', 'Axis ELSS Tax Saver', 'mutual_fund', 'asset', 'investment', 'Tax saving', NULL, 'a-m-brk', 'in:mf:120503'),
+  ('a-m-liq', 'p-1-meera', 'HDFC Liquid', 'mutual_fund', 'asset', 'investment', 'Emergency', NULL, 'a-m-brk', 'in:mf:119091'),
+  ('a-m-intl', 'p-1-meera', 'Kotak Global Innovation FoF', 'mutual_fund', 'asset', 'investment', 'Investment', NULL, 'a-m-brk', 'in:mf:149059'),
+  ('a-m-infy', 'p-1-meera', 'Infosys', 'stock', 'asset', 'investment', 'Investment', NULL, 'a-m-brk', 'in:stock:u-infy'),
+  ('a-m-hdfc', 'p-1-meera', 'HDFC Bank', 'stock', 'asset', 'investment', 'Investment', NULL, 'a-m-brk', 'in:stock:u-hdfcbank'),
+  ('a-m-tcs', 'p-1-meera', 'TCS', 'stock', 'asset', 'investment', 'Investment', NULL, 'a-m-brk', 'in:stock:u-tcs'),
+  ('a-m-itc', 'p-1-meera', 'ITC', 'stock', 'asset', 'investment', 'Investment', NULL, 'a-m-brk', 'in:stock:u-itc'),
+  ('a-m-ppf', 'p-1-meera', 'PPF', 'ppf', 'asset', 'investment', 'Retirement', NULL, NULL, NULL),
+  ('a-m-gold', 'p-1-meera', 'Gold coins', 'gold', 'asset', 'investment', 'Investment', NULL, NULL, NULL),
+  ('a-m-car', 'p-1-meera', 'Car loan', 'car_loan', 'liability', 'loan', 'Bills', NULL, NULL, NULL),
+  ('a-m-edu', 'p-1-meera', 'Education loan', 'education_loan', 'liability', 'loan', 'Education', NULL, NULL, NULL),
+  ('a-a-sav', 'p-2-arjun', 'Axis Bank Everyday', 'savings', 'asset', 'cash', 'Expenses', NULL, NULL, 'in:bank:AXIS'),
+  ('a-a-sav2', 'p-2-arjun', 'Kotak Salary', 'savings', 'asset', 'cash', 'Salary', NULL, NULL, 'in:bank:KOTAK'),
+  ('a-a-sav3', 'p-2-arjun', 'IDFC FIRST Rainy Day', 'savings', 'asset', 'cash', 'Emergency', NULL, NULL, 'in:bank:IDFCFIRST'),
+  ('a-a-card', 'p-2-arjun', 'IndianOil HDFC', 'credit_card', 'liability', 'cash', 'Expenses', 100000, NULL, NULL),
+  ('a-a-card2', 'p-2-arjun', 'Amazon Pay ICICI', 'credit_card', 'liability', 'cash', 'Expenses', 150000, NULL, NULL),
+  ('a-a-card3', 'p-2-arjun', 'IDFC FIRST Millennia', 'credit_card', 'liability', 'cash', 'Expenses', 75000, NULL, NULL),
+  ('a-a-brk', 'p-2-arjun', 'Groww', 'brokerage', 'asset', 'cash', 'Investment', NULL, NULL, 'in:brokerage:GROWW'),
+  ('a-a-idx', 'p-2-arjun', 'Axis Nasdaq 100 FoF', 'mutual_fund', 'asset', 'investment', 'Investment', NULL, 'a-a-brk', 'in:mf:150751'),
+  ('a-a-us', 'p-2-arjun', 'Franklin US Opportunities FoF', 'mutual_fund', 'asset', 'investment', 'Investment', NULL, 'a-a-brk', 'in:mf:118551'),
+  ('a-a-small', 'p-2-arjun', 'Nippon India Small Cap', 'mutual_fund', 'asset', 'investment', 'Investment', NULL, 'a-a-brk', 'in:mf:118778'),
+  ('a-a-debt', 'p-2-arjun', 'HDFC Short Term', 'mutual_fund', 'asset', 'investment', 'Savings', NULL, 'a-a-brk', 'in:mf:119016'),
+  ('a-a-arb', 'p-2-arjun', 'Kotak Arbitrage', 'mutual_fund', 'asset', 'investment', 'Savings', NULL, 'a-a-brk', 'in:mf:119771'),
+  ('a-a-hyb', 'p-2-arjun', 'HDFC Balanced Advantage', 'mutual_fund', 'asset', 'investment', 'Retirement', NULL, 'a-a-brk', 'in:mf:118968'),
+  ('a-a-rel', 'p-2-arjun', 'Reliance Industries', 'stock', 'asset', 'investment', 'Investment', NULL, 'a-a-brk', 'in:stock:u-reliance'),
+  ('a-a-tata', 'p-2-arjun', 'Tata Steel', 'stock', 'asset', 'investment', 'Investment', NULL, 'a-a-brk', 'in:stock:u-tatasteel'),
+  ('a-a-asian', 'p-2-arjun', 'Asian Paints', 'stock', 'asset', 'investment', 'Investment', NULL, 'a-a-brk', 'in:stock:u-asianpaint'),
+  ('a-a-sbin', 'p-2-arjun', 'State Bank of India', 'stock', 'asset', 'investment', 'Investment', NULL, 'a-a-brk', 'in:stock:u-sbin'),
+  ('a-a-lt', 'p-2-arjun', 'Larsen & Toubro', 'stock', 'asset', 'investment', 'Investment', NULL, 'a-a-brk', 'in:stock:u-lt'),
+  ('a-a-loan', 'p-2-arjun', 'Home loan', 'home_loan', 'liability', 'loan', 'Home', NULL, NULL, NULL),
+  ('a-a-car', 'p-2-arjun', 'Car loan', 'car_loan', 'liability', 'loan', 'Bills', NULL, NULL, NULL),
+  ('a-a-dgold', 'p-2-arjun', 'Digital gold', 'digital_gold', 'asset', 'investment', 'Investment', NULL, NULL, NULL),
+  ('a-a-lent', 'p-2-arjun', 'Loan to Kabir', 'money_lent', 'asset', 'receivable', 'Lent', NULL, NULL, NULL))
+INSERT INTO accounts (id, profile_id, name, kind, nature, class, currency, tag_id, credit_limit, parent_account_id, catalogue_item_id, created_at, updated_at)
+SELECT id, profile_id, name, kind, nature, class, 'INR', (SELECT id FROM tags WHERE name = tag), credit_limit * 100, parent, cat, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'
 FROM v;
 
 INSERT INTO loan_details (account_id, principal, tenure_months, start_on, emi, created_at, updated_at) VALUES
@@ -91,11 +106,8 @@ INSERT INTO loan_rates (account_id, effective_from, annual_rate_ppm, created_at)
   ('a-m-edu', date((SELECT today FROM demo_anchor), 'start of month', '-36 months', '+4 days'), 100000, '2026-01-01T00:00:00Z'),
   ('a-a-car', date((SELECT today FROM demo_anchor), 'start of month', '-18 months', '+4 days'), 95000, '2026-01-01T00:00:00Z');
 
--- Asset classes (D-143): funds have no catalogue link, so the classes are set by hand. The Blue Chip Index and Balanced
--- Advantage funds stay Unclassified. Stocks, FDs, PPF, gold and savings resolve from their kind.
-INSERT INTO account_asset_mix (account_id, asset_class, share_bp) VALUES
-  ('a-m-mid', 'equity', 10000), ('a-m-flexi', 'equity', 10000), ('a-m-elss', 'equity', 10000), ('a-a-small', 'equity', 10000),
-  ('a-a-idx', 'intl_equity', 10000), ('a-m-liq', 'debt', 10000), ('a-a-debt', 'debt', 10000);
+-- Asset classes (D-143) all resolve from the catalogue or the kind: the Nifty 50 index and Balanced Advantage funds
+-- stay Unclassified, the arbitrage fund counts as debt, the overseas funds as international equity.
 
 -- Emergency fund picks for Insights (D-130): each profile's emergency savings and a liquid or debt fund.
 INSERT INTO insight_emergency_accounts (account_id) VALUES ('a-m-sav2'), ('a-m-liq'), ('a-a-sav3'), ('a-a-debt');
@@ -144,6 +156,11 @@ WITH v(owner, n, account, balance, invested) AS (VALUES
   ('a', 1, 'a-a-asian', 24000, 25000), ('a', 2, 'a-a-asian', 24000, 25000), ('a', 3, 'a-a-asian', 25000, 25000), ('a', 4, 'a-a-asian', 26000, 25000), ('a', 5, 'a-a-asian', 26000, 25000), ('a', 6, 'a-a-asian', 27000, 25000),
   ('a', 1, 'a-a-loan', 800000, NULL), ('a', 2, 'a-a-loan', 794000, NULL), ('a', 3, 'a-a-loan', 787000, NULL), ('a', 4, 'a-a-loan', 781000, NULL), ('a', 5, 'a-a-loan', 774000, NULL), ('a', 6, 'a-a-loan', 768000, NULL),
   ('a', 1, 'a-a-car', 380000, NULL), ('a', 2, 'a-a-car', 373000, NULL), ('a', 3, 'a-a-car', 365000, NULL), ('a', 4, 'a-a-car', 357000, NULL), ('a', 5, 'a-a-car', 350000, NULL), ('a', 6, 'a-a-car', 342000, NULL),
+  ('m', 1, 'a-m-intl', 20000, 20000), ('m', 2, 'a-m-intl', 21000, 20000), ('m', 3, 'a-m-intl', 23000, 20000), ('m', 4, 'a-m-intl', 22000, 20000), ('m', 5, 'a-m-intl', 24000, 20000), ('m', 6, 'a-m-intl', 26000, 20000),
+  ('a', 1, 'a-a-us', 40000, 40000), ('a', 2, 'a-a-us', 42000, 40000), ('a', 3, 'a-a-us', 41000, 40000), ('a', 4, 'a-a-us', 44000, 40000), ('a', 5, 'a-a-us', 46000, 40000), ('a', 6, 'a-a-us', 48000, 40000),
+  ('a', 1, 'a-a-arb', 50000, 50000), ('a', 2, 'a-a-arb', 50000, 50000), ('a', 3, 'a-a-arb', 51000, 50000), ('a', 4, 'a-a-arb', 51000, 50000), ('a', 5, 'a-a-arb', 52000, 50000), ('a', 6, 'a-a-arb', 52000, 50000),
+  ('a', 1, 'a-a-sbin', 30000, 28000), ('a', 2, 'a-a-sbin', 31000, 28000), ('a', 3, 'a-a-sbin', 30000, 28000), ('a', 4, 'a-a-sbin', 32000, 28000), ('a', 5, 'a-a-sbin', 33000, 28000), ('a', 6, 'a-a-sbin', 34000, 28000),
+  ('a', 1, 'a-a-lt', 45000, 42000), ('a', 2, 'a-a-lt', 46000, 42000), ('a', 3, 'a-a-lt', 48000, 42000), ('a', 4, 'a-a-lt', 47000, 42000), ('a', 5, 'a-a-lt', 50000, 42000), ('a', 6, 'a-a-lt', 52000, 42000),
   ('m', 1, 'a-m-gold', 138000, 120000), ('m', 2, 'a-m-gold', 140000, 120000), ('m', 3, 'a-m-gold', 142000, 120000), ('m', 4, 'a-m-gold', 145000, 120000), ('m', 5, 'a-m-gold', 148000, 120000), ('m', 6, 'a-m-gold', 150000, 120000),
   ('a', 1, 'a-a-dgold', 44000, 40000), ('a', 2, 'a-a-dgold', 45000, 40000), ('a', 3, 'a-a-dgold', 45000, 40000), ('a', 4, 'a-a-dgold', 46000, 40000), ('a', 5, 'a-a-dgold', 47000, 40000), ('a', 6, 'a-a-dgold', 48000, 40000),
   ('a', 1, 'a-a-lent', 20000, NULL), ('a', 2, 'a-a-lent', 20000, NULL), ('a', 3, 'a-a-lent', 20000, NULL), ('a', 4, 'a-a-lent', 15000, NULL), ('a', 5, 'a-a-lent', 15000, NULL), ('a', 6, 'a-a-lent', 15000, NULL))
@@ -238,15 +255,15 @@ FROM demo_month WHERE n = 3;
 
 -- ===== Commitments: the SIPs and EMIs, matching the contributions above =====
 INSERT INTO commitments (id, profile_id, name, amount, account_id, due_day, payment, frequency, autopay, type, active, created_at, updated_at) VALUES
-  ('cm-sip', 'p-1-meera', 'Blue Chip Index SIP', 10000 * 100, 'a-m-idx', 5, 'fixed', 'monthly', 1, 'sip', 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'),
-  ('cm-mid', 'p-1-meera', 'Midcap Growth SIP', 3000 * 100, 'a-m-mid', 5, 'fixed', 'monthly', 1, 'sip', 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'),
-  ('cm-flexi', 'p-1-meera', 'Flexi Cap SIP', 5000 * 100, 'a-m-flexi', 5, 'fixed', 'monthly', 1, 'sip', 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'),
-  ('cm-elss', 'p-1-meera', 'ELSS SIP', 3000 * 100, 'a-m-elss', 5, 'fixed', 'monthly', 1, 'sip', 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'),
-  ('cm-liq', 'p-1-meera', 'Liquid Fund SIP', 2000 * 100, 'a-m-liq', 5, 'fixed', 'monthly', 1, 'sip', 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'),
-  ('cm-next', 'p-2-arjun', 'Nasdaq 100 SIP', 5000 * 100, 'a-a-idx', 5, 'fixed', 'monthly', 1, 'sip', 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'),
-  ('cm-small', 'p-2-arjun', 'Small Cap SIP', 3000 * 100, 'a-a-small', 5, 'fixed', 'monthly', 1, 'sip', 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'),
-  ('cm-debt', 'p-2-arjun', 'Debt Fund SIP', 2000 * 100, 'a-a-debt', 5, 'fixed', 'monthly', 1, 'sip', 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'),
-  ('cm-hyb', 'p-2-arjun', 'Balanced Advantage SIP', 4000 * 100, 'a-a-hyb', 5, 'fixed', 'monthly', 1, 'sip', 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'),
+  ('cm-sip', 'p-1-meera', 'UTI Nifty 50 Index SIP', 10000 * 100, 'a-m-idx', 5, 'fixed', 'monthly', 1, 'sip', 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'),
+  ('cm-mid', 'p-1-meera', 'HDFC Mid Cap SIP', 3000 * 100, 'a-m-mid', 5, 'fixed', 'monthly', 1, 'sip', 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'),
+  ('cm-flexi', 'p-1-meera', 'Parag Parikh Flexi Cap SIP', 5000 * 100, 'a-m-flexi', 5, 'fixed', 'monthly', 1, 'sip', 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'),
+  ('cm-elss', 'p-1-meera', 'Axis ELSS SIP', 3000 * 100, 'a-m-elss', 5, 'fixed', 'monthly', 1, 'sip', 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'),
+  ('cm-liq', 'p-1-meera', 'HDFC Liquid SIP', 2000 * 100, 'a-m-liq', 5, 'fixed', 'monthly', 1, 'sip', 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'),
+  ('cm-next', 'p-2-arjun', 'Axis Nasdaq 100 SIP', 5000 * 100, 'a-a-idx', 5, 'fixed', 'monthly', 1, 'sip', 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'),
+  ('cm-small', 'p-2-arjun', 'Nippon India Small Cap SIP', 3000 * 100, 'a-a-small', 5, 'fixed', 'monthly', 1, 'sip', 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'),
+  ('cm-debt', 'p-2-arjun', 'HDFC Short Term SIP', 2000 * 100, 'a-a-debt', 5, 'fixed', 'monthly', 1, 'sip', 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'),
+  ('cm-hyb', 'p-2-arjun', 'HDFC Balanced Advantage SIP', 4000 * 100, 'a-a-hyb', 5, 'fixed', 'monthly', 1, 'sip', 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'),
   ('cm-emi', 'p-2-arjun', 'Home loan EMI', 12000 * 100, 'a-a-loan', 5, 'fixed', 'monthly', 1, 'debt', 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'),
   ('cm-mcar', 'p-1-meera', 'Car loan EMI', 13000 * 100, 'a-m-car', 5, 'fixed', 'monthly', 1, 'debt', 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'),
   ('cm-edu', 'p-1-meera', 'Education loan EMI', 8000 * 100, 'a-m-edu', 5, 'fixed', 'monthly', 1, 'debt', 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'),
