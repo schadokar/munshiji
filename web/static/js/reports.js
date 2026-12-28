@@ -23,6 +23,21 @@
     window.addEventListener("resize", () => c.resize());
   }
 
+  const mix = read("mixbars-data");
+  if (mix) {
+    const c = echarts.init(document.getElementById("mixbars"));
+    c.setOption({
+      animation: false, textStyle: font,
+      grid: { left: 8, right: 10, top: 10, bottom: 24, containLabel: true },
+      tooltip: { trigger: "axis", valueFormatter: (v) => "₹" + Math.round(v / 100).toLocaleString("en-IN") },
+      xAxis: { type: "category", data: mix.labels, axisLine: { lineStyle: { color: "#e4e4e7" } } },
+      yAxis: { type: "value", axisLabel: { formatter: (v) => (v === 0 ? "₹0" : "₹" + v / 1e7 + "L") },
+               splitLine: { lineStyle: { type: "dashed", color: "#e4e4e7" } } },
+      series: mix.series.map((s) => ({ type: "bar", name: s.name, data: s.data, stack: "mix", barMaxWidth: 24, itemStyle: { color: s.colour } })),
+    });
+    window.addEventListener("resize", () => c.resize());
+  }
+
   const line = read("line-data");
   if (line) {
     const c = echarts.init(document.getElementById("line"));

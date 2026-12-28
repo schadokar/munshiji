@@ -135,6 +135,9 @@ func (s *Server) dashboard(w http.ResponseWriter, r *http.Request, c *reqCtx) er
 			Pct: int(min(100, g.PercentBP/100)), Current: g.Current, Target: g.Goal.TargetAmount, Done: g.Achieved,
 			Colour: view.BandColour(int(min(100, g.PercentBP/100)), g.Achieved)})
 	}
+	if pg.AssetMix, err = s.assetMixCard(ctx, c.Scope); err != nil {
+		return err
+	}
 	sp := s.shell(r, c, "Dashboard")
 	return s.render(w, http.StatusOK, "dashboard.html", dashView{sp, pg})
 }

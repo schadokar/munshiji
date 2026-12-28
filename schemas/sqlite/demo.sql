@@ -65,7 +65,7 @@ WITH v(id, profile_id, name, kind, nature, class, tag, credit_limit, parent) AS 
   ('a-a-card2', 'p-2-arjun', 'Shopping credit card', 'credit_card', 'liability', 'cash', 'Expenses', 150000, NULL),
   ('a-a-card3', 'p-2-arjun', 'Lifetime free card', 'credit_card', 'liability', 'cash', 'Expenses', 75000, NULL),
   ('a-a-brk', 'p-2-arjun', 'Zerodha Kite', 'brokerage', 'asset', 'cash', 'Investment', NULL, NULL),
-  ('a-a-idx', 'p-2-arjun', 'Nifty Next 50 Index Fund', 'mutual_fund', 'asset', 'investment', 'Investment', NULL, 'a-a-brk'),
+  ('a-a-idx', 'p-2-arjun', 'Nasdaq 100 Fund of Fund', 'mutual_fund', 'asset', 'investment', 'Investment', NULL, 'a-a-brk'),
   ('a-a-small', 'p-2-arjun', 'Small Cap Fund', 'mutual_fund', 'asset', 'investment', 'Investment', NULL, 'a-a-brk'),
   ('a-a-debt', 'p-2-arjun', 'Short Term Debt Fund', 'mutual_fund', 'asset', 'investment', 'Savings', NULL, 'a-a-brk'),
   ('a-a-hyb', 'p-2-arjun', 'Balanced Advantage Fund', 'mutual_fund', 'asset', 'investment', 'Retirement', NULL, 'a-a-brk'),
@@ -90,6 +90,12 @@ INSERT INTO loan_rates (account_id, effective_from, annual_rate_ppm, created_at)
   ('a-m-car', date((SELECT today FROM demo_anchor), 'start of month', '-24 months', '+4 days'), 90000, '2026-01-01T00:00:00Z'),
   ('a-m-edu', date((SELECT today FROM demo_anchor), 'start of month', '-36 months', '+4 days'), 100000, '2026-01-01T00:00:00Z'),
   ('a-a-car', date((SELECT today FROM demo_anchor), 'start of month', '-18 months', '+4 days'), 95000, '2026-01-01T00:00:00Z');
+
+-- Asset classes (D-143): funds have no catalogue link, so the classes are set by hand. The Blue Chip Index and Balanced
+-- Advantage funds stay Unclassified. Stocks, FDs, PPF, gold and savings resolve from their kind.
+INSERT INTO account_asset_mix (account_id, asset_class, share_bp) VALUES
+  ('a-m-mid', 'equity', 10000), ('a-m-flexi', 'equity', 10000), ('a-m-elss', 'equity', 10000), ('a-a-small', 'equity', 10000),
+  ('a-a-idx', 'intl_equity', 10000), ('a-m-liq', 'debt', 10000), ('a-a-debt', 'debt', 10000);
 
 -- Emergency fund picks for Insights (D-130): each profile's emergency savings and a liquid or debt fund.
 INSERT INTO insight_emergency_accounts (account_id) VALUES ('a-m-sav2'), ('a-m-liq'), ('a-a-sav3'), ('a-a-debt');
@@ -237,7 +243,7 @@ INSERT INTO commitments (id, profile_id, name, amount, account_id, due_day, paym
   ('cm-flexi', 'p-1-meera', 'Flexi Cap SIP', 5000 * 100, 'a-m-flexi', 5, 'fixed', 'monthly', 1, 'sip', 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'),
   ('cm-elss', 'p-1-meera', 'ELSS SIP', 3000 * 100, 'a-m-elss', 5, 'fixed', 'monthly', 1, 'sip', 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'),
   ('cm-liq', 'p-1-meera', 'Liquid Fund SIP', 2000 * 100, 'a-m-liq', 5, 'fixed', 'monthly', 1, 'sip', 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'),
-  ('cm-next', 'p-2-arjun', 'Next 50 SIP', 5000 * 100, 'a-a-idx', 5, 'fixed', 'monthly', 1, 'sip', 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'),
+  ('cm-next', 'p-2-arjun', 'Nasdaq 100 SIP', 5000 * 100, 'a-a-idx', 5, 'fixed', 'monthly', 1, 'sip', 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'),
   ('cm-small', 'p-2-arjun', 'Small Cap SIP', 3000 * 100, 'a-a-small', 5, 'fixed', 'monthly', 1, 'sip', 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'),
   ('cm-debt', 'p-2-arjun', 'Debt Fund SIP', 2000 * 100, 'a-a-debt', 5, 'fixed', 'monthly', 1, 'sip', 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'),
   ('cm-hyb', 'p-2-arjun', 'Balanced Advantage SIP', 4000 * 100, 'a-a-hyb', 5, 'fixed', 'monthly', 1, 'sip', 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z'),

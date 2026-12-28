@@ -131,7 +131,8 @@ func (s *Server) summaryPage(r *http.Request, c *reqCtx, fromText, toText string
 	chart.Max = max(lakh, (top+lakh-1)/lakh*lakh)
 	chart.Min = -((-bottom + lakh - 1) / lakh * lakh)
 	pg.Chart = chart
-	return pg, nil
+	pg.Mix, err = s.assetMixChart(ctx, c.Scope, from, to)
+	return pg, err
 }
 
 // timelinePage is the account picker (the Scope's accounts, grouped as on Accounts) and the selected
