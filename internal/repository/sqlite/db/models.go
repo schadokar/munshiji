@@ -187,11 +187,12 @@ type Login struct {
 }
 
 type Profile struct {
-	ID         string
-	Name       string
-	ArchivedAt sql.NullString
-	CreatedAt  string
-	UpdatedAt  string
+	ID          string
+	Name        string
+	ArchivedAt  sql.NullString
+	InHousehold int64
+	CreatedAt   string
+	UpdatedAt   string
 }
 
 type Session struct {

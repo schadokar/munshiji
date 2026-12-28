@@ -10,5 +10,8 @@ INSERT INTO profiles (id, name, created_at, updated_at) VALUES (?, ?, ?, ?);
 -- name: RenameProfile :execrows
 UPDATE profiles SET name = ?, updated_at = ? WHERE id = ?;
 
+-- name: SetProfileInHousehold :execrows
+UPDATE profiles SET in_household = ?, updated_at = ? WHERE id = ?;
+
 -- name: SetProfileArchivedAt :execrows
 UPDATE profiles SET archived_at = ?, updated_at = ? WHERE id = ?;

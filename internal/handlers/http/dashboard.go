@@ -37,12 +37,9 @@ func (s *Server) baseAmount(r *http.Request, v checkin.View, account models.ID, 
 	return 0, nil
 }
 
-// noCheckins reports whether the whole household has no check-in yet, whatever the Scope.
+// noCheckins reports whether no active profile has a check-in yet, whatever the Scope (D-141).
 func (s *Server) noCheckins(r *http.Request, c *reqCtx) bool {
-	if c.ScopeID == "household" {
-		return true // the caller already found none in the Household Scope
-	}
-	sc, err := s.Household.Household(r.Context())
+	sc, err := s.Household.ActiveScope(r.Context())
 	if err != nil {
 		return false
 	}
