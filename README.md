@@ -449,7 +449,6 @@ make up / make down   # Docker compose
   backup made with an older schema will need a migration step once the first schema change ships.
 - Releases are not code-signed.
 - Only the India market pack exists.
-- The licence has not been chosen yet. Until a licence file is added, all rights are reserved.
 
 ## Why Go
 
@@ -459,3 +458,11 @@ cheap. The standard library covers the web server, templates, CSV, zip and testi
 dependency list is short: the SQLite driver, a YAML parser, argon2, ULIDs and a terminal-password
 helper. The cost is some verbose domain code, which the architecture keeps in small, separately
 tested packages.
+
+## Licence
+
+Munshiji is source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE). You can use,
+change and share it for any noncommercial purpose, including running your own household's money.
+Commercial use needs a separate licence from the author.
+
+Copyright 2026 Shubham Chadokar.
