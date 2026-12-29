@@ -1,10 +1,13 @@
 import { test, expect } from '../fixtures';
+import { archiveAccounts } from '../lib/cleanup';
 import { expectDrawerOpen, rupees } from '../lib/ui';
 
 const nw = (page: any) => page.locator('[data-testid="nw-value"]');
 const row = (page: any, name: string) => page.locator('[data-testid="set-row"]', { hasText: name });
 
 test.afterEach(async ({ page }) => { await page.goto('/scope?to=household&next=/'); });
+// the wallet's value opens this month's snapshot; without this, later check-in specs find "already has a check-in"
+test.afterAll(async ({ baseURL }, info) => archiveAccounts(baseURL!, info.project.name));
 
 // T-100.12: built-in badge, add a kind, use it, lock, archive; no sideways scroll (the mobile projects run the same steps).
 test('T-100.12 Account kinds: add, use in an account, locked fields, archive', async ({ page }, info) => {
