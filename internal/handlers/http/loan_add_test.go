@@ -9,13 +9,13 @@ import (
 	"github.com/PuerkitoBio/goquery"
 )
 
-// T-94.1: "+ Loan" on the Loans page opens the loan drawer, and a saved loan comes back selected there.
+// T-94.1: "+ New Loan" on the Loans page opens the loan drawer, and a saved loan comes back selected there.
 func TestLoans_T94_01_AddButton(t *testing.T) {
 	e := newSeeded(t)
 	sir := string(e.sir.ID)
 	d, _ := e.page("/loans")
 	b := d.Find(`[data-testid=loan-new]`)
-	if b.Text() != "+ Loan" || b.AttrOr("hx-target", "") != "#drawer-body" {
+	if b.Text() != "+ New Loan" || b.AttrOr("hx-target", "") != "#drawer-body" {
 		t.Fatalf("button = %q", b.Text())
 	}
 	d, _ = e.page(b.AttrOr("hx-get", ""))
