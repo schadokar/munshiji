@@ -39,7 +39,7 @@ for (const [name, url] of pages) {
 
 test('page checkin-new', async ({ page }) => {
   await ready(page, '/checkins/new');
-  await page.locator('main a[href*="profile="]').first().click(); // household scope asks whose check-in first
+  await page.locator('main a[href*="profile="]:visible').first().click(); // household scope asks whose check-in first
   await ready(page, page.url());
   await shot(page, 'checkin-new');
 });
@@ -80,7 +80,7 @@ test('checkin-live clip and poster', async ({ browser }) => {
   const ctx = await browser.newContext({ baseURL: readState().baseURL, storageState: ownerAuth, viewport: { width: 1440, height: 900 }, recordVideo: { dir: path.join(mediaDir, 'tmp'), size: { width: 1440, height: 900 } } });
   const page = await ctx.newPage();
   await ready(page, '/checkins/new');
-  await page.locator('main a[href*="profile="]').first().click();
+  await page.locator('main a[href*="profile="]:visible').first().click();
   await ready(page, page.url());
   const inputs = page.locator('input[name^="acc."]');
   for (const [i, v] of ['2,10,000', '1,20,000', '52,000'].entries()) {

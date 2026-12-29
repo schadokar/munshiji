@@ -40,8 +40,8 @@ func SeedAccounts() []Acct {
 	paytm := a("paytm", "Paytm Wallet", "cash_in_hand", "spouse", "", "", "", 0, 0)
 	oldAxis.Archived, paytm.Archived = true, true
 	return []Acct{
-		a("hdfc-savings", "HDFC Savings", "savings", "self", "salary account", "", "l", 184200, 150000),
-		a("kotak-savings", "Kotak Savings", "savings", "spouse", "salary account", "", "l", 96500, 78500),
+		a("hdfc-savings", "HDFC Savings", "savings", "self", "salary account", "", "l", 184200, 154400),
+		a("kotak-savings", "Kotak Savings", "savings", "spouse", "salary account", "", "l", 96500, 76100),
 		a("sbi-savings", "SBI Savings", "savings", "mom", "", "", "u", 45000, 40000),
 		a("zerodha-coin", "Zerodha Coin", "brokerage", "self", "", "", "l", 2000, 500),
 		a("axis-bluechip", "Axis Bluechip Fund – Direct Growth", "mutual_fund", "self", "travel", "zerodha-coin", "l", 610000, 562000),

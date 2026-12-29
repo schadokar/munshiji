@@ -37,3 +37,9 @@ type LoanTerms struct {
 	StartOn       string // YYYY-MM-DD
 	EMI           int64
 }
+
+// AssetShare is part of an account's value in one asset class (D-143); an account's shares add up to 10000.
+type AssetShare struct {
+	AssetClass string // equity | intl_equity | debt | gold | cash
+	ShareBP    int64
+}

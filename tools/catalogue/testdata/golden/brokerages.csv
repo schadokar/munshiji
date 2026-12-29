@@ -1,3 +1,3 @@
-code,isin,name,extra
-GROWW,,Groww,
-ZERODHA,,Zerodha,
+code,isin,name,extra,scheme_type,category
+GROWW,,Groww,,,
+ZERODHA,,Zerodha,,,

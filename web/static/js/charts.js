@@ -10,7 +10,7 @@
   // phone (D-128): the same JSON as ranked bars, largest first; the right-hand nodes are where the money went
   const esc = (t) => t.replace(/[&<>"]/g, (c) => "&#" + c.charCodeAt(0) + ";");
   const drawBars = () => {
-    const to = Object.fromEntries(sk.links.filter((l) => l.source === "Income").map((l) => [l.target, l.value]));
+    const to = Object.fromEntries(sk.links.filter((l) => l.source === "Money in").map((l) => [l.target, l.value]));
     const mid = sk.nodes.find((n) => n.side === "middle");
     skBars = document.createElement("div");
     skBars.className = "sbars";
@@ -28,7 +28,7 @@
     ctx.font = `${font.fontSize}px ${font.fontFamily}`;
     const widest = (side) => Math.max(0, ...sk.nodes.filter((n) => n.side === side).map((n) => ctx.measureText(n.label).width));
     // hourglass (D-074): the middle node takes WAIST of the height; each side spreads over the full height
-    const el = document.getElementById("sankey"), padTop = 30, padBottom = 10, WAIST = 0.4;
+    const el = document.getElementById("sankey"), padTop = 30, padBottom = 10, WAIST = 4 / 7;
     const H = el.clientHeight - padTop - padBottom;
     // a node's value is the larger of what flows in and out, as ECharts sizes it
     const inn = {}, out = {};
@@ -61,7 +61,7 @@
                    // the middle label sits where the bands fan out, so it gets a backing to stay readable
                    ...(n.side === "middle" ? { backgroundColor: "rgba(255,255,255,0.9)", padding: [2, 6], borderRadius: 4 } : {}) },
         })),
-        links: sk.links.map((l) => ({ ...l, lineStyle: { color: colour[l.source === "Income" ? l.target : l.source] } })),
+        links: sk.links.map((l) => ({ ...l, lineStyle: { color: colour[l.source === "Money in" ? l.target : l.source] } })),
       }],
     });
     skChart = c;
@@ -84,7 +84,7 @@
       return s + "₹" + Math.round(r).toLocaleString("en-IN");
     };
     const full = (p) => (p < 0 ? "−" : "") + "₹" + Math.round(Math.abs(p) / 100).toLocaleString("en-IN");
-    const muted = { ...font, color: "#71717a", fontSize: 11 };
+    const muted = { ...font, color: "#52525b", fontSize: 12 };
     const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
     const c = echarts.init(document.getElementById("nwchart"));
     c.setOption({
@@ -100,6 +100,19 @@
         ["Assets", nw.assets, css("--income")], ["Liabilities", nw.liabilities, css("--spending")], ["Net worth", nw.values, css("--accent")],
       ].map(([name, data, color]) => ({ name, type: "line", data, symbol: "none", lineStyle: { width: 2.5, color }, itemStyle: { color } })),
     });
+    charts.push(c);
+  }
+  // asset mix donut: a click on a slice opens or closes its account list in the legend (the legend works without JS)
+  const mix = read("mix-data");
+  if (mix) {
+    const c = echarts.init(document.getElementById("mixchart"));
+    c.setOption({
+      animation: false,
+      tooltip: { trigger: "item", textStyle: font, formatter: (p) => `${p.name}: ₹${Math.round(p.value / 100).toLocaleString("en-IN")} · ${Math.round(p.percent)}%` },
+      series: [{ type: "pie", radius: ["55%", "85%"], label: { show: false }, itemStyle: { borderColor: "#fff", borderWidth: 2 },
+                 data: mix.map((m) => ({ name: m.name, value: m.value, class: m.class, itemStyle: { color: m.colour } })) }],
+    });
+    c.on("click", (p) => { const d = document.querySelector(`details[data-class="${p.data.class}"]`); d.open = !d.open; });
     charts.push(c);
   }
   window.addEventListener("resize", () => charts.forEach((c) => c.resize()));

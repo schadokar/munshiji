@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"fmt"
 	"net/http"
 	"sort"
 	"strings"
@@ -36,12 +37,9 @@ func (s *Server) baseAmount(r *http.Request, v checkin.View, account models.ID, 
 	return 0, nil
 }
 
-// noCheckins reports whether the whole household has no check-in yet, whatever the Scope.
+// noCheckins reports whether no active profile has a check-in yet, whatever the Scope (D-141).
 func (s *Server) noCheckins(r *http.Request, c *reqCtx) bool {
-	if c.ScopeID == "household" {
-		return true // the caller already found none in the Household Scope
-	}
-	sc, err := s.Household.Household(r.Context())
+	sc, err := s.Household.ActiveScope(r.Context())
 	if err != nil {
 		return false
 	}
@@ -124,13 +122,21 @@ func (s *Server) dashboard(w http.ResponseWriter, r *http.Request, c *reqCtx) er
 	if err != nil {
 		return err
 	}
+	sort.SliceStable(goals, func(i, j int) bool { // by target date, undated last; ties keep their order
+		a, b := goals[i].Goal.TargetOn, goals[j].Goal.TargetOn
+		return a != "" && (b == "" || a < b)
+	})
 	for _, g := range goals {
 		var who []string
 		for _, id := range g.Goal.Members {
 			who = append(who, names[id])
 		}
 		pg.Goals = append(pg.Goals, view.GoalRow{Name: g.Goal.Name, Date: monthText(g.Goal.TargetOn), Members: strings.Join(who, " + "),
-			Pct: int(min(100, g.PercentBP/100)), Current: g.Current, Target: g.Goal.TargetAmount, Done: g.Achieved})
+			Pct: int(min(100, g.PercentBP/100)), Current: g.Current, Target: g.Goal.TargetAmount, Done: g.Achieved,
+			Colour: view.BandColour(int(min(100, g.PercentBP/100)), g.Achieved)})
+	}
+	if pg.AssetMix, err = s.assetMixCard(ctx, c.Scope); err != nil {
+		return err
 	}
 	sp := s.shell(r, c, "Dashboard")
 	return s.render(w, http.StatusOK, "dashboard.html", dashView{sp, pg})
@@ -143,6 +149,9 @@ func monthText(d string) string {
 	}
 	return ""
 }
+
+// hasRate is true when the month has a savings rate: a check-in with flows (not only baselines) and some money in.
+func hasRate(m report.Month) bool { return m.Checkins > len(m.Baselines) && !m.NoIncome }
 
 // fillMonth fills the KPIs and the funnel from the month's summary and its check-ins (D-057, D-058).
 func (s *Server) fillMonth(r *http.Request, pg *view.DashboardPage, c *reqCtx, m report.Month, prevKey string, views []checkin.View) error {
@@ -157,15 +166,25 @@ func (s *Server) fillMonth(r *http.Request, pg *view.DashboardPage, c *reqCtx, m
 		vs = t.Month()
 	}
 	kpi := func(label, colour string, cur, before models.Money, higherGood bool) view.KPI {
-		k := view.KPI{Label: label, Colour: colour, Icon: view.KPIIcons[label], Paise: cur.Minor, ID: "kpi-" + strings.ToLower(label)}
+		k := view.KPI{Label: label, Colour: colour, Icon: view.KPIIcons[label], Paise: cur.Minor, ID: "kpi-" + strings.ReplaceAll(strings.ToLower(label), " ", "-")}
 		k.DeltaID = k.ID + "-delta"
 		if p.Checkins > 0 {
 			k.Delta, k.DeltaClass = view.Delta(cur.Minor, before.Minor, higherGood, vs.String()[:3])
 		}
 		return k
 	}
-	pg.KPIs = []view.KPI{kpi("Income", "income", m.Income, p.Income, true), kpi("Spent", "spending", m.Spent, p.Spent, false)}
+	pg.KPIs = []view.KPI{kpi("Money in", "income", m.MoneyIn, p.MoneyIn, true), kpi("Money out", "spending", m.MoneyOut, p.MoneyOut, false)}
 	pg.SavingsRate = int((m.SavingsRateBP + 50) / 100)
+	if hasRate(m) && hasRate(p) { // points between the two rounded rates shown
+		switch d := pg.SavingsRate - int((p.SavingsRateBP+50)/100); {
+		case d == 0:
+			pg.RateDelta, pg.RateDeltaClass = "No change vs "+vs.String()[:3], "muted"
+		case d > 0:
+			pg.RateDelta, pg.RateDeltaClass = fmt.Sprintf("▲ %d pts vs %s", d, vs.String()[:3]), "good"
+		default:
+			pg.RateDelta, pg.RateDeltaClass = fmt.Sprintf("▼ %d pts vs %s", -d, vs.String()[:3]), "bad"
+		}
+	}
 
 	cats, err := s.Ledger.ListCategories(ctx, "", true)
 	if err != nil {
@@ -175,39 +194,32 @@ func (s *Server) fillMonth(r *http.Request, pg *view.DashboardPage, c *reqCtx, m
 	for _, ct := range cats {
 		catName[ct.ID] = ct.Name
 	}
-	income, tracked := map[string]int64{}, map[string]int64{}
+	income := map[string]int64{}
 	for _, v := range views {
 		for _, l := range v.Income {
 			income[catName[l.CategoryID]] += l.Amount
-		}
-		for _, t := range v.Transactions {
-			if t.ToAccountID != "" {
-				continue
-			}
-			amt, err := s.baseAmount(r, v, t.FromAccountID, t.FromAmount)
-			if err != nil {
-				return err
-			}
-			tracked[catName[t.CategoryID]] += amt
 		}
 	}
 	var src []view.Line
 	for _, n := range sortedKeys(income) {
 		src = append(src, view.Line{Name: n, Paise: income[n]})
 	}
-	if m.Withdrawals.Minor != 0 { // money coming back from investments balances the funnel (D-035)
-		src = append(src, view.Line{Name: "Withdrawals", Paise: m.Withdrawals.Minor})
+	// the other ways money came in, so the funnel adds up to Money in (D-139)
+	for _, f := range []struct {
+		name string
+		v    int64
+	}{{"Withdrawals", m.Withdrawals.Minor}, {"Money lent repaid", m.LentRepaid.Minor}, {"Cash used", max(0, -m.CashLeft.Minor)}} {
+		if f.v != 0 {
+			src = append(src, view.Line{Name: f.name, Paise: f.v})
+		}
 	}
 	var sinks []view.FlowLine
-	for _, n := range sortedKeys(tracked) {
-		sinks = append(sinks, view.FlowLine{Name: n, Paise: tracked[n], Kind: "spending"})
-	}
 	for _, f := range []struct {
 		name string
 		v    int64
 		kind string
-	}{{"Untracked", m.Untracked.Minor, "untracked"}, {"Loan interest", m.LoanInterest.Minor, "loans"}, {"Invested", m.Invested.Minor, "invested"},
-		{"Loan principal repaid", m.PrincipalRepaid.Minor, "loans"}, {"Added to cash", m.AddedToCash.Minor, "cash"}} {
+	}{{"EMI", m.EMIPaid.Minor, "loans"}, {"Other", m.MoneyOut.Minor - m.EMIPaid.Minor, "spending"}, {"Invested", m.Invested.Minor, "invested"},
+		{"Cash left", max(0, m.CashLeft.Minor), "cash"}} {
 		if f.v != 0 {
 			sinks = append(sinks, view.FlowLine{Name: f.name, Paise: f.v, Kind: f.kind})
 		}

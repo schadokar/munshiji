@@ -1,12 +1,12 @@
 import { test, expect } from '../fixtures';
-import { expectDrawerOpen, htmxIdle, profileId } from '../lib/ui';
+import { expectDrawerOpen, htmxIdle, profileId, smallText } from '../lib/ui';
 
 // Rows instead of tables on a phone (D-128): runs only in the mobile-* projects.
 test.afterEach(async ({ page }) => { await page.goto('/scope?to=household&next=/'); });
 
-const sections = ['mylogin', 'profiles', 'tags', 'categories', 'logins', 'backup', 'market'];
+const sections = ['mylogin', 'profiles', 'tags', 'categories', 'kinds', 'logins', 'backup', 'market'];
 const pages = () => ['/', '/accounts', '/accounts?tab=history', '/loans', '/goals', '/reports', '/reports?tab=timeline',
-  '/commitments', '/settings', ...sections.map((s) => `/settings/${s}`), `/checkins/new?profile=${profileId('Shubham')}`];
+  '/commitments', '/insights', '/settings', ...sections.map((s) => `/settings/${s}`), `/checkins/new?profile=${profileId('Shubham')}`];
 const attr = (page: any, sel: string) => page.locator(sel).first().getAttribute('hx-get');
 const sideways = (page: any) => page.evaluate(() => ({ page: document.documentElement.scrollWidth, win: innerWidth }));
 
@@ -93,14 +93,13 @@ test('T-72.3 Reports summary is one card per month with four labelled amounts', 
   const rows = page.locator('[data-testid=sum-row]');
   expect(await rows.count()).toBeGreaterThan(1);
   const first = rows.first();
-  const labels = await first.evaluate((tr) => ['income', 'expenses', 'invested', 'emi'].map((k) => {
+  const labels = await first.evaluate((tr) => ['money-in', 'money-out', 'invested', 'cash'].map((k) => {
     const td = tr.querySelector<HTMLElement>(`td[data-col=${k}]`)!;
     return td ? [getComputedStyle(td, '::before').content, td.getBoundingClientRect().width > 0 && getComputedStyle(td).display !== 'none'] : null;
   }));
-  expect(labels).toEqual([['"Income"', true], ['"Expenses"', true], ['"Invested"', true], ['"Loan EMI"', true]]);
-  for (const k of ['cash', 'exp-pct', 'inv-pct', 'bills-pct', 'bills']) await expect(first.locator(`td[data-col=${k}]`)).toBeHidden();
-  const a = (await first.locator('td[data-col=income]').boundingBox())!, b = (await first.locator('td[data-col=invested]').boundingBox())!;
-  const e = (await first.locator('td[data-col=expenses]').boundingBox())!;
+  expect(labels).toEqual([['"Money in"', true], ['"Money out"', true], ['"Invested"', true], ['"Cash left"', true]]);
+    const a = (await first.locator('td[data-col=money-in]').boundingBox())!, b = (await first.locator('td[data-col=invested]').boundingBox())!;
+  const e = (await first.locator('td[data-col=money-out]').boundingBox())!;
   expect(e.x, 'two columns').toBeGreaterThan(a.x + 20);
   expect(b.y, 'second row of the 2x2').toBeGreaterThan(a.y + 10);
   await expect(page.locator('[data-testid=sum-row] .missing').first()).toBeVisible();
@@ -108,7 +107,7 @@ test('T-72.3 Reports summary is one card per month with four labelled amounts', 
   expect(r2.y, 'cards stack').toBeGreaterThan(r1.y + r1.height - 2);
   const tot = page.locator('[data-testid=sum-total]');
   await expect(tot).toBeVisible();
-  await expect(tot.locator('td[data-col=income]')).toBeVisible();
+  await expect(tot.locator('td[data-col=money-in]')).toBeVisible();
 });
 
 test('T-72.3 Account timeline is one row per check-in with date, value and change', async ({ page }) => {
@@ -186,4 +185,20 @@ test('T-72.1 goal drawer funding rows do not overlap', async ({ page }) => {
   const [n, v, i] = await Promise.all([row.locator('span').nth(0), row.locator('span').nth(1), row.locator('input.pct')].map((l) => l.boundingBox()));
   expect(n!.x + n!.width, 'name stays left of the value').toBeLessThanOrEqual(v!.x + 1);
   for (const b of [n!, v!, i!]) { expect(b.x).toBeGreaterThanOrEqual(0); expect(b.x + b.width).toBeLessThanOrEqual(390); }
+});
+
+// T-92.24: on a phone too, no visible text under 12px, and the tab bar labels stay on one line at 360px.
+test('T-92.24 no visible text computes to under 12px; tab labels stay on one line at 360px', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 844 });
+  const small: string[] = [];
+  for (const p of pages()) {
+    await page.goto(p);
+    await htmxIdle(page);
+    for (const t of await smallText(page)) small.push(`${p} ${t}`);
+  }
+  expect(small).toEqual([]);
+  await page.goto('/');
+  const wrapped = await page.evaluate(() => [...document.querySelectorAll('.tabbar > a > span, .tabbar summary > span')]
+    .filter((s) => { const r = document.createRange(); r.selectNodeContents(s); return r.getClientRects().length > 1; }).map((s) => s.textContent));
+  expect(wrapped).toEqual([]);
 });

@@ -1,9 +1,11 @@
 {{define "drawerlabel"}}Loan{{end}}
 {{define "title"}}Loans{{end}}
+{{define "actions"}}<button type="button" id="new" data-testid="loan-new" hx-get="/accounts/drawer?kind=home_loan&next=/loans" hx-target="#drawer-body">+ New Loan</button>{{end}}
 {{define "content"}}
 {{if not .Items}}
-<div class="card empty" data-testid="loans-empty"><p>No loans. <a href="/accounts">Add one in Snapshot.</a></p></div>
+<div class="card empty" data-testid="loans-empty"><p>No loans yet. Add one with + New Loan.</p></div>
 {{else}}
+{{with .Total}}<p class="muted loanstotal" data-testid="loans-total">{{inr .Outstanding}} outstanding · {{inr .EMI}} EMI a month{{if .LeftOut}} · {{.LeftOut}} left out: no rate yet{{end}}</p>{{end}}
 <div class="loans">
   <label class="loansel field"><span>Loan</span><select data-nav>{{range .Items}}<option value="/loans?loan={{.ID}}"{{if .Selected}} selected{{end}}>{{.Name}} · {{inrShort .Outstanding}} left</option>{{end}}</select></label>
   <div class="card llist" aria-label="Loans">
@@ -29,7 +31,7 @@
         <div class="stat" data-testid="stat-interest-left"><div class="k">Interest left</div><div class="v">{{inrShort .InterestLeft}}</div><div class="n">if nothing changes</div></div>
         {{end}}
         {{/* "Expected by schedule" (.Expected) hidden until phase 3 decides whether to show it */}}
-        <div class="stat" data-testid="stat-gap"><div class="k">Gap</div>
+        <div class="stat" data-testid="stat-gap"><div class="k">Schedule variance</div>
           <div class="v{{if not .OnSchedule}}{{if lt .Gap 0}} good{{else if gt .Gap 0}} bad{{end}}{{end}}">{{if .OnSchedule}}₹0{{else if lt .Gap 0}}▼ {{inrShort (abs .Gap)}}{{else}}▲ {{inrShort .Gap}}{{end}}</div>
           <div class="n">{{if .OnSchedule}}on schedule{{else if lt .Gap 0}}ahead of schedule{{if .Prepaid}}: {{inrShort .Prepaid}} prepaid in {{.PrepaidMonth}}{{if .GapRest}} + {{inr .GapRest}} less interest and drift{{end}}{{end}}{{else}}behind schedule{{end}}</div></div>
       </div>

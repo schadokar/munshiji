@@ -43,12 +43,15 @@ func TestCheckin_T13_04_LivePreview(t *testing.T) {
 		t.Fatalf("preview = %d\n%s", resp.StatusCode, body)
 	}
 	d := doc(t, body)
-	want := map[string]string{"live-spent": "₹50,000", "live-untracked": "₹8,000 · 32%", "live-tracked": "₹17,000", "live-interest": "₹25,000",
-		"live-invested": "₹10,000 · 7%", "live-principal": "₹5,000 · 3%", "live-tocash": "₹85,000 · 57%", "live-income": "₹1,50,000"}
+	want := map[string]string{"live-moneyin": "₹1,50,000", "live-moneyout": "₹50,000 · 33%", "live-emi": "₹30,000",
+		"live-invested": "₹10,000 · 7%", "live-cashleft": "₹90,000 · 60%", "live-cardowed": "₹25,000"}
 	for id, v := range want {
 		if got := live(d, id); got != v {
 			t.Errorf("%s = %q, want %q", id, got, v)
 		}
+	}
+	if got := live(d, "live-identity"); !strings.Contains(got, "₹1,50,000 = ₹50,000 + ₹10,000 + ₹90,000 ✓") { // T-90.10
+		t.Errorf("identity = %q", got)
 	}
 	if !strings.Contains(live(d, "live-identity"), "✓") || !strings.Contains(live(d, "live-warning"), "Numbers add up") {
 		t.Errorf("identity/warning: %q / %q", live(d, "live-identity"), live(d, "live-warning"))
@@ -60,18 +63,11 @@ func TestCheckin_T13_04_LivePreview(t *testing.T) {
 		t.Error("no out-of-band section totals")
 	}
 
-	// removing the dining row leaves it out: untracked grows by 5,000
+	// listed expenses beyond the balances show the warning (transactions only)
 	f := e.febForm()
-	f.Set("remove", "exp.1")
-	_, body = e.post("/checkins/preview", f)
-	if got := live(doc(t, body), "live-untracked"); !strings.HasPrefix(got, "₹13,000") {
-		t.Errorf("without the dining row untracked = %q", got)
-	}
-	// negative spending shows the warning
-	f = e.febForm()
 	f.Set("acc."+string(e.acc["HDFC Salary"]), "5,40,000")
 	_, body = e.post("/checkins/preview", f)
-	if w := live(doc(t, body), "live-warning"); !strings.Contains(w, "negative") {
+	if w := live(doc(t, body), "live-warning"); !strings.Contains(w, "Money out came out negative") {
 		t.Errorf("warning = %q", w)
 	}
 	// a field that is not a number is read as 0 and said so; an unknown category is a notice, not a crash
@@ -150,13 +146,13 @@ func TestCheckin_T13_03_FormPages(t *testing.T) {
 		t.Error("inputs do not refresh the panel after 300 ms")
 	}
 
-	// editing February: saved values, the edit pill, delete, and the panel at 50,000 / 8,000
+	// editing February: saved values, the edit pill, delete, and the panel at money out 50,000 / cash left 90,000
 	d, _ = e.page("/checkins/" + string(e.feb.ID))
 	if !strings.Contains(text(d, ".pill"), "Editing the check-in of 28 Feb 2027") || d.Find(`details.delete`).Length() != 1 {
 		t.Errorf("edit page: %q", text(d, ".pill"))
 	}
-	if live(d, "live-spent") != "₹50,000" || live(d, "live-untracked") != "₹8,000 · 32%" {
-		t.Errorf("edit panel: spent %q untracked %q", live(d, "live-spent"), live(d, "live-untracked"))
+	if live(d, "live-moneyout") != "₹50,000 · 33%" || live(d, "live-cashleft") != "₹90,000 · 60%" {
+		t.Errorf("edit panel: money out %q cash left %q", live(d, "live-moneyout"), live(d, "live-cashleft"))
 	}
 	if d.Find(`input[name="inc.0.name"]`).AttrOr("value", "") != "Salary" || d.Find(`input[name="exp.0.val"]`).AttrOr("value", "") != "12,000" {
 		t.Error("saved income or expense not shown")

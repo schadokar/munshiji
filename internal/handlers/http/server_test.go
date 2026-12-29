@@ -23,6 +23,7 @@ import (
 	"github.com/schadokar/munshiji/internal/adapters/packyaml"
 	"github.com/schadokar/munshiji/internal/models"
 	"github.com/schadokar/munshiji/internal/repository/sqlite"
+	"github.com/schadokar/munshiji/internal/usecase/assetmix"
 	"github.com/schadokar/munshiji/internal/usecase/auth"
 	"github.com/schadokar/munshiji/internal/usecase/backup"
 	cat "github.com/schadokar/munshiji/internal/usecase/catalogue"
@@ -32,6 +33,7 @@ import (
 	"github.com/schadokar/munshiji/internal/usecase/goal"
 	"github.com/schadokar/munshiji/internal/usecase/household"
 	"github.com/schadokar/munshiji/internal/usecase/insight"
+	"github.com/schadokar/munshiji/internal/usecase/kinds"
 	"github.com/schadokar/munshiji/internal/usecase/ledger"
 	"github.com/schadokar/munshiji/internal/usecase/loan"
 	"github.com/schadokar/munshiji/internal/usecase/market"
@@ -71,7 +73,7 @@ func newEnv(t *testing.T) *env {
 	ctx := context.Background()
 	clk := clock.NewFake(time.Date(2027, 3, 10, 9, 0, 0, 0, time.UTC))
 	profiles, tags, ledgerStore := sqlite.NewProfileStore(db), sqlite.NewTagStore(db), sqlite.NewLedgerStore(db)
-	packs := market.New(packyaml.Source{}, sqlite.NewKindsStore(db))
+	packs := market.New(packyaml.Source{}, sqlite.NewKindsStore(db), clk)
 	if err := packs.Load(ctx); err != nil {
 		t.Fatal(err)
 	}
@@ -85,11 +87,13 @@ func newEnv(t *testing.T) *env {
 	rep := report.New(ck, ledgerStore, profiles, loans, packs)
 	deps := Deps{
 		Insights: insight.New(sqlite.NewInsightStore(db), cm, led, loans, rep, packs, clk),
-		Backup:   bk, DataDir: dataDir, Export: export.New(ck, ledgerStore, ledgerStore, profiles, packs, csvexport.Encoder{}),
+		Backup:   bk, Export: export.New(ck, ledgerStore, ledgerStore, profiles, packs, csvexport.Encoder{}),
 		Auth: auth.New(sqlite.NewAuthStore(db), clk, packs, catalogueSvc), Household: household.New(profiles, tags, clk),
 		Ledger: ledger.New(ledgerStore, profiles, tags, sqlite.NewCatalogueStore(db), packs, clk), Checkins: ck, Loans: loans, Records: record.New(sqlite.NewRecordStore(db), ledgerStore, clk),
 		Commitments: commitment.New(sqlite.NewCommitmentStore(db), ledgerStore, profiles, clk),
 		Goals:       goal.New(sqlite.NewGoalStore(db), ledgerStore, profiles, ck, packs, clk), Report: report.New(ck, ledgerStore, profiles, loans, packs),
+		AssetMix:  assetmix.New(sqlite.NewAssetMixStore(db), ledgerStore, sqlite.NewCatalogueStore(db), ck, packs),
+		Kinds:     kinds.New(sqlite.NewKindsStore(db), sqlite.NewAuthStore(db), packs, clk),
 		Catalogue: catalogueSvc, Market: packs, Clock: clk, Version: "v-test", Log: slog.New(slog.NewTextHandler(io.Discard, nil)),
 	}
 	srv := NewServer(deps)

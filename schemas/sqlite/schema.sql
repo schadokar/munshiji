@@ -47,6 +47,7 @@ CREATE TABLE IF NOT EXISTS profiles (
   id          TEXT PRIMARY KEY,
   name        TEXT NOT NULL UNIQUE,
   archived_at TEXT,
+  in_household INTEGER NOT NULL DEFAULT 1 CHECK (in_household IN (0,1)),  -- D-141: 0 = outside the Household Scope
   created_at  TEXT NOT NULL,
   updated_at  TEXT NOT NULL
 ) STRICT;
@@ -72,7 +73,9 @@ CREATE TABLE IF NOT EXISTS catalogue_items (
   isin        TEXT,                          -- mutual funds
   name        TEXT NOT NULL,
   name_lc     TEXT NOT NULL,                 -- lowercased name for LIKE search (portable, no FTS)
-  extra       TEXT,                          -- AMC, fund category
+  extra       TEXT,                          -- AMC for mutual funds
+  scheme_type TEXT,                          -- mf, D-143: equity, debt, hybrid, solution or other; NULL for user rows
+  category    TEXT,                          -- mf, D-143: SEBI category, e.g. Flexi Cap Fund; NULL for user rows
   active      INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0,1)),
   version     TEXT NOT NULL,                 -- snapshot that last wrote the row; 'user' for user rows
   source      TEXT NOT NULL DEFAULT 'pack' CHECK (source IN ('pack','user')),  -- D-136: user rows survive snapshots
@@ -81,6 +84,22 @@ CREATE TABLE IF NOT EXISTS catalogue_items (
   UNIQUE (market, type, code)
 ) STRICT;
 CREATE INDEX IF NOT EXISTS catalogue_items_type ON catalogue_items(market, type, active);
+
+-- Account kinds (D-147): the shipped pack is upserted as source='pack' on every start; Settings adds source='user' rows.
+-- No FK from accounts.kind: the usecase checks it, and deletes are blocked while a kind is in use.
+CREATE TABLE IF NOT EXISTS kinds (
+  id              TEXT PRIMARY KEY,           -- pack: 'savings'; user: generated
+  label           TEXT NOT NULL,
+  nature          TEXT NOT NULL CHECK (nature IN ('asset','liability')),
+  class           TEXT NOT NULL CHECK (class IN ('cash','investment','loan','receivable')),
+  asset_class     TEXT CHECK (asset_class IS NULL OR asset_class IN ('equity','intl_equity','debt','gold','cash')),  -- D-143
+  catalogue       TEXT CHECK (catalogue IS NULL OR catalogue IN ('bank','brokerage','mf','stock')),  -- D-055; pack rows only
+  requires_parent TEXT,                       -- kinds.id of the parent account's kind; pack rows only
+  source          TEXT NOT NULL DEFAULT 'user' CHECK (source IN ('pack','user')),  -- pack rows are read-only
+  archived_at     TEXT,
+  created_at      TEXT NOT NULL,
+  updated_at      TEXT NOT NULL
+) STRICT;
 
 CREATE TABLE IF NOT EXISTS accounts (
   id          TEXT PRIMARY KEY,
@@ -299,4 +318,12 @@ CREATE TABLE IF NOT EXISTS insight_emergency_accounts (
   account_id TEXT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE
 ) STRICT;
 
--- End of P1 schema. F-4 summary is read-only; packs/overlay and backups are files.
+-- Asset class override (D-143): rows per account add up to 10000 (usecase). No rows = resolve from the catalogue and pack.
+CREATE TABLE IF NOT EXISTS account_asset_mix (
+  account_id  TEXT NOT NULL REFERENCES accounts(id),
+  asset_class TEXT NOT NULL CHECK (asset_class IN ('equity','intl_equity','debt','gold','cash')),
+  share_bp    INTEGER NOT NULL CHECK (share_bp > 0 AND share_bp <= 10000),
+  PRIMARY KEY (account_id, asset_class)
+) STRICT;
+
+-- End of P1 schema. F-4 summary is read-only; backups are files.

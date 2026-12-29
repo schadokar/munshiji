@@ -1,12 +1,10 @@
-// Package packyaml loads the embedded market pack and the user overlay (D-008, D-010, D-016).
+// Package packyaml loads the embedded market pack (D-008, D-016).
 // Errors read "file:line: path: problem".
 package packyaml
 
 import (
 	"errors"
 	"fmt"
-	"io/fs"
-	"os"
 	"slices"
 	"strings"
 
@@ -16,22 +14,10 @@ import (
 	"github.com/schadokar/munshiji/packs"
 )
 
-// Source reads the embedded India pack and, if present, the overlay file.
-type Source struct{ OverlayPath string }
+// Source reads the embedded India pack.
+type Source struct{}
 
-func (s Source) Base() (models.Pack, error) { return parsePack("in.yaml", packs.In) }
-
-// Overlay returns an empty overlay when the file does not exist.
-func (s Source) Overlay() (models.Overlay, error) {
-	data, err := os.ReadFile(s.OverlayPath)
-	if errors.Is(err, fs.ErrNotExist) || s.OverlayPath == "" {
-		return models.Overlay{}, nil
-	}
-	if err != nil {
-		return models.Overlay{}, err
-	}
-	return parseOverlay(s.OverlayPath, data)
-}
+func (Source) Base() (models.Pack, error) { return parsePack("in.yaml", packs.In) }
 
 // doc carries the file name for error messages.
 type doc struct{ file string }
@@ -97,6 +83,25 @@ func (d doc) oneOf(m map[string]*yaml.Node, path, key, val string, allowed ...st
 	return nil
 }
 
+// assetClasses are the stored asset classes (D-143).
+var assetClasses = []string{"equity", "intl_equity", "debt", "gold", "cash"}
+
+// mfCategories reads the catalogue category -> asset class map.
+func (d doc) mfCategories(n *yaml.Node) (map[string]string, error) {
+	if n.Kind != yaml.MappingNode {
+		return nil, d.errf(n, "mf_categories", "expected a mapping")
+	}
+	out := map[string]string{}
+	for i := 0; i < len(n.Content); i += 2 {
+		k, v := n.Content[i], n.Content[i+1]
+		if !slices.Contains(assetClasses, v.Value) {
+			return nil, d.errf(v, "mf_categories."+k.Value, "unknown value %q (want one of %v)", v.Value, assetClasses)
+		}
+		out[k.Value] = v.Value
+	}
+	return out, nil
+}
+
 func (d doc) kinds(n *yaml.Node) ([]models.Kind, error) {
 	items, err := d.list(n, "kinds")
 	if err != nil {
@@ -106,7 +111,7 @@ func (d doc) kinds(n *yaml.Node) ([]models.Kind, error) {
 	seen := map[string]bool{}
 	for i, it := range items {
 		path := fmt.Sprintf("kinds[%d]", i)
-		m, err := d.mapping(it, path, "id", "label", "nature", "class", "catalogue", "requires_parent")
+		m, err := d.mapping(it, path, "id", "label", "nature", "class", "catalogue", "requires_parent", "asset_class")
 		if err != nil {
 			return nil, err
 		}
@@ -116,7 +121,7 @@ func (d doc) kinds(n *yaml.Node) ([]models.Kind, error) {
 			key string
 			req bool
 		}{{&k.ID, "id", true}, {&k.Label, "label", true}, {&k.Nature, "nature", true},
-			{&k.Class, "class", true}, {&k.Catalogue, "catalogue", false}, {&k.RequiresParent, "requires_parent", false}} {
+			{&k.Class, "class", true}, {&k.Catalogue, "catalogue", false}, {&k.RequiresParent, "requires_parent", false}, {&k.AssetClass, "asset_class", false}} {
 			if *f.dst, err = d.str(m, it, path, f.key, f.req); err != nil {
 				return nil, err
 			}
@@ -125,6 +130,7 @@ func (d doc) kinds(n *yaml.Node) ([]models.Kind, error) {
 			d.oneOf(m, path, "nature", k.Nature, "asset", "liability"),
 			d.oneOf(m, path, "class", k.Class, "cash", "investment", "loan", "receivable"),
 			d.oneOf(m, path, "catalogue", k.Catalogue, "bank", "brokerage", "mf", "stock"),
+			d.oneOf(m, path, "asset_class", k.AssetClass, assetClasses...),
 		); err != nil {
 			return nil, err
 		}
@@ -193,7 +199,7 @@ func (d doc) tags(n *yaml.Node) ([]string, error) {
 
 func parsePack(file string, data []byte) (models.Pack, error) {
 	d := doc{file}
-	m, top, err := d.root(data, "market", "base_currency", "kinds", "categories", "tags")
+	m, top, err := d.root(data, "market", "base_currency", "kinds", "categories", "tags", "mf_categories")
 	if err != nil {
 		return models.Pack{}, err
 	}
@@ -218,34 +224,12 @@ func parsePack(file string, data []byte) (models.Pack, error) {
 		}
 	}
 	if m["tags"] != nil {
-		p.Tags, err = d.tags(m["tags"])
+		if p.Tags, err = d.tags(m["tags"]); err != nil {
+			return p, err
+		}
+	}
+	if m["mf_categories"] != nil {
+		p.MFCategories, err = d.mfCategories(m["mf_categories"])
 	}
 	return p, err
-}
-
-func parseOverlay(file string, data []byte) (models.Overlay, error) {
-	d := doc{file}
-	m, _, err := d.root(data, "kinds", "remove_kinds")
-	if err != nil {
-		return models.Overlay{}, err
-	}
-	var o models.Overlay
-	if m["kinds"] != nil {
-		if o.Kinds, err = d.kinds(m["kinds"]); err != nil {
-			return o, err
-		}
-	}
-	if m["remove_kinds"] != nil {
-		items, err := d.list(m["remove_kinds"], "remove_kinds")
-		if err != nil {
-			return o, err
-		}
-		for i, it := range items {
-			if it.Kind != yaml.ScalarNode || it.Value == "" {
-				return o, d.errf(it, fmt.Sprintf("remove_kinds[%d]", i), "expected a kind id")
-			}
-			o.RemoveKinds = append(o.RemoveKinds, it.Value)
-		}
-	}
-	return o, nil
 }

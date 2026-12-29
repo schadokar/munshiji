@@ -26,10 +26,12 @@ import (
 	"github.com/schadokar/munshiji/internal/adapters/clock"
 	"github.com/schadokar/munshiji/internal/adapters/csvexport"
 	"github.com/schadokar/munshiji/internal/adapters/datalock"
+	"github.com/schadokar/munshiji/internal/adapters/folderpick"
 	"github.com/schadokar/munshiji/internal/adapters/packyaml"
 	"github.com/schadokar/munshiji/internal/config"
 	handlers "github.com/schadokar/munshiji/internal/handlers/http"
 	"github.com/schadokar/munshiji/internal/repository/sqlite"
+	"github.com/schadokar/munshiji/internal/usecase/assetmix"
 	"github.com/schadokar/munshiji/internal/usecase/auth"
 	"github.com/schadokar/munshiji/internal/usecase/backup"
 	cat "github.com/schadokar/munshiji/internal/usecase/catalogue"
@@ -39,6 +41,7 @@ import (
 	"github.com/schadokar/munshiji/internal/usecase/goal"
 	"github.com/schadokar/munshiji/internal/usecase/household"
 	"github.com/schadokar/munshiji/internal/usecase/insight"
+	"github.com/schadokar/munshiji/internal/usecase/kinds"
 	"github.com/schadokar/munshiji/internal/usecase/ledger"
 	"github.com/schadokar/munshiji/internal/usecase/loan"
 	"github.com/schadokar/munshiji/internal/usecase/market"
@@ -91,12 +94,13 @@ func newApp(ctx context.Context, cfg config.Config) (*app, error) {
 	if err != nil {
 		return nil, err
 	}
-	packs := market.New(packyaml.Source{OverlayPath: filepath.Join(cfg.DataDir, "overlay.yaml")}, sqlite.NewKindsStore(db))
+	clk := clock.System{}
+	kindStore := sqlite.NewKindsStore(db)
+	packs := market.New(packyaml.Source{}, kindStore, clk)
 	if err := packs.Load(ctx); err != nil {
 		db.Close()
 		return nil, err
 	}
-	clk := clock.System{}
 	if err := sqlite.NewTagStore(db).EnsureTags(ctx, packs.Pack().Tags, clk.Now()); err != nil { // D-071 backfill
 		db.Close()
 		return nil, err
@@ -113,13 +117,15 @@ func newApp(ctx context.Context, cfg config.Config) (*app, error) {
 	cm := commitment.New(sqlite.NewCommitmentStore(db), ledgerStore, profiles, clk)
 	rep := report.New(ck, ledgerStore, profiles, loans, packs)
 	web := handlers.Deps{
-		Backup: bk, DataDir: cfg.DataDir, Export: export.New(ck, ledgerStore, ledgerStore, profiles, packs, csvexport.Encoder{}),
+		Backup: bk, FolderPicker: folderpick.New(), Export: export.New(ck, ledgerStore, ledgerStore, profiles, packs, csvexport.Encoder{}),
 		Auth: authSvc, Household: hh, Checkins: ck, Loans: loans, Records: record.New(sqlite.NewRecordStore(db), ledgerStore, clk), Catalogue: c, Market: packs, Clock: clk, Version: version.Version,
 		Ledger:      led,
 		Commitments: cm,
+		Kinds:       kinds.New(kindStore, sqlite.NewAuthStore(db), packs, clk),
 		Goals:       goal.New(sqlite.NewGoalStore(db), ledgerStore, profiles, ck, packs, clk),
 		Report:      rep,
 		Insights:    insight.New(sqlite.NewInsightStore(db), cm, led, loans, rep, packs, clk),
+		AssetMix:    assetmix.New(sqlite.NewAssetMixStore(db), ledgerStore, sqlite.NewCatalogueStore(db), ck, packs),
 	}
 	return &app{db: db, auth: authSvc, cat: c, backup: bk, web: web}, nil
 }
@@ -235,6 +241,20 @@ func recovery(ctx context.Context, bk *backup.Service, dataDir string) string {
 	return fmt.Sprintf("munshiji will not start on a damaged database; %s. Stop munshiji, unzip it, replace munshiji.db in %s with the zip's db.sqlite, then start again.", newest, dataDir)
 }
 
+// prepare checks a freshly opened database and imports the catalogue, as at every start.
+func prepare(ctx context.Context, a *app, dataDir string) error {
+	if err := sqlite.QuickCheck(ctx, a.db); err != nil {
+		return fmt.Errorf("%w\n%s", err, recovery(ctx, a.backup, dataDir))
+	}
+	// Before setup there is no household row; setup runs the import itself.
+	if ok, err := a.auth.IsSetUp(ctx); err != nil {
+		return err
+	} else if ok {
+		return a.cat.Import(ctx)
+	}
+	return nil
+}
+
 // serve runs the app. demo = `munshiji demo`: a throwaway database in <data dir>/demo, filled from
 // demo.sql, on port 7071 unless MUNSHIJI_ADDR is set.
 func serve(ctx context.Context, demo bool) error {
@@ -251,38 +271,32 @@ func serve(ctx context.Context, demo bool) error {
 	if err != nil {
 		return err
 	}
-	defer lock.Release()
 	if demo {
 		if err := wipeDemo(cfg.DataDir); err != nil {
+			lock.Release()
 			return err
 		}
 	}
 	a, err := newApp(ctx, cfg)
 	if err != nil {
+		lock.Release()
 		return err
 	}
-	defer a.db.Close()
 	if demo {
-		if err := seedDemo(ctx, a.db, ""); err != nil {
-			return err
-		}
+		err = seedDemo(ctx, a.db, "")
 	}
-	if err := sqlite.QuickCheck(ctx, a.db); err != nil {
-		return fmt.Errorf("%w\n%s", err, recovery(ctx, a.backup, cfg.DataDir))
+	if err == nil {
+		err = prepare(ctx, a, cfg.DataDir)
 	}
-	// Before setup there is no household row; setup runs the import itself.
-	if ok, err := a.auth.IsSetUp(ctx); err != nil {
+	if err != nil {
+		a.db.Close()
+		lock.Release()
 		return err
-	} else if ok {
-		if err := a.cat.Import(ctx); err != nil {
-			return err
-		}
 	}
-
-	a.backup.Start(ctx, func(msg string, err error) { slog.Error(msg, "err", err) })
-
-	a.web.Demo = demo
-	srv := &http.Server{Addr: cfg.Addr, Handler: handlers.NewServer(a.web).Handler(), ReadHeaderTimeout: 10 * time.Second}
+	h := &host{ctx: ctx, locked: config.Locked(), demo: demo}
+	h.install(a, cfg.DataDir, lock)
+	defer func() { h.app.db.Close(); h.lock.Release() }() // the app at shutdown: not the first one after a move
+	srv := &http.Server{Addr: cfg.Addr, Handler: h, ReadHeaderTimeout: 10 * time.Second}
 	ln, err := net.Listen("tcp", cfg.Addr) // listen first, so the browser never finds a closed port
 	if err != nil {
 		return err

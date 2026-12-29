@@ -7,11 +7,11 @@ import { MEMBER, OWNER } from '../lib/state';
 
 test.describe('S-02 a member', () => {
   test.use({ storageState: memberAuth });
-  test('does not see Logins or Backup & data, and the URLs are refused', async ({ page }) => {
+  test('does not see Account kinds, Logins or Backup & data, and the URLs are refused', async ({ page }) => {
     await page.goto('/settings');
     const keys = await page.locator('[data-testid="set-menu"] a').evaluateAll((els) => els.map((e) => e.getAttribute('data-key')));
     expect(keys).toEqual(['mylogin', 'profiles', 'tags', 'categories', 'market']);
-    for (const p of ['/settings/logins', '/settings/backup']) {
+    for (const p of ['/settings/logins', '/settings/backup', '/settings/kinds']) {
       const res = await page.goto(p);
       expect(res!.status(), p).toBe(403);
     }
@@ -48,7 +48,7 @@ test.describe.serial('S-17 and S-18 Restore', () => {
       await page.fill('input[name=password]', OWNER.password);
       await page.locator('button[type=submit]').click();
       await page.goto('/');
-      await expect(page.locator('[data-testid="kpi-income"]')).toBeVisible();
+      await expect(page.locator('[data-testid="kpi-money-in"]')).toBeVisible();
       // the safety snapshot is a file in the backup folder (the Recent backups list does not show it)
       const dir = path.join(readState().dataDir, 'backups');
       expect(fs.readdirSync(dir).filter((f) => f.startsWith('munshiji-pre-restore-') && f.endsWith('.zip')).length).toBeGreaterThan(0);

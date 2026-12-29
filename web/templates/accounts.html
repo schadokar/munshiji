@@ -3,7 +3,7 @@
 {{define "sheet"}}
 <section class="card sheet{{if .Solo}} solo{{end}}" data-testid="sheet">
   <h2><span class="sheet-title">{{.Title}}</span><span class="sheet-total">{{inr .Total}}</span></h2>
-  <div class="arow h"><span>Account</span><span>Kind</span>{{if not .Solo}}<span>Owner</span>{{end}}<span>Tag</span>{{if .Liab}}<span class="r">Sanctioned / Limit</span><span class="r">Outstanding</span><span class="r">Repaid / used</span>{{else}}<span class="r">Invested</span><span class="r">Current</span><span class="r">Gain</span>{{end}}<span class="r">Change</span></div>
+  <div class="arow h"><span>Account</span><span>Kind</span>{{if not .Solo}}<span>Owner</span>{{end}}<span>Tag</span>{{if .Liab}}<span class="r">Sanctioned / Limit</span><span class="r">Outstanding</span><span class="r">Repaid / used</span>{{else}}<span class="r">Invested</span><span class="r">Current</span><span class="r">Gain</span>{{end}}<span class="r">{{.Change}}</span></div>
   {{range .Groups}}
   <div class="arow grp"><span class="gt"><b>{{icon .Icon}}{{.Title}}</b>{{if .NewKind}}<button type="button" class="link" data-testid="grp-new" hx-get="/accounts/drawer?kind={{.NewKind}}" hx-target="#drawer-body">+ New</button>{{end}}</span><span></span>{{if not $.Solo}}<span></span>{{end}}<span></span><span class="r muted" data-testid="grp-basis">{{if .HasBasis}}{{inr .Basis}}{{end}}</span><span class="r muted" data-testid="grp-total">{{inr .Total}}</span><span class="r muted" data-testid="grp-metric">{{.Metric}}</span><span class="r"></span></div>
   {{range .Rows}}{{template "arow" .}}{{end}}
@@ -18,7 +18,7 @@
 
 {{define "cells"}}
   <span class="nm">{{if .Kids}}<span class="mk" aria-hidden="true"></span>{{end}}<span class="av">{{.Initials}}</span><b>{{.Name}}</b>{{if .Unlinked}}<span class="unl" title="typed by hand, not linked to the catalogue">unlinked</span>{{end}}</span>
-  <span class="kind"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#i-{{.Icon}}"/></svg>{{.Kind}}</span>{{if .Owner}}<span class="owner">{{.Owner}}</span>{{end}}
+  <span class="kind"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#i-{{.Icon}}"/></svg>{{.Kind}}{{with .Holdings}} <small class="muted">{{.}}</small>{{end}}</span>{{if .Owner}}<span class="owner">{{.Owner}}</span>{{end}}
   <span class="tg">{{if .Tag}}<i>{{.Tag}}</i>{{else}}<span class="muted">—</span>{{end}}</span>
   <span class="r basis">{{if .HasBasis}}{{inr .Basis}}{{else if not .NoBasis}}<span class="muted">—</span>{{end}}</span>
   <span class="r val">{{inr .Value}}</span>
@@ -26,7 +26,7 @@
   <span class="r chg">{{if .New}}<span class="new">new</span>{{else if eq .Delta 0}}<span class="muted">—</span>{{else}}<span class="{{if .Good}}good{{else}}bad{{end}}">{{if gt .Delta 0}}▲{{else}}▼{{end}} {{inr (abs .Delta)}}</span>{{end}}</span>
 {{end}}
 
-{{define "actions"}}<div class="actions"><a class="btn" data-testid="snapshot-btn" href="{{.CheckinHref}}">Take snapshot</a> <button type="button" id="add" hx-get="/accounts/drawer" hx-target="#drawer-body">+ Add account</button></div>{{end}}
+{{define "actions"}}<div class="actions"><a class="btn" data-testid="snapshot-btn" href="{{.CheckinHref}}">Take snapshot</a> <button type="button" id="add" class="secondary" hx-get="/accounts/drawer" hx-target="#drawer-body">+ Add account</button></div>{{end}}
 {{define "content"}}
 <span class="seg tabs"><a data-testid="tab-balances" class="{{if not .History}}on{{end}}" href="/accounts">Balances</a><a data-testid="tab-history" class="{{if .History}}on{{end}}" href="/accounts?tab=history">History</a></span>
 {{if .History}}{{template "past" .}}{{else}}

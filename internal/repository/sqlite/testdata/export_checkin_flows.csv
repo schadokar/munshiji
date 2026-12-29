@@ -9,10 +9,11 @@ checkin_date,profile,line_type,account_or_category,amount,currency,paid_on
 2027-02-28,Sir,income,salary,150000.00,INR,
 2027-02-28,Sir,contribution,ppfas,10000.00,INR,2027-01-01
 2027-02-28,Sir,contribution,loan,30000.00,INR,2027-01-01
-2027-02-28,Sir,figure,spending,50000.00,INR,
-2027-02-28,Sir,figure,loan_interest,25000.00,INR,
-2027-02-28,Sir,figure,untracked,8000.00,INR,
+2027-02-28,Sir,figure,money_in,150000.00,INR,
+2027-02-28,Sir,figure,money_out,50000.00,INR,
+2027-02-28,Sir,figure,emi_paid,30000.00,INR,
 2027-02-28,Sir,figure,invested,10000.00,INR,
-2027-02-28,Sir,figure,principal_repaid,5000.00,INR,
-2027-02-28,Sir,figure,added_to_cash,85000.00,INR,
+2027-02-28,Sir,figure,cash_left,90000.00,INR,
+2027-02-28,Sir,figure,card_owed,25000.00,INR,
 2027-02-28,Sir,figure,withdrawals,0.00,INR,
+2027-02-28,Sir,figure,lent_repaid,0.00,INR,

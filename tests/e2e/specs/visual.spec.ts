@@ -41,8 +41,8 @@ test('X-10 flow colours: the KPI strip and the funnel share one palette', async 
   await ready(page, '/?month=2026-11');
   await shot(page, 'x10-flow-colours', page.locator('.kpis'));
   const dots = await page.locator('.kpi .sq').evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor));
-  // net worth (accent), assets (income), liabilities (spending), income, spent, savings rate (cash)
-  expect(dots).toEqual(['rgb(79, 70, 229)', 'rgb(52, 211, 153)', 'rgb(251, 113, 133)', 'rgb(52, 211, 153)', 'rgb(251, 113, 133)', 'rgb(45, 212, 191)']);
+  // net worth (accent), assets (income), liabilities (spending), savings rate (cash), income, spent
+  expect(dots).toEqual(['rgb(79, 70, 229)', 'rgb(52, 211, 153)', 'rgb(251, 113, 133)', 'rgb(45, 212, 191)', 'rgb(52, 211, 153)', 'rgb(251, 113, 133)']);
 });
 
 test('X-04 amount columns are right-aligned in every table', async ({ page }) => {
@@ -50,7 +50,7 @@ test('X-04 amount columns are right-aligned in every table', async ({ page }) =>
   await shot(page, 'x04-reports-table', page.locator('.tablecard').first());
   for (const url of ['/accounts', '/reports?from=2026-10&to=2026-11']) {
     await page.goto(url);
-    const aligns = await page.locator('.val, .rtable td[data-col="income"], .tx > .r').evaluateAll((els) => els.map((e) => getComputedStyle(e).textAlign));
+    const aligns = await page.locator('.val, .rtable td[data-col="money-in"], .tx > .r').evaluateAll((els) => els.map((e) => getComputedStyle(e).textAlign));
     expect(aligns.length, url).toBeGreaterThan(0);
     expect(new Set(aligns), url).toEqual(new Set(['right']));
     expect(await page.evaluate(() => getComputedStyle(document.body).fontVariantNumeric)).toContain('tabular-nums');

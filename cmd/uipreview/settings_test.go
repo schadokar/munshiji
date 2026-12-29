@@ -49,7 +49,7 @@ func TestSettingsMenuAndOwnerOnly(t *testing.T) { // S-01, S-03, UT-10.1
 	e := newEnv(t, true)
 	owner, member := signedIn(e, "shubham"), signedIn(e, "priya")
 	d := settings(t, e, "/settings", owner)
-	if got := menuKeys(d); got != "mylogin,profiles,tags,categories,logins,backup,market" {
+	if got := menuKeys(d); got != "mylogin,profiles,tags,categories,kinds,logins,backup,market" {
 		t.Errorf("owner menu %s", got)
 	}
 	if d.Find(`[data-testid="set-menu"] a.on`).AttrOr("data-key", "") != "profiles" {
@@ -58,7 +58,7 @@ func TestSettingsMenuAndOwnerOnly(t *testing.T) { // S-01, S-03, UT-10.1
 	if got := menuKeys(settings(t, e, "/settings", member)); got != "mylogin,profiles,tags,categories,market" {
 		t.Errorf("member menu %s", got)
 	}
-	for _, p := range []string{"/settings/backup", "/settings/logins", "/settings/backup/download", "/settings/backup/export?from=2026-10&to=2026-11"} {
+	for _, p := range []string{"/settings/backup", "/settings/logins", "/settings/kinds", "/settings/drawer?kind=kind", "/settings/backup/download", "/settings/backup/export?from=2026-10&to=2026-11"} {
 		if res := e.do("GET", p, nil, member); res.StatusCode != 403 {
 			t.Errorf("member GET %s: %d", p, res.StatusCode)
 		}
@@ -66,7 +66,7 @@ func TestSettingsMenuAndOwnerOnly(t *testing.T) { // S-01, S-03, UT-10.1
 			t.Errorf("owner GET %s: %d", p, res.StatusCode)
 		}
 	}
-	for _, p := range []string{"/settings/backup/auto", "/settings/backup/restore", "/settings/logins", "/settings/logins/reset", "/settings/logins/remove"} {
+	for _, p := range []string{"/settings/backup/auto", "/settings/backup/restore", "/settings/kinds", "/settings/kinds/archive", "/settings/kinds/delete", "/settings/logins", "/settings/logins/reset", "/settings/logins/remove"} {
 		if res := e.do("POST", p, url.Values{"username": {"x"}}, member); res.StatusCode != 403 {
 			t.Errorf("member POST %s: %d", p, res.StatusCode)
 		}
@@ -389,8 +389,8 @@ func TestBackupDownloadAndAuto(t *testing.T) { // S-15, S-16
 	if _, ok := files["db.sqlite"]; !ok {
 		t.Error("no database snapshot")
 	}
-	if _, ok := files["overlay.yaml"]; !ok {
-		t.Error("no overlay file")
+	if _, ok := files["overlay.yaml"]; ok {
+		t.Error("overlay file in the backup")
 	}
 	if err := json.Unmarshal([]byte(files["manifest.json"]), &m); err != nil || m.AppVersion != version.Version || m.SchemaVersion != 1 || !strings.HasPrefix(m.CreatedAt, "2026-12-08") {
 		t.Errorf("manifest %+v %v", m, err)
@@ -423,7 +423,7 @@ func TestRestore(t *testing.T) { // UT-10.2, S-17 (server side), S-19
 	if _, off := btn.Attr("disabled"); !off || d.Find(`input[name=confirm][data-confirm="RESTORE"]`).Length() != 1 {
 		t.Error("Restore must start disabled with the typed-confirmation input")
 	}
-	good := zipOf(map[string]string{"db.sqlite": "x", "overlay.yaml": "", "manifest.json": `{"app_version":"v0.9","schema_version":1,"created_at":"2026-12-01T10:00:00Z"}`})
+	good := zipOf(map[string]string{"db.sqlite": "x", "manifest.json": `{"app_version":"v0.9","schema_version":1,"created_at":"2026-12-01T10:00:00Z"}`})
 	for name, tc := range map[string]struct {
 		confirm string
 		file    []byte
@@ -533,9 +533,32 @@ func TestMarketSettings(t *testing.T) {
 	snap, _ := catalogue.Embedded{}.Snapshot()
 	d := settings(t, e, "/settings/market", signedIn(e, "priya")) // members see it too
 	all := txt(d.Find(`[data-testid="market"]`))
-	for _, want := range []string{"India", "INR", "in.yaml", snap.Version, "overlay.yaml", version.Version} {
+	for _, want := range []string{"India", "INR", "in.yaml", snap.Version, version.Version} {
 		if !strings.Contains(all, want) {
 			t.Errorf("market page lacks %q: %q", want, all)
 		}
+	}
+}
+
+// T-100.6/7: built-in kinds have a badge and no controls; a used kind's drawer locks nature, class and asset class.
+func TestSettingsAccountKinds(t *testing.T) {
+	e := newEnv(t, true)
+	owner := signedIn(e, "shubham")
+	d := settings(t, e, "/settings/kinds", owner)
+	builtin := d.Find(`[data-testid=set-row]:has(.pill:contains("Built-in"))`)
+	if builtin.Length() != 5 || builtin.Find("button").Length() != 0 {
+		t.Errorf("built-in rows = %d, buttons = %d", builtin.Length(), builtin.Find("button").Length())
+	}
+	if d.Find(`[data-testid=set-row]:contains("Bullion") button`).Length() != 3 || d.Find(`[data-testid=set-row]:contains("Crypto wallet") button`).Length() != 2 {
+		t.Error("unused kind wants Edit, Archive, Delete; a used one only Edit and Archive")
+	}
+	if dr := settings(t, e, "/settings/drawer?kind=kind&label=Crypto+wallet", owner); dr.Find(`select[disabled]`).Length() != 3 || dr.Find(`[data-testid=kind-locked]`).Length() != 1 {
+		t.Error("used kind: fields must be disabled with a reason")
+	}
+	if dr := settings(t, e, "/settings/drawer?kind=kind&label=Bullion", owner); dr.Find(`select[disabled]`).Length() != 0 {
+		t.Error("unused kind: fields must be editable")
+	}
+	if res := e.do("POST", "/settings/kinds", url.Values{"name": {"A"}, "nature": {"liability"}, "class": {"investment"}}, owner); res.StatusCode != 422 {
+		t.Errorf("liability investment = %d", res.StatusCode)
 	}
 }

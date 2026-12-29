@@ -1,13 +1,14 @@
 package view
 
-// SummaryRow is one month of the monthly summary, in paise (D-113). Expenses = tracked + untracked,
-// without loan interest; Bills = loan EMI + card owed. A month with no check-in in the Scope has HasData false.
+// SummaryRow is one month of the monthly summary, in paise (D-139): Money in = Money out + Invested + Cash left.
+// Money out = EMI + Other. Percentages are of Money in; NoPct is set when there is none.
+// A month with no check-in in the Scope, or only baselines, has HasData false.
 type SummaryRow struct {
-	Month, MissingText                                string
-	HasData                                           bool
-	Income, Expenses, Tracked, Untracked, Withdrawals int64
-	Bills, EMI, Card, Invested, Cash                  int64
-	ExpPct, InvPct, BillsPct                          int
+	Month, MissingText, Baseline               string // Baseline: badge text; the month is not counted when every check-in is a baseline
+	HasData, NoPct, Warning                    bool   // Warning: some money out is negative
+	MoneyIn, Withdrawals, MoneyOut, EMI, Other int64
+	Invested, CashLeft, Card                   int64
+	OutPct, InvPct, CashPct                    int64
 }
 
 type ChartSeries struct {
@@ -20,6 +21,7 @@ type ChartSeries struct {
 type ChartBars struct {
 	Labels   []string      `json:"labels"`
 	Series   []ChartSeries `json:"series"`
+	Min      int64         `json:"min"` // below zero when a month's cash left is negative
 	Max      int64         `json:"max"`
 	Interval int64         `json:"interval"`
 }
@@ -29,12 +31,21 @@ type ChartLine struct {
 	Values []int64  `json:"values"`
 }
 
+// Preset is a range link: 3M, 6M, 1Y or FY, ending at the Scope's latest check-in month (D-140). On marks the one matching the range shown.
+type Preset struct {
+	ID, Label, From, To string
+	On                  bool
+}
+
 type SummaryPage struct {
-	From, To   string       // YYYY-MM
+	From, To   string // YYYY-MM
+	Presets    []Preset
 	Rows       []SummaryRow // newest first
 	Total      SummaryRow
+	Avg        *SummaryRow // monthly average of the counted months; nil under two months
 	TotalLabel string
 	Chart      ChartBars
+	Mix        *MixChart // asset mix over the same months as the rows; nil when nothing is counted
 }
 
 type PickOpt struct {

@@ -62,6 +62,7 @@ type InsightMarker struct {
 	Target  int64  `json:"target"`
 	Month   string `json:"month"`  // "" when reached or no ETA
 	Months  int    `json:"months"` // from now
+	Years   string `json:"years"`  // "2.5 yrs", as in the ETA table; "" when reached or no ETA
 	Reached bool   `json:"reached"`
 }
 
@@ -134,6 +135,9 @@ func NewInsights(in models.Insights, a models.Assumptions) InsightsPage {
 			c.Value, c.Status, c.Text = value, "ok", "✓ OK · target "+target
 		default:
 			c.Value, c.Status, c.Text = value, "short", "! Short · target "+target
+			if strings.HasPrefix(target, "≤") { // an "at most" target is missed by going over
+				c.Text = "! Above target · target " + target
+			}
 		}
 		pg.Ratios = append(pg.Ratios, c)
 	}
@@ -212,11 +216,11 @@ func NewInsights(in models.Insights, a models.Assumptions) InsightsPage {
 	}
 	for _, m := range pr.Markers {
 		label := "₹" + strconv.FormatInt(m.Target/crore, 10) + " Cr"
-		pg.Chart.Markers = append(pg.Chart.Markers, InsightMarker{Label: label, Target: m.Target / 100, Month: m.Month, Months: m.Months, Reached: m.Reached})
 		eta := InsightETA{Label: label, Reached: m.Reached, NoETA: !m.Reached && m.Month == ""}
 		if m.Month != "" {
 			eta.Text, eta.Years = monthName(m.Month), strconv.FormatFloat(float64(m.Months)/12, 'f', 1, 64)+" yrs"
 		}
+		pg.Chart.Markers = append(pg.Chart.Markers, InsightMarker{Label: label, Target: m.Target / 100, Month: m.Month, Months: m.Months, Years: eta.Years, Reached: m.Reached})
 		pg.ETAs = append(pg.ETAs, eta)
 	}
 	return pg

@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"html/template"
 	"log/slog"
@@ -13,6 +14,7 @@ import (
 
 	"github.com/schadokar/munshiji/internal/handlers/http/view"
 	"github.com/schadokar/munshiji/internal/models"
+	"github.com/schadokar/munshiji/internal/usecase/assetmix"
 	"github.com/schadokar/munshiji/internal/usecase/auth"
 	"github.com/schadokar/munshiji/internal/usecase/backup"
 	"github.com/schadokar/munshiji/internal/usecase/catalogue"
@@ -22,6 +24,7 @@ import (
 	"github.com/schadokar/munshiji/internal/usecase/goal"
 	"github.com/schadokar/munshiji/internal/usecase/household"
 	"github.com/schadokar/munshiji/internal/usecase/insight"
+	"github.com/schadokar/munshiji/internal/usecase/kinds"
 	"github.com/schadokar/munshiji/internal/usecase/ledger"
 	"github.com/schadokar/munshiji/internal/usecase/loan"
 	"github.com/schadokar/munshiji/internal/usecase/market"
@@ -33,25 +36,42 @@ import (
 // Deps are the usecases the handlers call. Handlers fill the view models the UI was built
 // against (internal/handlers/http/view) and render the templates in web/templates.
 type Deps struct {
-	Auth        *auth.Service
-	Household   *household.Service
-	Ledger      *ledger.Service
-	Checkins    *checkin.Service
-	Loans       *loan.Service
-	Records     *record.Service
-	Commitments *commitment.Service
-	Goals       *goal.Service
-	Report      *report.Service
-	Insights    *insight.Service
-	Catalogue   *catalogue.Service
-	Market      *market.Service
-	Backup      *backup.Service
-	Export      *export.Service
-	DataDir     string // shows where overlay.yaml lives
-	Clock       models.Clock
-	Version     string
-	Demo        bool // `munshiji demo`: banner on every page, credentials hint on sign-in
-	Log         *slog.Logger
+	Auth         *auth.Service
+	Household    *household.Service
+	Ledger       *ledger.Service
+	Checkins     *checkin.Service
+	Loans        *loan.Service
+	Records      *record.Service
+	Commitments  *commitment.Service
+	Goals        *goal.Service
+	Report       *report.Service
+	Insights     *insight.Service
+	AssetMix     *assetmix.Service
+	Catalogue    *catalogue.Service
+	Market       *market.Service
+	Backup       *backup.Service
+	Export       *export.Service
+	Kinds        *kinds.Service
+	DataFolder   DataFolder   // nil in demo mode: no folder control
+	FolderPicker FolderPicker // nil in demo mode
+	Clock        models.Clock
+	Version      string
+	Demo         bool // `munshiji demo`: banner on every page, credentials hint on sign-in
+	Log          *slog.Logger
+}
+
+// DataFolder is where the data lives and how it moves (D-137); the host in cmd/munshiji implements it.
+type DataFolder interface {
+	Path() string
+	Locked() bool // MUNSHIJI_DATA_DIR fixes the folder
+	Move(ctx context.Context, actor models.ID, to string) error
+	Adopt(ctx context.Context, to string) (setUp bool, err error)
+}
+
+// FolderPicker opens the OS folder dialog on this machine (D-138); ok is false when the user cancelled.
+type FolderPicker interface {
+	Available() bool
+	Pick(ctx context.Context, prompt, start string) (path string, ok bool, err error)
 }
 
 type Server struct{ Deps }
@@ -90,6 +110,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /healthz", New(s.Version))
 	mux.Handle("GET /static/", http.FileServerFS(web.FS))
 	mux.HandleFunc("/setup", s.setup)
+	mux.HandleFunc("POST /datafolder/pick", s.pickFolder)
 	mux.HandleFunc("/login", s.login)
 	mux.HandleFunc("GET /scope", s.guarded(s.setScope))
 	mux.HandleFunc("POST /logout", s.guarded(s.logout))
@@ -149,11 +170,15 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /settings/mylogin/signout-others", s.guarded(s.signOutOthers))
 	mux.HandleFunc("POST /settings/profiles", s.guarded(s.saveProfile))
 	mux.HandleFunc("POST /settings/profiles/archive", s.guarded(s.archiveProfile))
+	mux.HandleFunc("POST /settings/profiles/household", s.guarded(s.householdProfile))
 	mux.HandleFunc("POST /settings/tags", s.guarded(s.saveTag))
 	mux.HandleFunc("POST /settings/tags/archive", s.guarded(s.archiveTag))
 	mux.HandleFunc("POST /settings/categories", s.guarded(s.saveCategory))
 	mux.HandleFunc("POST /settings/categories/archive", s.guarded(s.archiveCategory))
 	// owner only (D-022): a member gets 403
+	mux.HandleFunc("POST /settings/kinds", s.guarded(ownerOnly(s.saveKind)))
+	mux.HandleFunc("POST /settings/kinds/archive", s.guarded(ownerOnly(s.archiveKind)))
+	mux.HandleFunc("POST /settings/kinds/delete", s.guarded(ownerOnly(s.deleteKind)))
 	mux.HandleFunc("POST /settings/logins", s.guarded(ownerOnly(s.addLogin)))
 	mux.HandleFunc("POST /settings/logins/reset", s.guarded(ownerOnly(s.resetLogin)))
 	mux.HandleFunc("POST /settings/logins/remove", s.guarded(ownerOnly(s.removeLogin)))
@@ -161,6 +186,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /settings/backup/export", s.guarded(ownerOnly(s.exportCSV)))
 	mux.HandleFunc("POST /settings/backup/auto", s.guarded(ownerOnly(s.saveAuto)))
 	mux.HandleFunc("POST /settings/backup/restore", s.guarded(ownerOnly(s.restore)))
+	mux.HandleFunc("POST /settings/datafolder", s.guarded(ownerOnly(s.moveDataFolder)))
 
 	mux.HandleFunc("GET /checkins", s.guarded(s.checkinsRedirect))
 	mux.HandleFunc("/", s.guarded(func(http.ResponseWriter, *http.Request, *reqCtx) error { return models.ErrNotFound }))

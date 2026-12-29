@@ -14,23 +14,22 @@ import (
 func profileRM(slug, key string) (fig, bool) { return figureOf(slug, key) }
 
 func addTo(r *view.SummaryRow, x fig) {
-	r.Income += paise(x.inc)
-	r.Tracked += paise(x.tr)
-	r.Untracked += paise(x.un)
+	r.MoneyIn += paise(x.inc + x.wd)
+	r.Withdrawals += paise(x.wd)
+	r.Other += paise(x.tr + x.un)
 	r.EMI += paise(x.li + x.pr)
 	r.Invested += paise(x.inv)
-	r.Withdrawals += paise(x.wd)
 }
 
-// finish works out expenses, bills, cash left and the % of income (D-113: income + withdrawals = expenses + EMI + invested + cash).
+// finish works out money out, cash left and the % of money in (D-139: money in = money out + invested + cash left).
 // Card owed is 0 here: the fixtures carry no per-month card balances.
 func finish(r *view.SummaryRow) {
-	r.Expenses = r.Tracked + r.Untracked
-	r.Bills = r.EMI + r.Card
-	r.Cash = r.Income + r.Withdrawals - r.Expenses - r.EMI - r.Invested
-	if r.Income > 0 {
-		pct := func(n int64) int { return int(math.Round(float64(n) * 100 / float64(r.Income))) }
-		r.ExpPct, r.InvPct, r.BillsPct = pct(r.Expenses), pct(r.Invested), pct(r.Bills)
+	r.MoneyOut = r.EMI + r.Other
+	r.CashLeft = r.MoneyIn - r.MoneyOut - r.Invested
+	r.NoPct, r.Warning = r.MoneyIn <= 0, r.MoneyOut < 0
+	if !r.NoPct {
+		pct := func(n int64) int64 { return int64(math.Round(float64(n) * 100 / float64(r.MoneyIn))) }
+		r.OutPct, r.InvPct, r.CashPct = pct(r.MoneyOut), pct(r.Invested), pct(r.CashLeft)
 	}
 }
 
@@ -59,26 +58,25 @@ func ReportsSummary(scope string, from, to time.Time) view.SummaryPage {
 		chronological = append(chronological, row)
 	}
 	months := 0
-	chart := view.ChartBars{Series: []view.ChartSeries{{Name: "Income", Colour: view.FlowColour("income")}, {Name: "Expenses", Colour: view.FlowColour("spending")},
-		{Name: "Invested", Colour: view.FlowColour("invested")}, {Name: "Bills", Colour: view.FlowColour("loans")}}}
-	var top int64
+	chart := view.ChartBars{Series: []view.ChartSeries{{Name: "Money in", Colour: view.FlowColour("income")}, {Name: "Money out", Colour: view.FlowColour("spending")},
+		{Name: "Invested", Colour: view.FlowColour("invested")}, {Name: "Cash left", Colour: view.FlowColour("cash")}}}
+	var top, bottom int64
 	for _, r := range chronological {
 		pg.Rows = append([]view.SummaryRow{r}, pg.Rows...)
 		if !r.HasData {
 			continue
 		}
 		months++
-		pg.Total.Income += r.Income
-		pg.Total.Tracked += r.Tracked
-		pg.Total.Untracked += r.Untracked
+		pg.Total.MoneyIn += r.MoneyIn
+		pg.Total.Other += r.Other
 		pg.Total.EMI += r.EMI
-		pg.Total.Card += r.Card
+		pg.Total.Card = r.Card
 		pg.Total.Invested += r.Invested
 		pg.Total.Withdrawals += r.Withdrawals
 		chart.Labels = append(chart.Labels, strings.Fields(r.Month)[0])
-		for i, v := range []int64{r.Income, r.Expenses, r.Invested, r.Bills} {
+		for i, v := range []int64{r.MoneyIn, r.MoneyOut, r.Invested, r.CashLeft} {
 			chart.Series[i].Data = append(chart.Series[i].Data, v)
-			top = max(top, v)
+			top, bottom = max(top, v), min(bottom, v)
 		}
 	}
 	pg.Total.HasData = months > 0
@@ -90,7 +88,9 @@ func ReportsSummary(scope string, from, to time.Time) view.SummaryPage {
 	lakh := int64(10_000_000) // ₹1 lakh in paise
 	chart.Interval = lakh
 	chart.Max = max(lakh, (top+lakh-1)/lakh*lakh)
+	chart.Min = -((-bottom + lakh - 1) / lakh * lakh)
 	pg.Chart = chart
+	pg.Mix = AssetMixChart(from, to)
 	return pg
 }
 
@@ -104,7 +104,7 @@ var histories = map[string][]hist{
 	"axis-bluechip": {{"30 Jun", 498000, 40000, 0, 0, 0}, {"31 Jul", 521000, 40000, 0, 0, 0}, {"31 Aug", 549000, 40000, 0, 0, 0},
 		{"30 Sep", 571000, 40000, 0, 0, 0}, {"31 Oct", 562000, 40000, 0, 0, 0}, {"30 Nov", 610000, 40000, 0, 0, 0}},
 	"hdfc-savings": {{"30 Jun", 162000, 0, 41200, 0, 0}, {"31 Jul", 171500, 0, 44900, 0, 0}, {"31 Aug", 158000, 0, 39800, 0, 0},
-		{"30 Sep", 149000, 0, 46100, 0, 0}, {"31 Oct", 150000, 0, 44700, 150000, 0}, {"30 Nov", 184200, 0, 38200, 0, 0}},
+		{"30 Sep", 149000, 0, 46100, 0, 0}, {"31 Oct", 154400, 0, 44700, 150000, 0}, {"30 Nov", 184200, 0, 38200, 0, 0}},
 	"icici-amazon": {{"30 Jun", 24100, 0, 26500, 0, 0}, {"31 Jul", 27800, 0, 30100, 0, 0}, {"31 Aug", 22400, 0, 24800, 0, 0},
 		{"30 Sep", 25900, 0, 28300, 0, 0}, {"31 Oct", 28000, 0, 31400, 0, 0}, {"30 Nov", 32400, 0, 21300, 0, 0}},
 	"sbi-fd": {{"30 Jun", 200000, 0, 0, 0, 0}, {"31 Jul", 200000, 0, 0, 0, 0}, {"31 Aug", 200000, 0, 0, 0, 0},

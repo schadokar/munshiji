@@ -43,17 +43,15 @@ type WithdrawalRow struct{ Key, From, To, Note, Value, ToVal, ID, On string }
 
 type FXRow struct{ Currency, Value string }
 
-// LivePanel is the sticky summary (D-041, D-057). Percent strings are of income.
+// LivePanel is the sticky summary (D-041, D-139). Percent strings are of money in.
 type LivePanel struct {
 	Assets, Liabilities, NetWorth, NWChange int64
 	Since                                   string
 	Income, Contributions                   int64
-	Invested, Principal, ToCash             int64
-	InvestedPct, PrincipalPct, ToCashPct    string
-	Spent, Tracked, Untracked, LoanInterest int64
-	UntrackedPct                            string
-	Withdrawals                             int64
-	Identity, Warning                       bool
+	MoneyIn, MoneyOut, EMI, Invested        int64
+	CashLeft, CardOwed, Tracked             int64
+	MoneyOutPct, InvestedPct, CashLeftPct   string
+	Identity, Warning, OutWarning           bool // OutWarning: money out is negative
 	Notices                                 []string
 }
 

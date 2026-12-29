@@ -32,10 +32,21 @@ func wipeDemo(dir string) error {
 	return os.RemoveAll(filepath.Join(dir, "backups"))
 }
 
-// seedDemo runs demo.sql in one transaction. today pins the date the sample dates count back from
+// seedDemo runs demo.sql in one transaction, with foreign keys off (see below). today pins the date the sample dates count back from
 // (tests); "" means the real today.
 func seedDemo(ctx context.Context, db *sql.DB, today string) error {
-	tx, err := db.BeginTx(ctx, nil)
+	// Accounts link to shipped catalogue rows, which are imported after this (they need the household row made here):
+	// foreign keys are off for the load, and the caller's catalogue import fills the links in.
+	conn, err := db.Conn(ctx)
+	if err != nil {
+		return err
+	}
+	defer conn.Close()
+	if _, err := conn.ExecContext(ctx, "PRAGMA foreign_keys = OFF"); err != nil {
+		return err
+	}
+	defer conn.ExecContext(ctx, "PRAGMA foreign_keys = ON")
+	tx, err := conn.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}

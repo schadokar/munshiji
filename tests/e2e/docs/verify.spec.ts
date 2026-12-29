@@ -100,7 +100,7 @@ test.describe('T-51.4 served as a plain static site under /demo/', () => {
   test('saving shows the demo notice and sends no POST', async ({ page }) => {
     methods.length = 0;
     await page.goto(base + '/demo/checkins/new/');
-    await page.locator('main a[href*="profile="]').first().click();
+    await page.locator('main a[href*="profile="]:visible').first().click();
     await page.getByRole('button', { name: 'Save snapshot' }).click();
     await expect(page.locator('.demo-toast.on')).toHaveText("Demo: changes aren't saved");
     await page.goto(base + '/demo/accounts/');
@@ -113,7 +113,7 @@ test.describe('T-51.4 served as a plain static site under /demo/', () => {
 
   test('typing in a balance is silent; "add income line" shows the notice; neither sends a request', async ({ page }) => {
     await page.goto(base + '/demo/checkins/new/');
-    await page.locator('main a[href*="profile="]').first().click();
+    await page.locator('main a[href*="profile="]:visible').first().click();
     await page.waitForLoadState('networkidle');
     const sent: string[] = [];
     page.on('request', (r) => sent.push(r.url()));

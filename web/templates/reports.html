@@ -8,6 +8,7 @@
   <form method="get" action="/reports" class="range"><input type="hidden" name="tab" value="summary">
     <label>From <input type="text" data-pick="month" pattern="\d{4}-\d{2}" placeholder="YYYY-MM" inputmode="numeric" autocomplete="off" name="from" value="{{.Summary.From}}"></label>
     <label>To <input type="text" data-pick="month" pattern="\d{4}-\d{2}" placeholder="YYYY-MM" inputmode="numeric" autocomplete="off" name="to" value="{{.Summary.To}}"></label><button type="submit" class="applybtn">Apply</button></form>
+  <span class="seg">{{range .Summary.Presets}}<a{{if .On}} class="on"{{end}} data-testid="preset-{{.ID}}" href="/reports?tab=summary&from={{.From}}&to={{.To}}">{{.Label}}</a>{{end}}</span>
   {{end}}
 </div>
 
@@ -15,46 +16,37 @@
 {{with .Summary}}
 <div class="card panel">
   <div class="legend">{{range .Chart.Series}}<span><i class="sq" style="background:{{.Colour}}"></i>{{.Name}}</span>{{end}}</div>
-  <div id="bars" role="img" aria-label="Income, expenses, invested and bills per month"></div>
+  <div id="bars" role="img" aria-label="Money in, money out, invested and cash left per month"></div>
   <script type="application/json" id="bars-data">{{.Chart}}</script>
 </div>
+{{with .Mix}}
+<div class="card panel" data-testid="asset-mix">
+  <h3 class="cardtitle">Asset mix{{template "info" dict "ID" "rep-mix" "Label" "Asset mix" "Text" "Uses today's class for every month."}}</h3>
+  <div class="legend">{{range .Series}}<span><i class="sq" style="background:{{.Colour}}"></i>{{.Name}}</span>{{end}}</div>
+  <div id="mixbars" role="img" aria-label="Asset mix per month, by class"></div>
+  <script type="application/json" id="mixbars-data">{{.}}</script>
+</div>
+{{end}}
 <div class="card tablecard">
   <table class="rtable">
-    <thead data-testid="sum-head"><tr><th>Month</th><th>Income{{template "info" dict "ID" "rep-income" "Label" "Income" "Text" "Money that came in: salary, interest, other income."}}</th><th>Expenses{{if txOn}}{{template "info" dict "ID" "rep-expenses" "Label" "Expenses" "Text" `Everything spent, credit card spends included. Loan interest is not: it is part of the EMI.
-Expenses = tracked + untracked
-untracked = income + withdrawals − EMI − invested − cash left − tracked`}}{{else}}{{template "info" dict "ID" "rep-expenses" "Label" "Expenses" "Text" "Everything spent, credit card spends included. Loan interest is not: it is part of the EMI."}}{{end}}{{if txOn}}<span class="sub">tracked / untracked</span>{{end}}</th><th>Bills{{template "info" dict "ID" "rep-bills" "Label" "Bills" "Text" `What you must pay.
-Bills = loan EMI paid + credit card owed at the check-in
-The card part is already in Expenses.`}}<span class="sub">EMI / card</span></th><th>Invested{{template "info" dict "ID" "rep-invested" "Label" "Invested" "Text" "Invested = money put into investments (SIPs, deposits)."}}</th><th>Cash left{{template "info" dict "ID" "rep-cash" "Label" "Cash left" "Text" `Cash left = income + withdrawals − expenses − EMI − invested
-= cash now − cash at the last check-in
-cash = bank + cash in hand + money lent − credit card owed`}}</th><th>Expenses % of income{{template "info" dict "ID" "rep-exp-pct" "Label" "Expenses % of income" "Text" "Expenses ÷ income"}}</th><th>Invested % of income{{template "info" dict "ID" "rep-inv-pct" "Label" "Invested % of income" "Text" "Invested ÷ income"}}</th><th>Bills % of income{{template "info" dict "ID" "rep-bills-pct" "Label" "Bills % of income" "Text" "Bills ÷ income"}}</th></tr></thead>
+    <thead data-testid="sum-head"><tr><th>Month</th><th>Money in{{template "info" dict "ID" "rep-in" "Label" "Money in" "Text" `Money in = income + withdrawals + money lent repaid`}}</th><th>Money out{{template "info" dict "ID" "rep-out" "Label" "Money out" "Text" `Money out = Money in − Invested − Cash left
+EMI = loan EMIs paid; Other = the rest (card bills paid, other spends, money lent)`}}<span class="sub">EMI / Other</span></th><th>Invested{{template "info" dict "ID" "rep-invested" "Label" "Invested" "Text" "Invested = money put into investments (SIPs, deposits). Loan EMIs are in Money out."}}</th><th>Cash left{{template "info" dict "ID" "rep-cash" "Label" "Cash left" "Text" `Cash left = cash now − cash at the last check-in
+cash = bank + cash in hand + wallets; credit cards and money lent are not cash`}}</th></tr></thead>
     <tbody>
     {{range .Rows}}<tr class="mo" data-testid="sum-row">
-      <td>{{.Month}}{{if .MissingText}}<span class="missing">no check-in: {{.MissingText}}</span>{{end}}</td>
-      {{if .HasData}}
-      <td data-col="income" data-label="Income">{{inr .Income}}</td>
-      <td data-col="expenses" data-label="Expenses">{{inr .Expenses}}{{if txOn}} <span class="sub">{{inrShort .Tracked}} / {{inrShort .Untracked}}</span>{{end}}</td>
-      <td data-col="emi" data-label="Loan EMI">{{inr .EMI}}</td>
-      <td data-col="bills">{{if .Bills}}{{inr .Bills}} <span class="sub">{{inrShort .EMI}} / {{inrShort .Card}}</span>{{else}}—{{end}}</td>
-      <td data-col="invested" data-label="Invested">{{inr .Invested}}</td>
-      <td data-col="cash"{{if lt .Cash 0}} class="down"{{end}}>{{inr .Cash}}</td>
-      <td data-col="exp-pct">{{.ExpPct}}%<span class="pctbar"><i style="width:{{.ExpPct}}%;background:var(--spending)"></i></span></td>
-      <td data-col="inv-pct">{{.InvPct}}%<span class="pctbar"><i style="width:{{.InvPct}}%;background:var(--invested)"></i></span></td>
-      <td data-col="bills-pct">{{.BillsPct}}%<span class="pctbar"><i style="width:{{.BillsPct}}%;background:var(--loans)"></i></span></td>
+      <td>{{.Month}}{{if .MissingText}}<span class="missing">no check-in: {{.MissingText}}</span>{{end}}{{if .Baseline}}<span class="missing">{{.Baseline}}</span>{{end}}{{if .Warning}}<span class="missing" data-testid="sum-warn" title="money out came out negative: an unrecorded income or withdrawal?">⚠ check</span>{{end}}</td>
+      {{if .HasData}}{{template "sumcells" .}}
       {{else}}
-      <td data-col="income" data-label="Income">—</td><td data-col="expenses" data-label="Expenses">—</td><td data-col="emi" data-label="Loan EMI">—</td><td data-col="bills">—</td><td data-col="invested" data-label="Invested">—</td><td data-col="cash">—</td><td data-col="exp-pct">—</td><td data-col="inv-pct">—</td><td data-col="bills-pct">—</td>
+      <td data-col="money-in" data-label="Money in">—</td><td data-col="money-out" data-label="Money out">—</td><td data-col="invested" data-label="Invested">—</td><td data-col="cash" data-label="Cash left">—</td>
       {{end}}
     </tr>{{end}}
     </tbody>
-    {{with .Total}}<tfoot><tr class="mo" data-testid="sum-total">
-      <td>{{$.Summary.TotalLabel}}</td>
-      <td data-col="income" data-label="Income">{{inr .Income}}</td><td data-col="expenses" data-label="Expenses">{{inr .Expenses}}</td><td data-col="emi" data-label="Loan EMI">{{inr .EMI}}</td>
-      <td data-col="bills">{{inr .Bills}}</td><td data-col="invested" data-label="Invested">{{inr .Invested}}</td>
-      <td data-col="cash"{{if lt .Cash 0}} class="down"{{end}}>{{inr .Cash}}</td>
-      <td data-col="exp-pct">{{.ExpPct}}%</td><td data-col="inv-pct">{{.InvPct}}%</td><td data-col="bills-pct">{{.BillsPct}}%</td>
-    </tr></tfoot>{{end}}
+    {{if .Total.HasData}}<tfoot><tr class="mo" data-testid="sum-total">
+      <td>{{.TotalLabel}}</td>{{template "sumcells" .Total}}
+    </tr>{{with .Avg}}<tr class="mo" data-testid="sum-avg"><td>Monthly avg</td>{{template "sumcells" .}}</tr>{{end}}</tfoot>{{end}}
   </table>
 </div>
-<p class="muted note2">Every month: income + withdrawals = expenses + loan EMI + invested + cash left. The card amount in Bills is already part of expenses. Months without a check-in are marked and left out of the totals.</p>
+<p class="muted note2">Every month: Money in = Money out + Invested + Cash left. Months without a check-in are marked and left out of the totals.</p>
 {{end}}
 
 {{else}}
@@ -89,5 +81,13 @@ cash = bank + cash in hand + money lent − credit card owed`}}</th><th>Expenses
 {{end}}
 {{end}}
 {{end}}
+<script src="/static/vendor/echarts.min.js" defer></script>
 <script src="/static/js/reports.js" defer></script>
+{{end}}
+
+{{define "sumcells"}}
+      <td data-col="money-in" data-label="Money in">{{inr .MoneyIn}}{{if .Withdrawals}}<span class="sub">+ {{inr .Withdrawals}} withdrawn</span>{{end}}</td>
+      <td data-col="money-out" data-label="Money out">{{inr .MoneyOut}}{{if not .NoPct}} · {{.OutPct}}%{{end}}<span class="sub">EMI {{inr .EMI}} / Other {{inr .Other}}</span></td>
+      <td data-col="invested" data-label="Invested">{{inr .Invested}}{{if not .NoPct}} · {{.InvPct}}%{{end}}</td>
+      <td data-col="cash" data-label="Cash left"{{if lt .CashLeft 0}} class="down"{{end}}>{{inr .CashLeft}}{{if not .NoPct}} · {{if lt .CashPct 0}}−{{abs .CashPct}}{{else}}{{.CashPct}}{{end}}%{{end}}{{if .Card}}<span class="sub">{{inr .Card}} owed on card</span>{{end}}</td>
 {{end}}

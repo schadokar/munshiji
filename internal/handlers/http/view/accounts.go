@@ -19,7 +19,8 @@ type AcctRow struct {
 	Metric     string
 	MetricGood bool
 	// Kids is set on a brokerage with holdings: its Cash line, then each holding (D-065).
-	Kids []AcctRow
+	Kids     []AcctRow
+	Holdings string // "2 holdings", with Kids
 }
 
 type AcctGroup struct {
@@ -35,8 +36,9 @@ type AcctGroup struct {
 }
 
 type AcctSheet struct {
-	Solo   bool // single-profile Scope: no Owner column
-	Liab   bool // liabilities: Sanctioned/Limit, Outstanding, % instead of Invested, Current, Gain
+	Solo   bool   // single-profile Scope: no Owner column
+	Change string // header of the Change column, naming the month the changes compare with
+	Liab   bool   // liabilities: Sanctioned/Limit, Outstanding, % instead of Invested, Current, Gain
 	Title  string
 	Total  int64
 	Groups []AcctGroup
@@ -90,10 +92,24 @@ func KindGroups(kinds []models.Kind) []KindGroup {
 	return out
 }
 
+// AssetClasses are the classes a drawer can set, in display order (D-143).
+var AssetClasses = []Opt{{ID: "equity", Name: "Equity"}, {ID: "intl_equity", Name: "International equity"}, {ID: "debt", Name: "Debt"}, {ID: "gold", Name: "Gold"}, {ID: "cash", Name: "Cash"}}
+
+// ClassLabel names a class; anything else reads as Unclassified.
+func ClassLabel(c string) string {
+	for _, o := range AssetClasses {
+		if o.ID == c {
+			return o.Name
+		}
+	}
+	return "Unclassified"
+}
+
 // AccountDrawer is the add/edit drawer (D-046). Blocks show according to the kind.
 type AccountDrawer struct {
 	Edit                                        bool
 	EditID, Title, NameLabel                    string
+	Next                                        string // "/loans" when opened from the Loans page: a saved loan returns there
 	Name, Kind, KindLabel, Owner, Currency      string
 	Tag, Parent                                 string
 	KindGroups                                  []KindGroup
@@ -115,6 +131,9 @@ type AccountDrawer struct {
 	AssetPrice, DownPayment, DownDate, Fee      string   // loan records (D-127)
 	ExtraCount                                  int      // records saved, for the "· N records" header
 	ExtraOpen                                   bool     // the loan fields hold an error
+	Classes                                     []Opt    // the Class select's options
+	ShowClass                                   bool     // Class select for funds, stocks and NPS (D-143)
+	AssetClass, AutoLabel                       string   // the override ("" = Auto) and the Auto option's text
 	Records                                     *Records // buys and sells; edit of gold, funds and stocks only
 }
 

@@ -45,5 +45,40 @@ test('tip opens on click; ETA table spans its card; dots say how many months', a
   expect(o.length).toBeGreaterThan(0);
   const axis = await page.evaluate(() => (window as any).echarts.getInstanceByDom(document.getElementById('insight-chart')).getOption().yAxis[0].type);
   expect(/Log scale/.test(await page.locator('body').innerText())).toBe(axis === 'log'); // the note follows the axis
-  for (const l of o) expect(l).toMatch(/₹.* · \d+ mo$/);
+  for (const l of o) expect(l).toMatch(/₹.* · \d+\.\d yrs$/); // T-92.12: years, not months
 });
+
+// T-92.12: the chart's labels say what the ETA table says.
+test('T-92.12 chart milestone labels match the ETA table years', async ({ page }) => {
+  await page.goto('/insights');
+  const labels = await page.evaluate(() => (window as any).echarts.getInstanceByDom(document.getElementById('insight-chart')).getOption().series[2].data.map((p: any) => p[2]));
+  const rows = await page.locator('[data-testid=insight-eta]').evaluateAll((trs) => trs.map((t) => [...t.querySelectorAll('td')].map((c) => c.textContent!.trim())));
+  const want = rows.filter((r) => r.length === 3).map((r) => `${r[0]} · ${r[2]}`); // Target, Date, Years
+  expect(labels).toEqual(want);
+  for (const l of labels) expect(l).not.toMatch(/\bmo\b/);
+});
+
+// T-92.13: the axis stops at ₹20 Cr only on a log axis whose path reaches ₹10 Cr and whose history is below ₹20 Cr.
+// The chart is redrawn from edited JSON: insights.js reads the embedded data, so changing it and running the script again is the page loading with other figures.
+test('T-92.13 y-axis cap', async ({ page }) => {
+  await page.goto('/insights');
+  const cr = 1e7;
+  const axisMax = (d: any) => page.evaluate(async (d) => {
+    const el = document.getElementById('insight-chart')!;
+    (window as any).echarts.getInstanceByDom(el).dispose();
+    document.getElementById('insight-projection')!.textContent = JSON.stringify(d);
+    await new Promise((ok) => { const s = document.createElement('script'); s.src = '/static/js/insights.js?redraw'; s.onload = ok; document.body.append(s); });
+    const c = (window as any).echarts.getInstanceByDom(el);
+    return { max: c.getOption().yAxis[0].max ?? null, type: c.getOption().yAxis[0].type, top: c.getModel().getComponent('yAxis', 0).axis.scale.getExtent()[1] };
+  }, d);
+  const m = (month: string, v: number) => [month, v];
+  const markers = [{ label: '₹10 Cr', target: 10 * cr, month: '2029-01', months: 26, years: '2.2 yrs', reached: false }];
+  const reaches = await axisMax({ log: true, markers, history: [m('2026-01', 1 * cr), m('2026-11', 2 * cr)], path: [m('2026-12', 3 * cr), m('2029-01', 11 * cr)] });
+  expect(reaches).toMatchObject({ max: 20 * cr, type: 'log' });
+  const above = await axisMax({ log: true, markers, history: [m('2026-01', 30 * cr), m('2026-11', 40 * cr)], path: [m('2026-12', 41 * cr), m('2029-01', 50 * cr)] });
+  expect(above.max).toBeNull();
+  expect(above.top).toBeGreaterThanOrEqual(50 * cr); // nothing cut off
+  const linear = await axisMax({ log: false, markers: [], history: [m('2026-01', -1 * cr), m('2026-11', 2 * cr)], path: [m('2026-12', 3 * cr), m('2029-01', 12 * cr)] });
+  expect(linear).toMatchObject({ max: null, type: 'value' });
+});
+

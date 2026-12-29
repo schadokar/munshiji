@@ -33,7 +33,7 @@ test('T-75.2 Reports: changing From or To reloads; Apply hidden; at 1440 Apply s
 test('T-75.3 Settings: section list, then a section with back link; at 1440 unchanged', async ({ page }) => {
   await page.goto('/settings');
   await expect(page.locator('.setpanel')).toBeHidden();
-  await expect(page.locator('.setnav a')).toHaveCount(7);
+  await expect(page.locator('.setnav a')).toHaveCount(8);
   await page.locator('.setnav a[data-key=profiles]').click();
   await expect(page).toHaveURL(/\/settings\/profiles$/);
   await expect(page.locator('.setnav')).toBeHidden();

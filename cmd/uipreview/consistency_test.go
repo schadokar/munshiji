@@ -1,12 +1,24 @@
 package main
 
 import (
+	"strconv"
 	"strings"
 	"testing"
 )
 
-// One fixture source: for each profile and month, the Dashboard, Transactions and (where
-// there is a form) the check-in's Live panel show the same Spent figure.
+// rupeesOf reads the amount of a panel cell like "₹1,29,400 · 61%" as paise.
+func rupeesOf(s string) int64 {
+	s, _, _ = strings.Cut(s, " ·")
+	neg := strings.HasPrefix(s, "−")
+	n, _ := strconv.ParseInt(strings.NewReplacer("−", "", "₹", "", ",", "").Replace(s), 10, 64)
+	if neg {
+		n = -n
+	}
+	return n * 100
+}
+
+// One fixture source: for each profile and month that has a check-in form, the Dashboard (Money in,
+// Money out, and the Invested and Cash left bands) and the check-in's Live panel show the same figures.
 func TestOneFixtureSource(t *testing.T) {
 	e := newEnv(t, true)
 	c := signedIn(e, "shubham")
@@ -17,30 +29,26 @@ func TestOneFixtureSource(t *testing.T) {
 		{"mom", "Mom", "2026-09"}, {"mom", "Mom", "2026-10"},
 	}
 	for _, tc := range cases {
-		sc := scopeCookie(tc.slug)
-		dashSpent := page(e, "/?month="+tc.key, c, sc).Find(`[data-testid="kpi-spent"]`).AttrOr("title", "")
-		tx := page(e, "/transactions?from="+tc.key+"&to="+tc.key, c, sc)
-		txSpent := txt(tx.Find(`[data-testid="tx-block"] .txfoot b`).First())
-		if dashSpent == "" || dashSpent != txSpent {
-			t.Errorf("%s %s: dashboard %q, transactions %q", tc.name, tc.key, dashSpent, txSpent)
-		}
 		id := "ci-" + tc.slug + "-" + strings.ToLower(mon[tc.key])
 		if (tc.slug != "mom" || tc.key == "2026-10") && e.do("GET", "/checkins/"+id, nil, c).StatusCode != 200 {
 			t.Errorf("%s: no check-in page", id)
 		}
 	}
-	// the check-in forms that carry full balances agree with the other pages too
-	for id, want := range map[string]string{"ci-self-nov": "₹1,05,059", "ci-spouse-nov": "₹62,100", "ci-mom-oct": "₹21,000"} {
-		d := page(e, "/checkins/"+id, c)
-		if got := live(d, "spent"); got != want {
-			t.Errorf("%s: Live panel spent %q, want %q", id, got, want)
-		}
-	}
-	// and the tracked / untracked split of Spouse and Mom, not only Self
-	for id, want := range map[string][2]string{"ci-spouse-nov": {"₹26,000", "₹36,100 · 58%"}, "ci-mom-oct": {"₹12,400", "₹8,600 · 41%"}} {
-		d := page(e, "/checkins/"+id, c)
-		if live(d, "tracked") != want[0] || live(d, "untracked") != want[1] {
-			t.Errorf("%s: tracked %q untracked %q", id, live(d, "tracked"), live(d, "untracked"))
+	for id, tc := range map[string]struct{ slug, key string }{"ci-self-nov": {"self", "2026-11"}, "ci-spouse-nov": {"spouse", "2026-11"}, "ci-mom-oct": {"mom", "2026-10"}} {
+		d := page(e, "/?month="+tc.key, c, scopeCookie(tc.slug))
+		var s sankey
+		chart(t, d, "sankey-data", &s)
+		_, out := flows(s)
+		p := page(e, "/checkins/"+id, c)
+		for name, got := range map[string][2]int64{
+			"money in":  {paise(t, d, "kpi-money-in"), rupeesOf(live(p, "moneyin"))},
+			"money out": {paise(t, d, "kpi-money-out"), rupeesOf(live(p, "moneyout"))},
+			"invested":  {out["Invested"], rupeesOf(live(p, "invested"))},
+			"cash left": {out["Cash left"], rupeesOf(live(p, "cashleft"))},
+		} {
+			if got[0] != got[1] {
+				t.Errorf("%s %s: Dashboard %d, Live panel %d", id, name, got[0], got[1])
+			}
 		}
 	}
 }

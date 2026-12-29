@@ -1,8 +1,6 @@
 package packyaml
 
 import (
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -138,20 +136,6 @@ func TestParse_Rules(t *testing.T) {
 	}
 }
 
-func TestOverlay_Load(t *testing.T) {
-	// missing file = empty overlay
-	o, err := Source{OverlayPath: filepath.Join(t.TempDir(), "overlay.yaml")}.Overlay()
-	if err != nil || len(o.Kinds) != 0 || len(o.RemoveKinds) != 0 {
-		t.Fatalf("missing: %+v %v", o, err)
-	}
-	path := filepath.Join(t.TempDir(), "overlay.yaml")
-	os.WriteFile(path, []byte("kinds:\n  - id: savings\n    label: My savings\n    nature: asset\n    class: cash\nremove_kinds: [gold]\n"), 0o600)
-	o, err = Source{OverlayPath: path}.Overlay()
-	if err != nil || len(o.Kinds) != 1 || o.Kinds[0].Label != "My savings" || o.RemoveKinds[0] != "gold" {
-		t.Fatalf("overlay: %+v %v", o, err)
-	}
-}
-
 func TestTags_T35_01(t *testing.T) {
 	p := embedded(t)
 	want := "Salary Expenses Savings Emergency Investment Retirement Tax saving Education Home Lent Travel Entertainment Dining Groceries Shopping Bills"
@@ -163,5 +147,27 @@ func TestTags_T35_01(t *testing.T) {
 		if _, err := parsePack("in.yaml", []byte(src)); err == nil || !strings.Contains(err.Error(), "tags[1]") {
 			t.Errorf("%s: err = %v", name, err)
 		}
+	}
+}
+
+// T-96.1: asset_class and mf_categories take only the five classes; the India pack loads with both.
+func TestParse_T96_01_AssetClass(t *testing.T) {
+	head := "market: in\nbase_currency: INR\n"
+	kind := "kinds:\n  - {id: fd, label: FD, nature: asset, class: investment, asset_class: %s}\n"
+	if _, err := parsePack("in.yaml", []byte(head+strings.Replace(kind, "%s", "stocks", 1))); err == nil || !strings.Contains(err.Error(), "asset_class") {
+		t.Errorf("bad kind asset_class: %v", err)
+	}
+	if _, err := parsePack("in.yaml", []byte(head+strings.Replace(kind, "%s", "debt", 1))); err != nil {
+		t.Errorf("good kind asset_class: %v", err)
+	}
+	_, err := parsePack("in.yaml", []byte(head+"kinds: []\nmf_categories:\n  Arbitrage Fund: bonds\n"))
+	if err == nil || !strings.Contains(err.Error(), "mf_categories.Arbitrage Fund") {
+		t.Errorf("bad mf_categories value: %v", err)
+	}
+	p := embedded(t)
+	fd, _ := kindByID(p, "fixed_deposit")
+	nps, _ := kindByID(p, "nps")
+	if fd.AssetClass != "debt" || nps.AssetClass != "" || p.MFCategories["Arbitrage Fund"] != "debt" || p.MFCategories["FoF Overseas"] != "intl_equity" {
+		t.Errorf("india pack: fd=%q nps=%q map=%v", fd.AssetClass, nps.AssetClass, p.MFCategories)
 	}
 }

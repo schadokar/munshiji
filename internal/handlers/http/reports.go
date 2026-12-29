@@ -18,12 +18,12 @@ type reportsView struct {
 	Timeline view.TimelinePage
 }
 
-func pctOf(bp int64) int { return int((bp + 50) / 100) }
+func pctOf(bp int64) int64 { return (bp + 50) / 100 }
 
 func summaryRow(m report.Month, label string) view.SummaryRow {
-	return view.SummaryRow{Month: label, HasData: m.Checkins > 0, Income: m.Income.Minor, Expenses: m.Expenses.Minor, Tracked: m.Tracked.Minor,
-		Untracked: m.Untracked.Minor, Bills: m.Bills.Minor, EMI: m.EMIPaid.Minor, Card: m.CardOwed.Minor, Invested: m.Invested.Minor,
-		Cash: m.AddedToCash.Minor, ExpPct: pctOf(m.ExpensesBP), InvPct: pctOf(m.InvestedBP), BillsPct: pctOf(m.BillsBP)}
+	return view.SummaryRow{Month: label, HasData: m.Checkins > 0, NoPct: m.NoIncome, Warning: m.Warning, MoneyIn: m.MoneyIn.Minor, Withdrawals: m.Withdrawals.Minor,
+		MoneyOut: m.MoneyOut.Minor, EMI: m.EMIPaid.Minor, Other: m.MoneyOut.Minor - m.EMIPaid.Minor, Invested: m.Invested.Minor,
+		CashLeft: m.CashLeft.Minor, Card: m.CardOwed.Minor, OutPct: pctOf(m.MoneyOutBP), InvPct: pctOf(m.InvestedBP), CashPct: pctOf(m.CashLeftBP)}
 }
 
 // reportsPage shows the two tabs (D-053): ?tab=summary with ?from=&to=, or ?tab=timeline with ?account=.
@@ -48,12 +48,13 @@ func (s *Server) reportsPage(w http.ResponseWriter, r *http.Request, c *reqCtx) 
 func (s *Server) summaryPage(r *http.Request, c *reqCtx, fromText, toText string) (view.SummaryPage, error) {
 	ctx := r.Context()
 	now := s.Clock.Now().UTC()
-	to := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.UTC)
+	latest := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.UTC)
 	if all, err := s.Checkins.List(ctx, c.Scope, "", ""); err != nil {
 		return view.SummaryPage{}, err
 	} else if len(all) > 0 {
-		to, _ = time.Parse("2006-01", all[len(all)-1].CheckedOn[:7])
+		latest, _ = time.Parse("2006-01", all[len(all)-1].CheckedOn[:7])
 	}
+	to := latest
 	if t, err := time.Parse("2006-01", toText); err == nil {
 		to = t
 	}
@@ -65,13 +66,25 @@ func (s *Server) summaryPage(r *http.Request, c *reqCtx, fromText, toText string
 		return view.SummaryPage{}, fmt.Errorf("choose a range of at most 24 months, from before to: %w", models.ErrInvalid)
 	}
 	pg := view.SummaryPage{From: from.Format("2006-01"), To: to.Format("2006-01")}
+	fy := latest.AddDate(0, -(int(latest.Month())+8)%12, 0) // this financial year's April: year to date, no empty future months
+	for _, p := range []struct {
+		id, label string
+		from      time.Time
+	}{{"3m", "3M", latest.AddDate(0, -2, 0)}, {"6m", "6M", latest.AddDate(0, -5, 0)}, {"1y", "1Y", latest.AddDate(0, -11, 0)}, {"fy", "FY", fy}} {
+		pr := view.Preset{ID: p.id, Label: p.label, From: p.from.Format("2006-01"), To: latest.Format("2006-01")}
+		pr.On = pr.From == pg.From && pr.To == pg.To
+		for _, q := range pg.Presets {
+			pr.On = pr.On && !q.On // only the first match is marked
+		}
+		pg.Presets = append(pg.Presets, pr)
+	}
 	sum, err := s.Report.MonthlySummary(ctx, c.Scope, pg.From, pg.To)
 	if err != nil {
 		return pg, err
 	}
-	chart := view.ChartBars{Series: []view.ChartSeries{{Name: "Income", Colour: view.FlowColour("income")}, {Name: "Expenses", Colour: view.FlowColour("spending")},
-		{Name: "Invested", Colour: view.FlowColour("invested")}, {Name: "Bills", Colour: view.FlowColour("loans")}}}
-	var top int64
+	chart := view.ChartBars{Series: []view.ChartSeries{{Name: "Money in", Colour: view.FlowColour("income")}, {Name: "Money out", Colour: view.FlowColour("spending")},
+		{Name: "Invested", Colour: view.FlowColour("invested")}, {Name: "Cash left", Colour: view.FlowColour("cash")}}}
+	var top, bottom int64
 	months := 0
 	for _, m := range sum.Months { // oldest first; rows are shown newest first
 		t, _ := time.Parse("2006-01", m.Month)
@@ -81,15 +94,27 @@ func (s *Server) summaryPage(r *http.Request, c *reqCtx, fromText, toText string
 			missing = append(missing, p.Name)
 		}
 		row.MissingText = strings.Join(missing, ", ")
+		if len(m.Baselines) > 0 { // baseline check-ins carry balances only, no flows
+			row.Baseline = "baseline"
+			if len(m.Baselines) == m.Checkins {
+				row.HasData = false // every check-in is a baseline: the month is not counted
+			} else {
+				var names []string
+				for _, id := range m.Baselines {
+					names = append(names, c.ownerLabel(profileNames(c.Profiles)[id]))
+				}
+				row.Baseline += ": " + strings.Join(names, ", ")
+			}
+		}
 		pg.Rows = append([]view.SummaryRow{row}, pg.Rows...)
 		if !row.HasData {
 			continue
 		}
 		months++
 		chart.Labels = append(chart.Labels, t.Format("Jan"))
-		for i, v := range []int64{row.Income, row.Expenses, row.Invested, row.Bills} {
+		for i, v := range []int64{row.MoneyIn, row.MoneyOut, row.Invested, row.CashLeft} {
 			chart.Series[i].Data = append(chart.Series[i].Data, v)
-			top = max(top, v)
+			top, bottom = max(top, v), min(bottom, v)
 		}
 	}
 	pg.Total = summaryRow(sum.Total, "")
@@ -98,11 +123,16 @@ func (s *Server) summaryPage(r *http.Request, c *reqCtx, fromText, toText string
 	if months == 1 {
 		pg.TotalLabel = "1 month"
 	}
+	if months >= 2 {
+		pg.Avg = monthlyAvg(pg.Total, months)
+	}
 	lakh := int64(10_000_000) // Rs 1 lakh in paise
 	chart.Interval = lakh
 	chart.Max = max(lakh, (top+lakh-1)/lakh*lakh)
+	chart.Min = -((-bottom + lakh - 1) / lakh * lakh)
 	pg.Chart = chart
-	return pg, nil
+	pg.Mix, err = s.assetMixChart(ctx, c.Scope, from, to)
+	return pg, err
 }
 
 // timelinePage is the account picker (the Scope's accounts, grouped as on Accounts) and the selected
@@ -183,4 +213,21 @@ func (s *Server) timelinePage(r *http.Request, c *reqCtx, selID string) (view.Ti
 		t.Chart.Values = append(t.Chart.Values, x.Value)
 	}
 	return pg, nil
+}
+
+// monthlyAvg is the total over the counted months, in whole rupees. Money in, Invested, Cash left and EMI are rounded
+// and Money out and Other follow by subtraction, so Money in = Money out + Invested + Cash left still holds (D-139).
+func monthlyAvg(t view.SummaryRow, months int) *view.SummaryRow {
+	whole := func(paise int64) int64 { // nearest rupee, halves away from zero
+		d := int64(months) * 100
+		if paise < 0 {
+			return -((-paise + d/2) / d * 100)
+		}
+		return (paise + d/2) / d * 100
+	}
+	a := view.SummaryRow{HasData: true, NoPct: t.NoPct, MoneyIn: whole(t.MoneyIn), Invested: whole(t.Invested), CashLeft: whole(t.CashLeft), EMI: whole(t.EMI),
+		OutPct: t.OutPct, InvPct: t.InvPct, CashPct: t.CashPct}
+	a.MoneyOut = a.MoneyIn - a.Invested - a.CashLeft
+	a.Other = a.MoneyOut - a.EMI
+	return &a
 }

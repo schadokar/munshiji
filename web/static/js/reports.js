@@ -4,7 +4,7 @@
   document.querySelectorAll("form.range input[name=from],form.range input[name=to]").forEach((i) =>
     i.addEventListener("change", () => { if (matchMedia("(max-width:640px)").matches) i.form.requestSubmit(); }));
   const read = (id) => { const s = document.getElementById(id); return s && JSON.parse(s.textContent); };
-  const font = { fontFamily: 'Inter, system-ui, sans-serif', fontSize: 11, color: "#18181b" };
+  const font = { fontFamily: 'Inter, system-ui, sans-serif', fontSize: 12, color: "#18181b" };
   const lakh = (v) => (v === 0 ? "₹0" : "₹" + v / 1e7 + "L");
 
   const bars = read("bars-data");
@@ -15,10 +15,25 @@
       grid: { left: 50, right: 10, top: 10, bottom: 24 },
       tooltip: { trigger: "axis", valueFormatter: (v) => "₹" + Math.round(v / 100).toLocaleString("en-IN") },
       xAxis: { type: "category", data: bars.labels, axisLine: { lineStyle: { color: "#e4e4e7" } } },
-      yAxis: { type: "value", min: 0, max: bars.max, interval: bars.interval, axisLabel: { formatter: lakh },
+      yAxis: { type: "value", min: bars.min, max: bars.max, interval: bars.interval, axisLabel: { formatter: lakh },
                splitLine: { lineStyle: { type: "dashed", color: "#e4e4e7" } } },
       series: bars.series.map((s) => ({ type: "bar", name: s.name, data: s.data, barMaxWidth: 24,
         itemStyle: { color: s.colour, borderRadius: [3, 3, 0, 0] } })),
+    });
+    window.addEventListener("resize", () => c.resize());
+  }
+
+  const mix = read("mixbars-data");
+  if (mix) {
+    const c = echarts.init(document.getElementById("mixbars"));
+    c.setOption({
+      animation: false, textStyle: font,
+      grid: { left: 8, right: 10, top: 10, bottom: 24, containLabel: true },
+      tooltip: { trigger: "axis", valueFormatter: (v) => "₹" + Math.round(v / 100).toLocaleString("en-IN") },
+      xAxis: { type: "category", data: mix.labels, axisLine: { lineStyle: { color: "#e4e4e7" } } },
+      yAxis: { type: "value", axisLabel: { formatter: (v) => (v === 0 ? "₹0" : "₹" + v / 1e7 + "L") },
+               splitLine: { lineStyle: { type: "dashed", color: "#e4e4e7" } } },
+      series: mix.series.map((s) => ({ type: "bar", name: s.name, data: s.data, stack: "mix", barMaxWidth: 24, itemStyle: { color: s.colour } })),
     });
     window.addEventListener("resize", () => c.resize());
   }

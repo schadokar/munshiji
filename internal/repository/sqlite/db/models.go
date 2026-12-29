@@ -25,6 +25,12 @@ type Account struct {
 	UpdatedAt       string
 }
 
+type AccountAssetMix struct {
+	AccountID  string
+	AssetClass string
+	ShareBp    int64
+}
+
 type AccountEntry struct {
 	ID        string
 	AccountID string
@@ -39,19 +45,21 @@ type AccountEntry struct {
 }
 
 type CatalogueItem struct {
-	ID        string
-	Market    string
-	Type      string
-	Code      string
-	Isin      sql.NullString
-	Name      string
-	NameLc    string
-	Extra     sql.NullString
-	Active    int64
-	Version   string
-	Source    string
-	CreatedAt string
-	UpdatedAt string
+	ID         string
+	Market     string
+	Type       string
+	Code       string
+	Isin       sql.NullString
+	Name       string
+	NameLc     string
+	Extra      sql.NullString
+	SchemeType sql.NullString
+	Category   sql.NullString
+	Active     int64
+	Version    string
+	Source     string
+	CreatedAt  string
+	UpdatedAt  string
 }
 
 type Category struct {
@@ -160,6 +168,20 @@ type InsightEmergencyAccount struct {
 	AccountID string
 }
 
+type Kind struct {
+	ID             string
+	Label          string
+	Nature         string
+	Class          string
+	AssetClass     sql.NullString
+	Catalogue      sql.NullString
+	RequiresParent sql.NullString
+	Source         string
+	ArchivedAt     sql.NullString
+	CreatedAt      string
+	UpdatedAt      string
+}
+
 type LoanDetail struct {
 	AccountID    string
 	Principal    int64
@@ -187,11 +209,12 @@ type Login struct {
 }
 
 type Profile struct {
-	ID         string
-	Name       string
-	ArchivedAt sql.NullString
-	CreatedAt  string
-	UpdatedAt  string
+	ID          string
+	Name        string
+	ArchivedAt  sql.NullString
+	InHousehold int64
+	CreatedAt   string
+	UpdatedAt   string
 }
 
 type Session struct {

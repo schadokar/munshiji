@@ -3,6 +3,7 @@ package handlers
 import (
 	"errors"
 	"net/http"
+	"path/filepath"
 	"strings"
 	"unicode"
 
@@ -13,9 +14,24 @@ import (
 type authPage struct {
 	Step                  int
 	Username, Next, Error string
+	Folder, Notice, Moved string // Folder: the data folder field, "" hides it; Moved: where the data went
+	Pick                  bool   // a folder dialog is available
 }
 
 const sessionMaxAge = 7 * 24 * 3600 // the idle limit; the server enforces it too
+
+func (s *Server) canPick() bool { return s.FolderPicker != nil && s.FolderPicker.Available() }
+
+// folderField is the data folder shown at setup: the current one, or what step 1 sent on. "" when it can't be changed.
+func (s *Server) folderField(r *http.Request) string {
+	if s.DataFolder == nil || s.DataFolder.Locked() {
+		return ""
+	}
+	if f := strings.TrimSpace(r.FormValue("folder")); f != "" {
+		return f
+	}
+	return s.DataFolder.Path()
+}
 
 func (s *Server) setup(w http.ResponseWriter, r *http.Request) {
 	if ok, err := s.Auth.IsSetUp(r.Context()); err != nil {
@@ -30,7 +46,7 @@ func (s *Server) setup(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Query().Get("step") == "2" {
 			step = 2
 		}
-		s.fail2(w, r, s.render(w, http.StatusOK, "setup.html", authPage{Step: step}))
+		s.fail2(w, r, s.render(w, http.StatusOK, "setup.html", authPage{Step: step, Folder: s.folderField(r), Pick: s.canPick()}))
 		return
 	}
 	user, pass := strings.TrimSpace(r.FormValue("username")), r.FormValue("password")
@@ -39,6 +55,27 @@ func (s *Server) setup(w http.ResponseWriter, r *http.Request) {
 		msg = "Fill in all three fields"
 	} else if pass != r.FormValue("confirm") {
 		msg = "Passwords do not match"
+	}
+	folder := s.folderField(r)
+	if msg == "" && folder != "" && filepath.Clean(folder) != s.DataFolder.Path() {
+		before := s.DataFolder.Path()
+		setUp, err := s.DataFolder.Adopt(r.Context(), folder)
+		switch {
+		case errors.Is(err, models.ErrInvalid): // back to step 1, where the field is editable
+			s.fail2(w, r, s.render(w, http.StatusUnprocessableEntity, "setup.html", authPage{Step: 1, Folder: folder, Pick: s.canPick(), Error: cleanMessage(err)}))
+			return
+		case err != nil:
+			s.fail(w, r, err)
+			return
+		case setUp:
+			http.Redirect(w, r, "/login?found=1", http.StatusSeeOther)
+			return
+		case s.DataFolder.Path() != before:
+			// This server still holds the old app. 307 repeats the same POST, which the host now
+			// hands to the new one; Adopt there finds it already in that folder and setup runs.
+			http.Redirect(w, r, "/setup", http.StatusTemporaryRedirect)
+			return
+		}
 	}
 	if msg == "" {
 		_, err := s.Auth.Setup(r.Context(), user, pass)
@@ -54,7 +91,7 @@ func (s *Server) setup(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if msg != "" {
-		s.fail2(w, r, s.render(w, http.StatusUnprocessableEntity, "setup.html", authPage{Step: 2, Username: user, Error: msg}))
+		s.fail2(w, r, s.render(w, http.StatusUnprocessableEntity, "setup.html", authPage{Step: 2, Username: user, Error: msg, Folder: folder}))
 		return
 	}
 	// The household needs a first profile before any check-in; it takes the owner's name and can be renamed in Settings.
@@ -94,7 +131,14 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	}
 	next := safeNext(r.FormValue("next"))
 	if r.Method == http.MethodGet {
-		s.fail2(w, r, s.render(w, http.StatusOK, "login.html", authPage{Next: next}))
+		page := authPage{Next: next}
+		switch {
+		case r.URL.Query().Get("found") == "1":
+			page.Notice = "Found munshiji data here, sign in"
+		case r.URL.Query().Get("moved") == "1" && s.DataFolder != nil:
+			page.Moved = s.DataFolder.Path()
+		}
+		s.fail2(w, r, s.render(w, http.StatusOK, "login.html", page))
 		return
 	}
 	user := strings.ToLower(strings.TrimSpace(r.FormValue("username")))

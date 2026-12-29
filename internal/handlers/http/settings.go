@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -26,6 +27,7 @@ const maxUpload = 200 << 20 // a restore file may be at most 200 MB
 
 var settingsMenu = []view.SetMenu{
 	{Key: "mylogin", Icon: "user-round", Label: "My login"}, {Key: "profiles", Icon: "users", Label: "Profiles"}, {Key: "tags", Icon: "tag", Label: "Tags"}, {Key: "categories", Icon: "shapes", Label: "Categories"},
+	{Key: "kinds", Icon: "landmark", Label: "Account kinds", OwnerOnly: true},
 	{Key: "logins", Icon: "key-round", Label: "Logins", OwnerOnly: true, Divider: true}, {Key: "backup", Icon: "database-backup", Label: "Backup & data", OwnerOnly: true},
 	{Key: "market", Icon: "globe", Label: "Market", Divider: true},
 }
@@ -110,7 +112,7 @@ func (s *Server) renderSettings(w http.ResponseWriter, r *http.Request, c *reqCt
 		}
 	case "profiles":
 		pg.Heading, pg.AddLabel, pg.AddHref = "Profiles", "+ Add profile", "/settings/drawer?kind=profile"
-		pg.Note = "Archived profiles keep their data but leave the Household view."
+		pg.Note = "Archived profiles keep their data but leave the Household view. Excluded profiles stay in the switcher but are left out of Household totals."
 		for _, p := range profiles {
 			n := 0
 			for _, a := range accts {
@@ -119,6 +121,11 @@ func (s *Server) renderSettings(w http.ResponseWriter, r *http.Request, c *reqCt
 				}
 			}
 			meta := plural(n, "account")
+			row := view.SetRow{Name: p.Name, Archived: p.Archived, Excluded: !p.InHousehold, EditHref: "/settings/drawer?kind=profile&id=" + string(p.ID),
+				ArchiveAction: "/settings/profiles/archive", Hidden: []view.Pair{{K: "id", V: string(p.ID)}}}
+			if !p.Archived {
+				row.HouseholdAction = "/settings/profiles/household"
+			}
 			last, err := s.Checkins.LatestCheckin(ctx, p.ID)
 			switch {
 			case p.Archived:
@@ -128,8 +135,8 @@ func (s *Server) renderSettings(w http.ResponseWriter, r *http.Request, c *reqCt
 			default:
 				meta += " · no check-in yet"
 			}
-			pg.Rows = append(pg.Rows, view.SetRow{Name: p.Name, Meta: meta, Archived: p.Archived, EditHref: "/settings/drawer?kind=profile&id=" + string(p.ID),
-				ArchiveAction: "/settings/profiles/archive", Hidden: []view.Pair{{K: "id", V: string(p.ID)}}})
+			row.Meta = meta
+			pg.Rows = append(pg.Rows, row)
 		}
 	case "tags":
 		pg.Heading, pg.AddLabel, pg.AddHref = "Tags", "+ Add tag", "/settings/drawer?kind=tag"
@@ -171,6 +178,12 @@ func (s *Server) renderSettings(w http.ResponseWriter, r *http.Request, c *reqCt
 			pg.Rows = append(pg.Rows, view.SetRow{Name: ct.Name, Icon: iconOf(ct.Name), Meta: meta, Archived: ct.Archived, EditHref: "/settings/drawer?kind=category&type=" + ct.Type + "&id=" + string(ct.ID),
 				ArchiveAction: "/settings/categories/archive", Hidden: []view.Pair{{K: "id", V: string(ct.ID)}, {K: "type", V: ct.Type}}})
 		}
+	case "kinds":
+		pg.Heading, pg.AddLabel, pg.AddHref = "Account kinds", "+ Add kind", "/settings/drawer?kind=kind"
+		pg.Note = "Built-in kinds come with the India pack. Your own kinds can be renamed any time; nature, class and asset class lock once an account uses the kind. Archived kinds are not offered for new accounts."
+		if pg.Rows, err = s.kindRows(r); err != nil {
+			return err
+		}
 	case "logins":
 		pg.Heading = "Logins"
 		logins, err := s.Auth.ListLogins(ctx, c.Login.ID)
@@ -187,6 +200,9 @@ func (s *Server) renderSettings(w http.ResponseWriter, r *http.Request, c *reqCt
 			return err
 		}
 		pg.Backup = view.BackupInfo{Folder: dir, Keep: keep}
+		if s.DataFolder != nil {
+			pg.Backup.DataFolder, pg.Backup.FolderLocked = s.DataFolder.Path(), s.DataFolder.Locked()
+		}
 		items, err := s.Backup.Recent(ctx)
 		if err != nil {
 			return err
@@ -209,9 +225,8 @@ func (s *Server) renderSettings(w http.ResponseWriter, r *http.Request, c *reqCt
 			return err
 		}
 		pk := s.Market.Pack()
-		pg.Market = view.MarketInfo{Market: "India", Currency: string(pk.BaseCurrency) + " (₹) · Indian digit grouping", Pack: "in.yaml (embedded) + your overlay",
-			Catalogue: "version " + cv + " · banks, brokerages, mutual funds (Direct + Growth)", App: s.versionLabel(),
-			Overlay: s.DataDir + string(os.PathSeparator) + "overlay.yaml"}
+		pg.Market = view.MarketInfo{Market: "India", Currency: string(pk.BaseCurrency) + " (₹) · Indian digit grouping", Pack: "in.yaml (embedded)",
+			Catalogue: "version " + cv + " · banks, brokerages, mutual funds (Direct + Growth)", App: s.versionLabel()}
 	}
 	if edit != nil {
 		edit(&pg)
@@ -346,6 +361,14 @@ func (s *Server) settingsDrawer(w http.ResponseWriter, r *http.Request, c *reqCt
 				return models.ErrNotFound
 			}
 		}
+	case "kind":
+		if !c.Login.IsOwner {
+			return models.ErrForbidden
+		}
+		var err error
+		if d, err = s.kindDrawer(r, q.Get("id")); err != nil {
+			return err
+		}
 	case "login", "reset":
 		if !c.Login.IsOwner {
 			return models.ErrForbidden
@@ -359,6 +382,11 @@ func (s *Server) settingsDrawer(w http.ResponseWriter, r *http.Request, c *reqCt
 			d.Hidden = []view.Pair{{K: "username", V: q.Get("username")}}
 			d.Note = "Their current sessions are signed out."
 		}
+	case "datafolder":
+		if s.DataFolder == nil || s.DataFolder.Locked() {
+			return models.ErrNotFound
+		}
+		d = s.dataFolderDrawer(s.DataFolder.Path(), s.DataFolder.Path())
 	default:
 		return models.ErrNotFound
 	}
@@ -411,6 +439,28 @@ func (s *Server) archiveProfile(w http.ResponseWriter, r *http.Request, c *reqCt
 		}
 		return s.Household.UnarchiveProfile(r.Context(), id)
 	})
+	if errors.Is(err, models.ErrConflict) {
+		return s.renderSettings(w, r, c, http.StatusConflict, "profiles", func(p *view.SettingsPage) { p.Error = cleanMessage(err) })
+	}
+	if err != nil {
+		return err
+	}
+	return redirect(w, r, "/settings/profiles")
+}
+
+// householdProfile reads id and in=1|0; leaving out the last included profile shows the error on the page.
+func (s *Server) householdProfile(w http.ResponseWriter, r *http.Request, c *reqCtx) error {
+	r.ParseForm()
+	id := models.ID(r.PostFormValue("id"))
+	var err error
+	if r.PostFormValue("in") == "1" {
+		err = s.Household.IncludeProfile(r.Context(), id)
+	} else {
+		err = s.Household.ExcludeProfile(r.Context(), id)
+	}
+	if errors.Is(err, models.ErrConflict) {
+		return s.renderSettings(w, r, c, http.StatusConflict, "profiles", func(p *view.SettingsPage) { p.Error = cleanMessage(err) })
+	}
 	if err != nil {
 		return err
 	}
@@ -563,7 +613,7 @@ func attachment(w http.ResponseWriter, name string, b []byte) {
 	w.Write(b)
 }
 
-// downloadBackup is "Backup now" (D-018): a database snapshot, the overlay file and a manifest.
+// downloadBackup is "Backup now" (D-018): a database snapshot and a manifest.
 func (s *Server) downloadBackup(w http.ResponseWriter, r *http.Request, c *reqCtx) error {
 	var buf bytes.Buffer
 	name, err := s.Backup.WriteBackup(r.Context(), c.Login.ID, &buf)
@@ -591,7 +641,7 @@ func (s *Server) exportCSV(w http.ResponseWriter, r *http.Request, c *reqCtx) er
 		if scope, err = models.NewScope(models.ID(p)); err != nil {
 			return err
 		}
-	} else if sc, err := s.Household.Household(r.Context()); err == nil {
+	} else if sc, err := s.Household.ActiveScope(r.Context()); err == nil {
 		scope = sc
 	}
 	var buf bytes.Buffer
@@ -670,4 +720,70 @@ func (s *Server) restore(w http.ResponseWriter, r *http.Request, c *reqCtx) erro
 	s.setCookie(w, r, sessionCookie, "", -1)
 	http.Redirect(w, r, "/login", http.StatusSeeOther)
 	return nil
+}
+
+// ---- data folder (D-137)
+
+// dataFolderDrawer shows chosen; Move data stays off while it is still the current folder, unless the picker is unavailable (typed path).
+func (s *Server) dataFolderDrawer(current, chosen string) view.SettingsDrawer {
+	pick := s.canPick()
+	return view.SettingsDrawer{Title: "Change data folder", Action: "/settings/datafolder", Submit: "Move data",
+		Folder: &view.FolderChoice{Path: chosen, Pick: pick, Disabled: pick && chosen == current},
+		Note:   "munshiji will move all your data to this folder and delete it from the old one. You'll be signed out and need to sign in again."}
+}
+
+// moveDataFolder moves everything to a new folder and signs the owner out; the login page says where the data went.
+func (s *Server) moveDataFolder(w http.ResponseWriter, r *http.Request, c *reqCtx) error {
+	if s.DataFolder == nil || s.DataFolder.Locked() {
+		return models.ErrForbidden
+	}
+	r.ParseForm()
+	to := strings.TrimSpace(r.PostFormValue("folder"))
+	err := s.DataFolder.Move(r.Context(), c.Login.ID, to)
+	switch {
+	case err == nil:
+	case errors.Is(err, models.ErrInvalid):
+		return s.drawerError(w, s.dataFolderDrawer(s.DataFolder.Path(), to), "folder", err)
+	default:
+		return err
+	}
+	s.setCookie(w, r, sessionCookie, "", -1)
+	s.setCookie(w, r, scopeCookie, "", -1)
+	return redirect(w, r, "/login?moved=1")
+}
+
+// pickFolder opens the OS dialog and answers with the folder choice fragment; a cancel changes nothing (204).
+// It is open before setup (step 1 of onboarding) and owner only after.
+func (s *Server) pickFolder(w http.ResponseWriter, r *http.Request) {
+	pick := func(w http.ResponseWriter, r *http.Request, _ *reqCtx) error {
+		if s.DataFolder == nil || s.DataFolder.Locked() || !s.canPick() {
+			return models.ErrNotFound
+		}
+		start := strings.TrimSpace(r.PostFormValue("folder"))
+		if start == "" {
+			start = s.DataFolder.Path()
+		}
+		path, ok, err := s.FolderPicker.Pick(r.Context(), "Choose the munshiji data folder", start)
+		switch {
+		case err != nil:
+			return err
+		case !ok:
+			w.WriteHeader(http.StatusNoContent)
+			return nil
+		}
+		fc := view.FolderChoice{Path: path, Pick: true, Go: r.PostFormValue("go")}
+		fc.Disabled = fc.Go != "" && filepath.Clean(path) == s.DataFolder.Path()
+		return s.block(w, http.StatusOK, "folderchoice", fc)
+	}
+	setUp, err := s.Auth.IsSetUp(r.Context())
+	switch {
+	case err != nil:
+		s.fail(w, r, err)
+	case setUp:
+		s.guarded(ownerOnly(pick))(w, r)
+	default:
+		if err := pick(w, r, nil); err != nil {
+			s.fail(w, r, err)
+		}
+	}
 }

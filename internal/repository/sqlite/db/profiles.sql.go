@@ -12,7 +12,7 @@ import (
 
 const getProfile = `-- name: GetProfile :one
 
-SELECT id, name, archived_at, created_at, updated_at FROM profiles WHERE id = ?
+SELECT id, name, archived_at, in_household, created_at, updated_at FROM profiles WHERE id = ?
 `
 
 // ULIDs: creation order
@@ -23,6 +23,7 @@ func (q *Queries) GetProfile(ctx context.Context, id string) (Profile, error) {
 		&i.ID,
 		&i.Name,
 		&i.ArchivedAt,
+		&i.InHousehold,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -51,7 +52,7 @@ func (q *Queries) InsertProfile(ctx context.Context, arg InsertProfileParams) er
 }
 
 const listProfiles = `-- name: ListProfiles :many
-SELECT id, name, archived_at, created_at, updated_at FROM profiles WHERE archived_at IS NULL OR ?1 = 1 ORDER BY id
+SELECT id, name, archived_at, in_household, created_at, updated_at FROM profiles WHERE archived_at IS NULL OR ?1 = 1 ORDER BY id
 `
 
 func (q *Queries) ListProfiles(ctx context.Context, includeArchived interface{}) ([]Profile, error) {
@@ -67,6 +68,7 @@ func (q *Queries) ListProfiles(ctx context.Context, includeArchived interface{})
 			&i.ID,
 			&i.Name,
 			&i.ArchivedAt,
+			&i.InHousehold,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 		); err != nil {
@@ -113,6 +115,24 @@ type SetProfileArchivedAtParams struct {
 
 func (q *Queries) SetProfileArchivedAt(ctx context.Context, arg SetProfileArchivedAtParams) (int64, error) {
 	result, err := q.exec(ctx, q.setProfileArchivedAtStmt, setProfileArchivedAt, arg.ArchivedAt, arg.UpdatedAt, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const setProfileInHousehold = `-- name: SetProfileInHousehold :execrows
+UPDATE profiles SET in_household = ?, updated_at = ? WHERE id = ?
+`
+
+type SetProfileInHouseholdParams struct {
+	InHousehold int64
+	UpdatedAt   string
+	ID          string
+}
+
+func (q *Queries) SetProfileInHousehold(ctx context.Context, arg SetProfileInHouseholdParams) (int64, error) {
+	result, err := q.exec(ctx, q.setProfileInHouseholdStmt, setProfileInHousehold, arg.InHousehold, arg.UpdatedAt, arg.ID)
 	if err != nil {
 		return 0, err
 	}

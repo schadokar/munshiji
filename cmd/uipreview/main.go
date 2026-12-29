@@ -32,6 +32,8 @@ const (
 type authPage struct {
 	Step                  int
 	Username, Next, Error string
+	Folder, Notice, Moved string // used by the real server only
+	Pick                  bool
 }
 
 type sess struct {
@@ -122,6 +124,9 @@ func (a *app) handler() http.Handler {
 	mux.HandleFunc("POST /settings/tags/archive", a.guarded(a.archiveTag))
 	mux.HandleFunc("POST /settings/categories", a.guarded(a.saveCategory))
 	mux.HandleFunc("POST /settings/categories/archive", a.guarded(a.archiveCategory))
+	mux.HandleFunc("POST /settings/kinds", a.settingsGuard(true, a.saveKind))
+	mux.HandleFunc("POST /settings/kinds/archive", a.settingsGuard(true, a.archiveKind))
+	mux.HandleFunc("POST /settings/kinds/delete", a.settingsGuard(true, a.deleteKind))
 	mux.HandleFunc("POST /settings/logins", a.settingsGuard(true, a.addLogin))
 	mux.HandleFunc("POST /settings/logins/reset", a.settingsGuard(true, a.resetLogin))
 	mux.HandleFunc("POST /settings/logins/remove", a.settingsGuard(true, a.removeLogin))
@@ -253,11 +258,11 @@ type scopeOpt struct {
 
 // shellPage is what every signed-in page renders with; later pages add their own fields.
 type shellPage struct {
-	Solo                                                                                 bool // single-profile Scope (templates hide owners)
-	Title, Path, Here, Flash, ScopeName, CheckinHref, Initials, For, Version, LastBackup string
-	Nav                                                                                  []navItem
-	Scopes                                                                               []scopeOpt
-	Profiles                                                                             []fixtures.Profile
+	Solo                                                                                           bool // single-profile Scope (templates hide owners)
+	Title, Path, Here, Flash, ScopeName, CheckinHref, Initials, Username, For, Version, LastBackup string
+	Nav                                                                                            []navItem
+	Scopes                                                                                         []scopeOpt
+	Profiles                                                                                       []fixtures.Profile
 }
 
 // currentScope reads the scope cookie; anything unknown or archived means Household.
@@ -272,7 +277,7 @@ func currentScope(r *http.Request) (slug, name string) {
 
 func newShell(r *http.Request, user string) shellPage {
 	slug, name := currentScope(r)
-	sp := shellPage{Path: r.URL.Path, Here: r.URL.Path, ScopeName: name, Nav: nav, Initials: strings.ToUpper(user[:min(2, len(user))]),
+	sp := shellPage{Path: r.URL.Path, Here: r.URL.Path, ScopeName: name, Nav: nav, Username: user, Initials: strings.ToUpper(user[:min(2, len(user))]),
 		CheckinHref: "/checkins/new", Version: versionLabel(), LastBackup: "today 09:12", Profiles: fixtures.ActiveProfiles()}
 	if slug != "household" {
 		sp.Solo = true

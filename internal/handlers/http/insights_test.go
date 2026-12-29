@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/PuerkitoBio/goquery"
+	"github.com/schadokar/munshiji/internal/models"
 )
 
 // insightsEnv is the seeded household plus one ₹20,000 commitment, so essentials are ₹20,000 a month.
@@ -162,7 +163,7 @@ func TestInsights_T81_03_Emergency(t *testing.T) {
 	if got := strings.Join(targets(), " / "); got != "6 mo | ₹1.2 L | ✓ covered / 12 mo | ₹2.4 L | ✓ covered" {
 		t.Errorf("targets = %q", got)
 	}
-	if got := d.Find(card + `[data-testid=insight-target] [title]`).First().AttrOr("title", ""); !strings.Contains(got, "1,20,000") {
+	if got := d.Find(card+`[data-testid=insight-target] [title]`).First().AttrOr("title", ""); !strings.Contains(got, "1,20,000") {
 		t.Errorf("need title = %q", got)
 	}
 	if got := note("savings"); got != "last 3 months" {
@@ -234,5 +235,32 @@ func TestInsights_T81_04_Scope(t *testing.T) {
 	// Priya has no commitments, so her future needs are zero while the household's are not
 	if got := text(d, `[data-testid=insight-need]`); !strings.Contains(got, "₹0") {
 		t.Errorf("Priya's today = %q", got)
+	}
+}
+
+// T-91.1: the clock is in March but the last check-in is February, so MoM is Feb vs Jan, not a flat March.
+// T-91.5: Priya checked in only in January; the household ends at February with her January balance carried.
+func TestInsights_T91_01_EndMonth(t *testing.T) {
+	e := insightsEnv(t)
+	card := `[data-testid=insight-networth]`
+	d, _ := e.page("/insights")
+	if got := d.Find(card+` .muted [title]`).First().AttrOr("title", ""); !strings.Contains(got, "1,01,000") {
+		t.Errorf("Sir MoM = %q, card %q", got, text(d, card+` .muted`))
+	}
+	if _, err := e.deps.Checkins.Create(t.Context(), models.Checkin{ProfileID: e.priya.ID, CheckedOn: "2027-01-31",
+		Balances: []models.CheckinBalance{{AccountID: e.acc["SBI Savings"], Amount: rupees(300000)}}}); err != nil {
+		t.Fatal(err)
+	}
+	d, _ = e.page("/insights")
+	if got := d.Find(card+` .muted [title]`).First().AttrOr("title", ""); !strings.Contains(got, "1,01,000") {
+		t.Errorf("household MoM = %q", got)
+	}
+	if got := d.Find(card+` .big`).AttrOr("title", ""); !strings.Contains(got, "22,69,000") { // −25,69,000 + 3,00,000
+		t.Errorf("household net worth = %q", got)
+	}
+	e.get("/scope?to=" + string(e.priya.ID))
+	d, _ = e.page("/insights")
+	if got := d.Find(card+` .big`).AttrOr("title", ""); !strings.Contains(got, "3,00,000") || d.Find(card+` .muted [title]`).Length() != 0 {
+		t.Errorf("Priya net worth = %q, card %q", got, text(d, card+` .muted`))
 	}
 }

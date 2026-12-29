@@ -9,6 +9,9 @@ type Kind struct {
 	Class          string // cash | investment | loan | receivable
 	Catalogue      string // optional: bank | brokerage | mf (D-055)
 	RequiresParent string // optional: kind id of the parent account, e.g. brokerage
+	AssetClass     string // optional (D-143): equity | intl_equity | debt | gold | cash; "" = none
+	Source         string // pack | user (D-147): pack kinds are read-only; "" in the YAML pack
+	Archived       bool   // D-147: left out of "+ Account", existing accounts keep working
 }
 
 // Category is an income or expense category (D-030). Pack seeds have no ID.
@@ -26,11 +29,5 @@ type Pack struct {
 	Kinds        []Kind
 	Categories   []Category
 	Tags         []string
-}
-
-// Overlay is the user's file layered over the pack (D-010): kinds to add or
-// replace (same id) and kind ids to remove.
-type Overlay struct {
-	Kinds       []Kind
-	RemoveKinds []string
+	MFCategories map[string]string // catalogue category -> asset class (D-143)
 }

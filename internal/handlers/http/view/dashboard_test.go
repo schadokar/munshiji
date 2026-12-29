@@ -42,20 +42,16 @@ func TestDelta(t *testing.T) {
 	}
 }
 
-func TestSankeyCentreLabelWithWithdrawals(t *testing.T) { // the centre is what flows through: income, plus withdrawals when there are any
-	sinks := []FlowLine{{"Rent", 7500000, "spending"}, {"Invested", 7500000, "invested"}}
-	with, _ := BuildSankey([]Line{{"Salary", 10000000}, {WithdrawalsSource, 5000000}}, sinks)
-	if got := with.Nodes[0].Label; got != "Income + withdrawals ₹1.5 L" {
+func TestSankeyCentreLabel(t *testing.T) { // the centre is Money in, whatever the sources (D-139)
+	sinks := []FlowLine{{"EMI", 7500000, "loans"}, {"Invested", 7500000, "invested"}}
+	d, _ := BuildSankey([]Line{{"Salary", 10000000}, {"Withdrawals", 5000000}}, sinks)
+	if got := d.Nodes[0].Label; got != "Money in ₹1.5 L" {
 		t.Errorf("centre label %q", got)
 	}
-	for _, n := range with.Nodes {
-		if n.Name == "Rent" && !strings.Contains(n.Label, "· 50%") {
+	for _, n := range d.Nodes {
+		if n.Name == "EMI" && !strings.Contains(n.Label, "· 50%") {
 			t.Errorf("shares are against the whole centre: %q", n.Label)
 		}
-	}
-	without, _ := BuildSankey([]Line{{"Salary", 15000000}}, sinks)
-	if got := without.Nodes[0].Label; got != "Income ₹1.5 L" {
-		t.Errorf("centre label %q", got)
 	}
 }
 
@@ -109,5 +105,16 @@ func TestBalanceDelta(t *testing.T) {
 		if got, cls := BalanceDelta(c.cur, c.prev, c.up); got != c.text || cls != c.cls {
 			t.Errorf("BalanceDelta(%d,%d) = %q %q, want %q %q", c.cur, c.prev, got, cls, c.text, c.cls)
 		}
+	}
+}
+
+// T-92.21: the centre node is grey, not black; flow colours stay.
+func TestSankeyCentreColour(t *testing.T) {
+	d, _ := BuildSankey([]Line{{"Salary", 100}}, []FlowLine{{"Invested", 100, "invested"}})
+	if got := d.Nodes[0].Colour; got != "#71717a" {
+		t.Errorf("centre colour %q", got)
+	}
+	if d.Nodes[1].Colour != "#34d399" || d.Nodes[2].Colour != "#818cf8" {
+		t.Errorf("flow colours changed: %q %q", d.Nodes[1].Colour, d.Nodes[2].Colour)
 	}
 }

@@ -10,7 +10,7 @@ test('C-06 changing a balance updates the Live panel after ~300 ms', async ({ pa
   const before = {
     assets: rupees(await live(page, 'assets').innerText()),
     networth: rupees(await live(page, 'networth').innerText()),
-    spent: rupees(await live(page, 'spent').innerText()),
+    moneyout: rupees(await live(page, 'moneyout').innerText()),
   };
   const hdfc = page.getByLabel('HDFC Savings', { exact: true });
   const current = rupees(await hdfc.inputValue());
@@ -18,7 +18,7 @@ test('C-06 changing a balance updates the Live panel after ~300 ms', async ({ pa
 
   await expect.poll(async () => rupees(await live(page, 'assets').innerText())).toBe(before.assets + 10000);
   expect(rupees(await live(page, 'networth').innerText())).toBe(before.networth + 10000);
-  expect(rupees(await live(page, 'spent').innerText())).toBe(before.spent - 10000);
+  expect(rupees(await live(page, 'moneyout').innerText())).toBe(before.moneyout - 10000);
   // the untracked line is hidden while transactions are off (D-121)
 });
 
@@ -156,7 +156,7 @@ test('T-40.4 account kind icons render at 14px and inherit the label colour', as
   await expect(ic.locator('use')).toHaveAttribute('href', /^\/static\/icons\.svg#i-/);
 });
 
-test('T-44.5 the Contributions (i) shows on hover, pins on click without collapsing, closes on Esc or outside click; Spent still works after a swap', async ({ page }) => {
+test('T-44.5 the Contributions (i) shows on hover, pins on click without collapsing, closes on Esc or outside click; Money out still works after a swap', async ({ page }) => {
   await page.goto(form());
   await htmxIdle(page);
   const sec = page.locator('#s4');
@@ -178,9 +178,9 @@ test('T-44.5 the Contributions (i) shows on hover, pins on click without collaps
 
   await page.getByLabel('HDFC Savings', { exact: true }).fill('5,00,000');
   await htmxIdle(page);
-  const spent = page.getByRole('button', { name: 'About Spent' });
+  const spent = page.getByRole('button', { name: 'About Money out' });
   await spent.click();
-  await expect(page.getByRole('tooltip').filter({ hasText: 'untracked = spent' })).toBeVisible();
+  await expect(page.getByRole('tooltip').filter({ hasText: 'Money out = money in' })).toBeVisible();
 });
 
 test('T-46.7 "+ add entry" adds an amount + date row; the account subtotal and the Live panel follow what is typed', async ({ page }) => {

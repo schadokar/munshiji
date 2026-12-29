@@ -49,7 +49,7 @@ type ProfileStore struct{ db *sql.DB }
 func NewProfileStore(db *sql.DB) *ProfileStore { return &ProfileStore{db} }
 
 func toProfile(r gen.Profile) models.Profile {
-	p := models.Profile{ID: models.ID(r.ID), Name: r.Name, Archived: r.ArchivedAt.Valid}
+	p := models.Profile{ID: models.ID(r.ID), Name: r.Name, Archived: r.ArchivedAt.Valid, InHousehold: r.InHousehold == 1}
 	if r.ArchivedAt.Valid {
 		p.ArchivedAt = parseTS(r.ArchivedAt.String)
 	}
@@ -80,6 +80,11 @@ func (s *ProfileStore) CreateProfile(ctx context.Context, p models.Profile, now 
 
 func (s *ProfileStore) RenameProfile(ctx context.Context, id models.ID, name string, now time.Time) error {
 	n, err := gen.New(s.db).RenameProfile(ctx, gen.RenameProfileParams{Name: name, UpdatedAt: ts(now), ID: string(id)})
+	return one(n, err, "profile")
+}
+
+func (s *ProfileStore) SetProfileInHousehold(ctx context.Context, id models.ID, in bool, now time.Time) error {
+	n, err := gen.New(s.db).SetProfileInHousehold(ctx, gen.SetProfileInHouseholdParams{InHousehold: flag(in), UpdatedAt: ts(now), ID: string(id)})
 	return one(n, err, "profile")
 }
 

@@ -44,7 +44,29 @@ func applySchema(db *sql.DB) error {
 	if err := addMilestone(db); err != nil {
 		return err
 	}
-	return rebuildCatalogue(db)
+	if err := addInHousehold(db); err != nil {
+		return err
+	}
+	if err := rebuildCatalogue(db); err != nil {
+		return err
+	}
+	return addCatalogueCategory(db)
+}
+
+// addCatalogueCategory adds catalogue_items.scheme_type and category to a database made before step 95 (D-143); old rows stay NULL.
+func addCatalogueCategory(db *sql.DB) error {
+	for _, col := range []string{"scheme_type", "category"} {
+		var n int
+		if err := db.QueryRow(`SELECT count(*) FROM pragma_table_info('catalogue_items') WHERE name = ?`, col).Scan(&n); err != nil {
+			return err
+		}
+		if n == 0 {
+			if _, err := db.Exec(`ALTER TABLE catalogue_items ADD COLUMN ` + col + ` TEXT`); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // rebuildCatalogue gives a database made before D-136 the source column and the stock type: SQLite cannot
@@ -94,6 +116,16 @@ func addMilestone(db *sql.DB) error {
 		return err
 	}
 	_, err := db.Exec(`ALTER TABLE goals ADD COLUMN milestone_amount INTEGER CHECK (milestone_amount > 0 AND milestone_amount < target_amount)`)
+	return err
+}
+
+// addInHousehold adds profiles.in_household to a database made before step 93 (D-141); existing profiles stay included.
+func addInHousehold(db *sql.DB) error {
+	var n int
+	if err := db.QueryRow(`SELECT count(*) FROM pragma_table_info('profiles') WHERE name = 'in_household'`).Scan(&n); err != nil || n > 0 {
+		return err
+	}
+	_, err := db.Exec(`ALTER TABLE profiles ADD COLUMN in_household INTEGER NOT NULL DEFAULT 1 CHECK (in_household IN (0,1))`)
 	return err
 }
 

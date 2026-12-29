@@ -113,7 +113,7 @@ type CreateAccountInput struct {
 
 func (s *Service) CreateAccount(ctx context.Context, in CreateAccountInput) (models.Account, error) {
 	kind, err := s.packs.Kind(in.Kind)
-	if err != nil {
+	if err != nil || kind.Archived {
 		return models.Account{}, invalid("unknown account kind %q", in.Kind)
 	}
 	name, err := s.accountName(ctx, kind, in.Name, in.CatalogueItemID)

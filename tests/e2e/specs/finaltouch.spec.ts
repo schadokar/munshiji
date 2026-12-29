@@ -47,12 +47,12 @@ test('Reports columns have an (i): a click pins the formula open, a click elsewh
   await expect(tip).toBeHidden();
   await btn.click();
   await expect(tip).toBeVisible();
-  await expect(tip).toContainText('Cash left = income + withdrawals');
+  await expect(tip).toContainText('Cash left = cash now');
   await page.screenshot({ path: 'test-results/report-info.png' });
   await page.locator('h1').click();
   await expect(tip).toBeHidden();
-  await page.locator('[data-testid=sum-head] button.info[aria-label="About Expenses"]').click();
-  await expect(page.locator('#tip-rep-expenses')).toContainText('credit card spends included');
+  await page.locator('[data-testid=sum-head] button.info[aria-label="About Money out"]').click();
+  await expect(page.locator('#tip-rep-out')).toContainText('Money out = Money in');
   // no popover is clipped by the table card
   const card = (await page.locator('.tablecard').first().boundingBox())!;
   for (const b of await page.locator('[data-testid=sum-head] button.info').all()) {

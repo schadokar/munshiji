@@ -21,55 +21,75 @@
 </div>
 
 <div class="kpis">
-  {{range .BalanceKPIs}}{{template "kpi" .}}{{end}}
+  {{with .BalanceKPIs}}{{$nw := index . 0}}
+  <section class="card kpigroup{{with $nw.Tone}} tone-{{.}}{{end}}" aria-label="What you have">
+    <div class="kpi lead">{{template "kpi-body" $nw}}</div>
+    {{range slice . 1}}<div class="kpi">{{template "kpi-body" .}}</div>{{end}}
+  </section>
+  {{end}}
   {{if .HasData}}
-  {{range .KPIs}}{{template "kpi" .}}{{end}}
-  <div class="card kpi"><div class="label"><i class="sq" style="background:var(--cash)"></i>{{icon "piggy-bank"}}Savings rate</div>
-    <div class="value" data-testid="kpi-rate">{{.SavingsRate}}%</div>
-    <div class="delta muted">(invested + added to cash) ÷ income</div></div>
+  <section class="card kpigroup" aria-label="This month">
+    <div class="kpi lead"><div class="label"><i class="sq" style="background:var(--cash)"></i>{{icon "piggy-bank"}}Savings rate</div>
+      <div class="value" data-testid="kpi-rate">{{.SavingsRate}}%</div>
+      {{with .RateDelta}}<div class="delta {{$.RateDeltaClass}}" data-testid="kpi-rate-delta">{{.}}</div>{{end}}
+      <div class="delta muted">(invested + cash left) ÷ money in</div></div>
+    {{range .KPIs}}<div class="kpi">{{template "kpi-body" .}}</div>{{end}}
+  </section>
   {{end}}
 </div>
 
 <div class="dashgrid">
-<div class="dashmain">
 {{if .HasData}}
-<div class="card">
+<div class="card funnelcard">
   <div class="funnel-head"><h3>{{icon "funnel"}}Where the money went</h3><span class="muted" data-testid="funnel-note">{{.FunnelNote}}</span></div>
   {{if .Sankey}}
   <div id="sankey" role="img" aria-label="Cash-flow funnel"></div>
   <script type="application/json" id="sankey-data">{{.Sankey}}</script>
-  {{if txOn}}<p class="muted funnel-note"><i class="sq" style="background:var(--untracked)"></i> Untracked = spending worked out from balances but not matched to any transaction</p>{{end}}
   {{else}}
   <p class="warning" data-testid="dash-warning" role="alert">{{.Warning}} <a href="{{.WarningHref}}">Open the check-in →</a></p>
   {{end}}
 </div>
 {{else}}
-<div class="card" data-testid="dash-empty">
+<div class="card funnelcard" data-testid="dash-empty">
   <img class="mascot" src="/static/img/mascot.webp" alt="" width="96" height="96">
   <h3>No check-in for {{.Month}}</h3>
   <p class="muted">The funnel appears once someone checks in for this month.</p>
   <p><a class="btn" href="{{.CheckinHref}}">Start check-in</a></p>
 </div>
 {{end}}
-  <div class="card">
-    <h3 class="cardtitle">{{icon "chart-line"}}Net worth trend (12 months)</h3>
-    <div id="nwchart" role="img" aria-label="Net worth, assets and liabilities, 12 months"></div>
-    <script type="application/json" id="nw-data">{{.NWSeries}}</script>
+{{with .AssetMix}}
+<div class="card mixcard" data-testid="asset-mix">
+  <h3 class="cardtitle">{{icon "chart-pie"}}Asset mix<span class="muted"> · latest check-in</span></h3>
+  <div class="mixbody">
+    <div id="mixchart" role="img" aria-label="Asset mix by class"></div>
+    <script type="application/json" id="mix-data">{{.Donut}}</script>
+    <ul class="mixlegend">
+      {{range .Slices}}<li><details data-class="{{.Class}}" data-testid="mix-{{.Class}}">
+        <summary data-testid="mix-row"><i class="sq" style="background:{{.Colour}}"></i>{{.Name}} · {{inr .Total}} · {{.Pct}}%</summary>
+        <ul class="mixaccts">{{range .Holdings}}<li data-testid="mix-acct"><span>{{.Name}}</span><span>{{inr .Value}}{{if .SetClass}} <a href="/accounts" data-testid="set-class" hx-get="/accounts/{{.ID}}/edit" hx-target="#drawer-body">Set class</a>{{end}}</span></li>{{end}}</ul>
+      </details></li>{{end}}
+    </ul>
   </div>
+  {{if .LeftOut}}<p class="muted" data-testid="mix-leftout">{{.LeftOut}} left out: no rate yet</p>{{end}}
 </div>
-<aside>
-  <div class="card">
-    <div class="goalhead"><h3>{{icon "target"}}Goals</h3><a class="muted" href="/goals">All goals →</a></div>
-    {{range .Goals}}
-    <div class="gitem" data-testid="goal">
-      <div class="gtop"><span class="gname">{{.Name}}</span><span>{{.Pct}}%</span></div>
-      <div class="bar"><i style="width:{{.Pct}}%{{if .Done}};background:var(--income){{end}}"></i></div>
-      <div class="muted">{{inrShort .Current}} of {{inrShort .Target}} · {{if .Done}}achieved{{else if .Date}}{{.Date}}{{else}}no target date{{end}} · {{.Members}}</div>
-    </div>
-    {{else}}<p class="empty">No goals for this Scope.</p>{{end}}
+{{end}}
+<div class="card trendcard">
+  <h3 class="cardtitle">{{icon "chart-line"}}Net worth trend (12 months)</h3>
+  <div id="nwchart" role="img" aria-label="Net worth, assets and liabilities, 12 months"></div>
+  <script type="application/json" id="nw-data">{{.NWSeries}}</script>
+</div>
+<div class="card goalscard">
+  <div class="goalhead"><h3>{{icon "target"}}Goals</h3><a class="muted" href="/goals">All goals →</a></div>
+  {{range .Goals}}
+  <div class="gitem" data-testid="goal">
+    <div class="gtop"><span class="gname">{{.Name}}</span><span>{{.Pct}}%</span></div>
+    <div class="bar"><i style="width:{{.Pct}}%;background:{{.Colour}}"></i></div>
+    <div class="muted">{{inrShort .Current}} of {{inrShort .Target}} · {{if .Done}}achieved{{else if .Date}}{{.Date}}{{else}}no target date{{end}} · {{.Members}}</div>
   </div>
-</aside>
+  {{else}}<p class="empty">No goals for this Scope.</p>{{end}}
 </div>
+</div>
+<script src="/static/vendor/echarts.min.js" defer></script>
 <script src="/static/js/charts.js" defer></script>
 {{end}}
 {{end}}
