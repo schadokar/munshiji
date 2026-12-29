@@ -18,9 +18,8 @@
   });
   // A select[data-nav] opens the URL in its value.
   document.addEventListener("change", (e) => { if (e.target.matches("select[data-nav]")) location = e.target.value; });
-  // Phones: menus are bottom sheets; a tap on the scrim (the details itself) or outside closes them.
+  // A click outside closes open menus (on phones also the scrim, i.e. the details itself).
   document.addEventListener("click", (e) => {
-    if (!matchMedia("(max-width:640px)").matches) return;
     document.querySelectorAll("details.dd[open],details.more[open]").forEach((d) => { if (e.target === d || !d.contains(e.target)) d.open = false; });
   });
 })();

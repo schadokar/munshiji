@@ -118,7 +118,7 @@ test('L-09 signing out ends the session; the Back button shows no data', async (
   await page.fill('input[name=password]', 'correct-horse-1');
   await page.locator('button[type=submit]').click();
   await expect(page.locator('[data-testid="kpi-money-in"]')).toBeVisible();
-  await page.locator('[data-testid="avatar"]').click();
+  await page.locator('[data-testid="account-block"] summary').click(); // desktop: sidebar account block (D-149)
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page).toHaveURL(/\/login/);
   await page.goBack();
