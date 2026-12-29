@@ -22,7 +22,15 @@ type Category struct {
 	Uses       int
 }
 
+// AccountKind is a row of Settings > Account kinds; Uses > 0 locks nature, class and asset class.
+type AccountKind struct {
+	Label, Nature, Class, AssetClass string
+	Builtin, Archived                bool
+	Uses                             int
+}
+
 var (
+	kinds      []AccountKind
 	setMu      sync.RWMutex
 	profiles   []Profile
 	tags       []Tag
@@ -37,6 +45,12 @@ func ResetSettings() {
 	profiles = []Profile{{Name: "Self", ID: "self"}, {Name: "Spouse", ID: "spouse"}, {Name: "Mom", ID: "mom"},
 		{Name: "Dad", ID: "dad", Archived: true, ArchivedOn: "Mar 2026"}}
 	tags = []Tag{{Name: "salary account"}, {Name: "travel"}, {Name: "retirement"}, {Name: "emergency"}}
+	kinds = []AccountKind{
+		{Label: "Savings account", Nature: "asset", Class: "cash", Builtin: true}, {Label: "Credit card", Nature: "liability", Class: "cash", Builtin: true},
+		{Label: "Mutual fund", Nature: "asset", Class: "investment", Builtin: true}, {Label: "Home loan", Nature: "liability", Class: "loan", Builtin: true},
+		{Label: "Money lent", Nature: "asset", Class: "receivable", Builtin: true},
+		{Label: "Crypto wallet", Nature: "asset", Class: "investment", AssetClass: "equity", Uses: 1}, {Label: "Bullion", Nature: "asset", Class: "investment", AssetClass: "gold"},
+	}
 	categories = nil
 	for _, c := range []struct {
 		name string
@@ -316,4 +330,93 @@ func uniqueID(base string, taken func(string) bool) string {
 		id = base + "-" + strconv.Itoa(n)
 	}
 	return id
+}
+
+// ---- account kinds
+
+func AllKinds() []AccountKind {
+	setMu.RLock()
+	defer setMu.RUnlock()
+	return append([]AccountKind(nil), kinds...)
+}
+
+func kindIndex(label string) int {
+	for i, k := range kinds {
+		if k.Label == label {
+			return i
+		}
+	}
+	return -1
+}
+
+// checkKind applies the add and edit rules; old is the label being edited ("" when adding).
+func checkKind(old string, k AccountKind) error {
+	switch {
+	case k.Label == "":
+		return errors.New("Label is required.")
+	case k.Nature == "liability" && k.Class != "cash" && k.Class != "loan":
+		return errors.New("a liability must be cash or loan")
+	case k.Class == "receivable" && k.Nature != "asset":
+		return errors.New("receivable must be an asset")
+	}
+	for _, o := range kinds {
+		if !o.Archived && o.Label != old && strings.EqualFold(o.Label, k.Label) {
+			return errors.New("This kind already exists.")
+		}
+	}
+	return nil
+}
+
+func AddKind(k AccountKind) error {
+	k.Label = strings.TrimSpace(k.Label)
+	setMu.Lock()
+	defer setMu.Unlock()
+	if err := checkKind("", k); err != nil {
+		return err
+	}
+	kinds = append(kinds, k)
+	return nil
+}
+
+// EditKind changes the label always, and the rest only while no account uses the kind.
+func EditKind(old string, k AccountKind) error {
+	k.Label = strings.TrimSpace(k.Label)
+	setMu.Lock()
+	defer setMu.Unlock()
+	i := kindIndex(old)
+	if i < 0 || kinds[i].Builtin {
+		return errors.New("Unknown kind.")
+	}
+	if err := checkKind(old, k); err != nil {
+		return err
+	}
+	if kinds[i].Uses > 0 && (k.Nature != kinds[i].Nature || k.Class != kinds[i].Class || k.AssetClass != kinds[i].AssetClass) {
+		return errors.New("accounts use this kind, so its nature, class and asset class are locked")
+	}
+	kinds[i].Label, kinds[i].Nature, kinds[i].Class, kinds[i].AssetClass = k.Label, k.Nature, k.Class, k.AssetClass
+	return nil
+}
+
+func SetKindArchived(label string, archived bool) error {
+	setMu.Lock()
+	defer setMu.Unlock()
+	if i := kindIndex(label); i >= 0 && !kinds[i].Builtin {
+		kinds[i].Archived = archived
+		return nil
+	}
+	return errors.New("Unknown kind.")
+}
+
+func DeleteKind(label string) error {
+	setMu.Lock()
+	defer setMu.Unlock()
+	i := kindIndex(label)
+	switch {
+	case i < 0 || kinds[i].Builtin:
+		return errors.New("Unknown kind.")
+	case kinds[i].Uses > 0:
+		return errors.New("accounts use this kind; archive it instead")
+	}
+	kinds = append(kinds[:i], kinds[i+1:]...)
+	return nil
 }

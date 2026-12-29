@@ -11,9 +11,9 @@ type SetMenu struct {
 // SetRow is one line of the Profiles, Tags and Categories lists. EditHref opens the edit drawer;
 // the archive button posts Hidden to ArchiveAction; HouseholdAction (profiles only, "" = none) does the same for Include/Exclude.
 type SetRow struct {
-	Name, Icon, Meta, EditHref, ArchiveAction, HouseholdAction string
-	Archived, Excluded                                         bool
-	Hidden                                                     []Pair
+	Name, Icon, Meta, EditHref, ArchiveAction, HouseholdAction, DeleteAction string
+	Archived, Excluded, Builtin                                              bool // Builtin: a pack kind, no controls
+	Hidden                                                                   []Pair
 }
 
 type LoginRow struct {
@@ -40,7 +40,7 @@ type BackupInfo struct {
 	FolderLocked         bool
 }
 
-type MarketInfo struct{ Market, Currency, Pack, Catalogue, App, Overlay string }
+type MarketInfo struct{ Market, Currency, Pack, Catalogue, App string }
 
 // SettingsPage is the Settings shell plus one section's content.
 type SettingsPage struct {
@@ -61,6 +61,18 @@ type SettingsDrawer struct {
 	ShowName, ShowType, ShowUsername, ShowPassword                              bool
 	Errors                                                                      map[string]string
 	Folder                                                                      *FolderChoice // the data folder drawer (D-138)
+	Kind                                                                        *KindForm     // the account kind drawer (D-147)
+}
+
+// KindForm is the selects of the account kind drawer; Locked disables them while accounts use the kind.
+type KindForm struct {
+	Locked  bool
+	Selects []KindSelect
+}
+
+type KindSelect struct {
+	Name, Label, Value string
+	Opts               []Pair
 }
 
 // FolderChoice is the data folder shown as its name (full path on hover) plus the hidden field a pick fills.

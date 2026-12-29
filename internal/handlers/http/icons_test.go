@@ -264,7 +264,7 @@ func TestIcons_T41_05_GoalsSettingsLoans(t *testing.T) {
 		t.Error("archived goals must have no icon")
 	}
 	d, _ = e.page("/settings/profiles")
-	want := map[string]string{"mylogin": "user-round", "profiles": "users", "tags": "tag", "categories": "shapes", "logins": "key-round",
+	want := map[string]string{"mylogin": "user-round", "profiles": "users", "tags": "tag", "categories": "shapes", "kinds": "landmark", "logins": "key-round",
 		"backup": "database-backup", "market": "globe"}
 	for _, a := range d.Find(".setnav a").EachIter() {
 		if k := a.AttrOr("data-key", ""); hrefOf(a) != "/static/icons.svg#i-"+want[k] {

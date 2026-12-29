@@ -27,6 +27,7 @@ const maxUpload = 200 << 20 // a restore file may be at most 200 MB
 
 var settingsMenu = []view.SetMenu{
 	{Key: "mylogin", Icon: "user-round", Label: "My login"}, {Key: "profiles", Icon: "users", Label: "Profiles"}, {Key: "tags", Icon: "tag", Label: "Tags"}, {Key: "categories", Icon: "shapes", Label: "Categories"},
+	{Key: "kinds", Icon: "landmark", Label: "Account kinds", OwnerOnly: true},
 	{Key: "logins", Icon: "key-round", Label: "Logins", OwnerOnly: true, Divider: true}, {Key: "backup", Icon: "database-backup", Label: "Backup & data", OwnerOnly: true},
 	{Key: "market", Icon: "globe", Label: "Market", Divider: true},
 }
@@ -177,6 +178,12 @@ func (s *Server) renderSettings(w http.ResponseWriter, r *http.Request, c *reqCt
 			pg.Rows = append(pg.Rows, view.SetRow{Name: ct.Name, Icon: iconOf(ct.Name), Meta: meta, Archived: ct.Archived, EditHref: "/settings/drawer?kind=category&type=" + ct.Type + "&id=" + string(ct.ID),
 				ArchiveAction: "/settings/categories/archive", Hidden: []view.Pair{{K: "id", V: string(ct.ID)}, {K: "type", V: ct.Type}}})
 		}
+	case "kinds":
+		pg.Heading, pg.AddLabel, pg.AddHref = "Account kinds", "+ Add kind", "/settings/drawer?kind=kind"
+		pg.Note = "Built-in kinds come with the India pack. Your own kinds can be renamed any time; nature, class and asset class lock once an account uses the kind. Archived kinds are not offered for new accounts."
+		if pg.Rows, err = s.kindRows(r); err != nil {
+			return err
+		}
 	case "logins":
 		pg.Heading = "Logins"
 		logins, err := s.Auth.ListLogins(ctx, c.Login.ID)
@@ -218,9 +225,8 @@ func (s *Server) renderSettings(w http.ResponseWriter, r *http.Request, c *reqCt
 			return err
 		}
 		pk := s.Market.Pack()
-		pg.Market = view.MarketInfo{Market: "India", Currency: string(pk.BaseCurrency) + " (₹) · Indian digit grouping", Pack: "in.yaml (embedded) + your overlay",
-			Catalogue: "version " + cv + " · banks, brokerages, mutual funds (Direct + Growth)", App: s.versionLabel(),
-			Overlay: s.DataDir + string(os.PathSeparator) + "overlay.yaml"}
+		pg.Market = view.MarketInfo{Market: "India", Currency: string(pk.BaseCurrency) + " (₹) · Indian digit grouping", Pack: "in.yaml (embedded)",
+			Catalogue: "version " + cv + " · banks, brokerages, mutual funds (Direct + Growth)", App: s.versionLabel()}
 	}
 	if edit != nil {
 		edit(&pg)
@@ -354,6 +360,14 @@ func (s *Server) settingsDrawer(w http.ResponseWriter, r *http.Request, c *reqCt
 			if !found {
 				return models.ErrNotFound
 			}
+		}
+	case "kind":
+		if !c.Login.IsOwner {
+			return models.ErrForbidden
+		}
+		var err error
+		if d, err = s.kindDrawer(r, q.Get("id")); err != nil {
+			return err
 		}
 	case "login", "reset":
 		if !c.Login.IsOwner {
@@ -599,7 +613,7 @@ func attachment(w http.ResponseWriter, name string, b []byte) {
 	w.Write(b)
 }
 
-// downloadBackup is "Backup now" (D-018): a database snapshot, the overlay file and a manifest.
+// downloadBackup is "Backup now" (D-018): a database snapshot and a manifest.
 func (s *Server) downloadBackup(w http.ResponseWriter, r *http.Request, c *reqCtx) error {
 	var buf bytes.Buffer
 	name, err := s.Backup.WriteBackup(r.Context(), c.Login.ID, &buf)

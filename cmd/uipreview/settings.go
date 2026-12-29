@@ -27,11 +27,12 @@ type settingsView struct {
 
 var menu = []view.SetMenu{
 	{Key: "mylogin", Label: "My login"}, {Key: "profiles", Label: "Profiles"}, {Key: "tags", Label: "Tags"}, {Key: "categories", Label: "Categories"},
+	{Key: "kinds", Label: "Account kinds", OwnerOnly: true},
 	{Key: "logins", Label: "Logins", OwnerOnly: true, Divider: true}, {Key: "backup", Label: "Backup & data", OwnerOnly: true},
 	{Key: "market", Label: "Market", Divider: true},
 }
 
-var ownerOnly = map[string]bool{"logins": true, "backup": true}
+var ownerOnly = map[string]bool{"kinds": true, "logins": true, "backup": true}
 
 func (a *app) isOwner(user string) bool {
 	a.mu.Lock()
@@ -166,6 +167,22 @@ func (a *app) renderSettings(w http.ResponseWriter, r *http.Request, user string
 				EditHref:      "/settings/drawer?kind=category&type=" + c.Type + "&name=" + url.QueryEscape(c.Name),
 				ArchiveAction: "/settings/categories/archive", Hidden: []view.Pair{{K: "name", V: c.Name}, {K: "type", V: c.Type}}})
 		}
+	case "kinds":
+		pg.Heading, pg.AddLabel, pg.AddHref = "Account kinds", "+ Add kind", "/settings/drawer?kind=kind"
+		pg.Note = "Built-in kinds come with the India pack. Your own kinds can be renamed any time; nature, class and asset class lock once an account uses the kind. Archived kinds are not offered for new accounts."
+		for _, k := range fixtures.AllKinds() {
+			row := view.SetRow{Name: k.Label, Meta: strings.ToUpper(k.Nature[:1]) + k.Nature[1:] + " · " + k.Class, Archived: k.Archived, Builtin: k.Builtin}
+			if !k.Builtin {
+				row.Hidden = []view.Pair{{K: "label", V: k.Label}}
+				row.EditHref, row.ArchiveAction = "/settings/drawer?kind=kind&label="+url.QueryEscape(k.Label), "/settings/kinds/archive"
+				if k.Uses > 0 {
+					row.Meta += " · in use"
+				} else {
+					row.DeleteAction = "/settings/kinds/delete"
+				}
+			}
+			pg.Rows = append(pg.Rows, row)
+		}
 	case "logins":
 		pg.Heading = "Logins"
 		a.mu.Lock()
@@ -188,8 +205,7 @@ func (a *app) renderSettings(w http.ResponseWriter, r *http.Request, user string
 	case "market":
 		pg.Heading = "Market"
 		pg.Market = view.MarketInfo{Market: "India", Currency: "INR (₹) · Indian digit grouping", Pack: "in.yaml · pack version 1",
-			Catalogue: "version " + a.catVer + " · banks, brokerages, mutual funds (Direct + Growth)", App: versionLabel(),
-			Overlay: "~/Library/Application Support/munshiji/overlay.yaml"}
+			Catalogue: "version " + a.catVer + " · banks, brokerages, mutual funds (Direct + Growth)", App: versionLabel()}
 	}
 	if edit != nil {
 		edit(&pg)
@@ -295,6 +311,20 @@ func (a *app) settingsDrawer(w http.ResponseWriter, r *http.Request, user string
 		if q.Get("name") != "" {
 			d.Title, d.Hidden = "Edit category", []view.Pair{{K: "old", V: q.Get("name")}}
 		}
+	case "kind":
+		if !a.isOwner(user) {
+			http.Error(w, "Only the owner can do this.", http.StatusForbidden)
+			return
+		}
+		d.Title, d.Action, d.NameLabel = "Add account kind", "/settings/kinds", "Label"
+		k := fixtures.AccountKind{Nature: "asset", Class: "cash"}
+		for _, o := range fixtures.AllKinds() {
+			if q.Get("label") != "" && o.Label == q.Get("label") && !o.Builtin {
+				k = o
+				d.Title, d.Hidden = "Edit account kind", []view.Pair{{K: "old", V: o.Label}}
+			}
+		}
+		d.Name, d.Kind = k.Label, kindForm(k)
 	case "login", "reset":
 		if !a.isOwner(user) {
 			http.Error(w, "Only the owner can do this.", http.StatusForbidden)
@@ -422,6 +452,51 @@ func (a *app) archiveCategory(w http.ResponseWriter, r *http.Request, _ string) 
 	http.Redirect(w, r, "/settings/categories?type="+typ, http.StatusSeeOther)
 }
 
+func kindForm(k fixtures.AccountKind) *view.KindForm {
+	return &view.KindForm{Locked: k.Uses > 0, Selects: []view.KindSelect{
+		{Name: "nature", Label: "Nature", Value: k.Nature, Opts: []view.Pair{{K: "asset", V: "Asset"}, {K: "liability", V: "Liability"}}},
+		{Name: "class", Label: "Class", Value: k.Class, Opts: []view.Pair{{K: "cash", V: "Cash"}, {K: "investment", V: "Investment"}, {K: "loan", V: "Loan"}, {K: "receivable", V: "Receivable"}}},
+		{Name: "asset_class", Label: "Asset class (optional)", Value: k.AssetClass, Opts: []view.Pair{{K: "", V: "None"}, {K: "equity", V: "Equity"}, {K: "intl_equity", V: "International equity"}, {K: "debt", V: "Debt"}, {K: "gold", V: "Gold"}, {K: "cash", V: "Cash"}}},
+	}}
+}
+
+func (a *app) saveKind(w http.ResponseWriter, r *http.Request, _ string) {
+	r.ParseForm()
+	old := r.PostFormValue("old")
+	k := fixtures.AccountKind{Label: strings.TrimSpace(r.PostFormValue("name")), Nature: r.PostFormValue("nature"), Class: r.PostFormValue("class"), AssetClass: r.PostFormValue("asset_class")}
+	d := view.SettingsDrawer{Title: "Add account kind", Action: "/settings/kinds", ShowName: true, NameLabel: "Label", Name: k.Label, Kind: kindForm(k)}
+	var err error
+	if old == "" {
+		err = fixtures.AddKind(k)
+	} else {
+		d.Title, d.Hidden = "Edit account kind", []view.Pair{{K: "old", V: old}}
+		err = fixtures.EditKind(old, k)
+	}
+	if err != nil {
+		a.drawerError(w, d, map[string]string{"name": err.Error()})
+		return
+	}
+	a.done(w, r, "/settings/kinds")
+}
+
+func (a *app) archiveKind(w http.ResponseWriter, r *http.Request, _ string) {
+	r.ParseForm()
+	if err := fixtures.SetKindArchived(r.PostFormValue("label"), r.PostFormValue("archived") == "1"); err != nil {
+		http.Error(w, err.Error(), http.StatusNotFound)
+		return
+	}
+	http.Redirect(w, r, "/settings/kinds", http.StatusSeeOther)
+}
+
+func (a *app) deleteKind(w http.ResponseWriter, r *http.Request, _ string) {
+	r.ParseForm()
+	if err := fixtures.DeleteKind(r.PostFormValue("label")); err != nil {
+		http.Error(w, err.Error(), http.StatusConflict)
+		return
+	}
+	http.Redirect(w, r, "/settings/kinds", http.StatusSeeOther)
+}
+
 // ---- logins (owner)
 
 var usernameRE = regexp.MustCompile(`^[a-z0-9._-]{2,32}$`)
@@ -520,10 +595,10 @@ func zipTo(w http.ResponseWriter, filename string, files map[string][]byte, orde
 	w.Write(buf.Bytes())
 }
 
-// downloadBackup is "Backup now" (D-018): a database snapshot, the overlay file and a manifest.
+// downloadBackup is "Backup now" (D-018): a database snapshot and a manifest.
 func (a *app) downloadBackup(w http.ResponseWriter, r *http.Request, _ string) {
-	files := map[string][]byte{"db.sqlite": []byte("SQLite format 3 (preview snapshot)"), "overlay.yaml": []byte("# custom instruments\n"), "manifest.json": a.manifest()}
-	zipTo(w, "munshiji-"+a.now().Format("20060102-1504")+".zip", files, []string{"db.sqlite", "overlay.yaml", "manifest.json"})
+	files := map[string][]byte{"db.sqlite": []byte("SQLite format 3 (preview snapshot)"), "manifest.json": a.manifest()}
+	zipTo(w, "munshiji-"+a.now().Format("20060102-1504")+".zip", files, []string{"db.sqlite", "manifest.json"})
 }
 
 func (a *app) saveAuto(w http.ResponseWriter, r *http.Request, user string) {

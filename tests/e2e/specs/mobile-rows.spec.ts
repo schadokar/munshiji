@@ -4,7 +4,7 @@ import { expectDrawerOpen, htmxIdle, profileId, smallText } from '../lib/ui';
 // Rows instead of tables on a phone (D-128): runs only in the mobile-* projects.
 test.afterEach(async ({ page }) => { await page.goto('/scope?to=household&next=/'); });
 
-const sections = ['mylogin', 'profiles', 'tags', 'categories', 'logins', 'backup', 'market'];
+const sections = ['mylogin', 'profiles', 'tags', 'categories', 'kinds', 'logins', 'backup', 'market'];
 const pages = () => ['/', '/accounts', '/accounts?tab=history', '/loans', '/goals', '/reports', '/reports?tab=timeline',
   '/commitments', '/insights', '/settings', ...sections.map((s) => `/settings/${s}`), `/checkins/new?profile=${profileId('Shubham')}`];
 const attr = (page: any, sel: string) => page.locator(sel).first().getAttribute('hx-get');
