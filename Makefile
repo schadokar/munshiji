@@ -46,8 +46,8 @@ release-local: cross
 	  else tar -C dist/stage -czf dist/$$name.tar.gz $$name; fi; \
 	done
 	rm -rf dist/stage
-	# Git Bash on Windows has sha256sum but no shasum; macOS may lack sha256sum. Same output format.
-	cd dist && if command -v sha256sum >/dev/null 2>&1; then sha256sum *.tar.gz *.zip; else shasum -a 256 *.tar.gz *.zip; fi > checksums.txt
+	# Git Bash on Windows has sha256sum but no shasum, and marks files "*name" (binary mode); install.ps1 wants "hash  name".
+	cd dist && if command -v sha256sum >/dev/null 2>&1; then sha256sum *.tar.gz *.zip; else shasum -a 256 *.tar.gz *.zip; fi | sed 's/ \*/  /' > checksums.txt
 
 # Install script check (D-096) on macOS/Linux; CI runs tests/install/test.ps1 on Windows.
 install-test:
