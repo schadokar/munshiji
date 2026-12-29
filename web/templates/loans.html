@@ -1,9 +1,9 @@
 {{define "drawerlabel"}}Loan{{end}}
 {{define "title"}}Loans{{end}}
-{{define "actions"}}<button type="button" id="new" data-testid="loan-new" hx-get="/accounts/drawer?kind=home_loan&next=/loans" hx-target="#drawer-body">+ Loan</button>{{end}}
+{{define "actions"}}<button type="button" id="new" data-testid="loan-new" hx-get="/accounts/drawer?kind=home_loan&next=/loans" hx-target="#drawer-body">+ New Loan</button>{{end}}
 {{define "content"}}
 {{if not .Items}}
-<div class="card empty" data-testid="loans-empty"><p>No loans yet. Add one with + Loan.</p></div>
+<div class="card empty" data-testid="loans-empty"><p>No loans yet. Add one with + New Loan.</p></div>
 {{else}}
 {{with .Total}}<p class="muted loanstotal" data-testid="loans-total">{{inr .Outstanding}} outstanding · {{inr .EMI}} EMI a month{{if .LeftOut}} · {{.LeftOut}} left out: no rate yet{{end}}</p>{{end}}
 <div class="loans">

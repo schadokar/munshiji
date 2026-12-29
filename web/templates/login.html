@@ -8,11 +8,11 @@
     <input type="hidden" name="next" value="{{.Next}}">
     {{if .Notice}}<p class="notice" data-testid="notice" role="status">{{.Notice}}</p>
     {{else if .Moved}}<p class="notice" data-testid="notice" role="status">Your data is now in <b title="{{.Moved}}">{{base .Moved}}</b>. Sign in again.</p>{{end}}
+    {{if demo}}<div class="notice" data-testid="demo-hint"><b>Demo login</b><div>Username: demo</div><div>Password: demo1234</div></div>{{end}}
     {{template "error" .Error}}
-    <label class="field"><span>Username</span><input name="username" value="{{.Username}}" autocomplete="username" required></label>
-    <label class="field"><span>Password</span><input type="password" name="password" autocomplete="current-password" required></label>
+    <label class="field"><span>Username</span><input name="username" value="{{if .Username}}{{.Username}}{{else if demo}}demo{{end}}" autocomplete="username" required></label>
+    <label class="field"><span>Password</span><input type="password" name="password"{{if demo}} value="demo1234"{{end}} autocomplete="current-password" required></label>
     <button type="submit" class="wide">Sign in</button>
   </form>
-  {{if demo}}<p class="muted" data-testid="demo-hint">Username: demo Password: demo1234</p>{{end}}
 </div></div>
 </main>{{end}}

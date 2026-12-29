@@ -764,7 +764,7 @@ func (s *Server) accountSave(w http.ResponseWriter, r *http.Request, c *reqCtx) 
 		}
 		switch {
 		case err == nil:
-			if k.Class == "loan" && v.Get("next") == "/loans" { // opened with "+ Loan": show the new loan
+			if k.Class == "loan" && v.Get("next") == "/loans" { // opened with "+ New Loan": show the new loan
 				return redirect(w, r, "/loans?loan="+url.QueryEscape(string(id)))
 			}
 			return redirect(w, r, "/accounts")

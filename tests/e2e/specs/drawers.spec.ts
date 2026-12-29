@@ -105,7 +105,7 @@ test('A-06 a loan kind shows the loan terms, A-07 switching back hides and drops
   await expect(page.locator('[data-testid="loan-terms"]')).toHaveCount(0);
 });
 
-test('T-94.2 + Loan on the Loans page adds a loan and shows it', async ({ page }, info) => {
+test('T-94.2 + New Loan on the Loans page adds a loan and shows it', async ({ page }, info) => {
   const name = `Bike loan ${Date.now()} ${info.project.name}`;
   await page.goto('/loans');
   await page.locator('[data-testid="loan-new"]').click();

@@ -16,6 +16,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/PuerkitoBio/goquery"
 	"github.com/schadokar/munshiji/internal/config"
 	handlers "github.com/schadokar/munshiji/internal/handlers/http"
 	"github.com/schadokar/munshiji/internal/models"
@@ -232,7 +233,7 @@ func TestDemo_T52_7_BannerOnlyInDemoMode(t *testing.T) {
 		}
 		anon := &http.Client{}
 		_, body := get(t, anon, base+"/login")
-		if has := strings.Contains(body, "Username: demo Password: demo1234"); has != demo {
+		if has := strings.Contains(body, `data-testid="demo-hint"`); has != demo {
 			t.Errorf("demo=%v: sign-in hint present = %v", demo, has)
 		}
 		if has := strings.Contains(body, banner); has != demo {
@@ -313,5 +314,57 @@ func TestDemo_T52_5_And_6_IsolatedAndFresh(t *testing.T) {
 	extra() // ... and the next start has wiped it (this call fails if Extra is still there)
 	if got, _ := os.ReadFile(real); string(got) != string(marker) {
 		t.Fatalf("real munshiji.db changed: %q", got)
+	}
+}
+
+// T-101.1 / T-101.2 / T-101.3: the demo sign-in box and prefilled fields; normal mode is unchanged.
+// The e2e server is not in demo mode, so T-101.3 posts the prefilled values here.
+func TestDemo_T101_SignInPrefilled(t *testing.T) {
+	a := demoApp(t, "")
+	login := func(demo bool, user string) *goquery.Document {
+		a.web.Demo = demo
+		ts := httptest.NewServer(handlers.NewServer(a.web).Handler())
+		t.Cleanup(ts.Close)
+		resp, err := http.Get(ts.URL + "/login")
+		if user != "" {
+			resp, err = http.PostForm(ts.URL+"/login", url.Values{"username": {user}, "password": {"wrong-password-1"}})
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		d, _ := goquery.NewDocumentFromReader(resp.Body)
+		return d
+	}
+	val := func(d *goquery.Document, n string) string { return d.Find("input[name="+n+"]").AttrOr("value", "") }
+
+	d := login(true, "")
+	hint := d.Find(`.notice[data-testid=demo-hint]`)
+	for _, w := range []string{"Demo login", "Username: demo", "Password: demo1234"} {
+		if !strings.Contains(hint.Text(), w) {
+			t.Errorf("demo hint %q lacks %q", hint.Text(), w)
+		}
+	}
+	if hint.Find("br, p, div").Length() < 2 {
+		t.Error("hint lines should be separate elements")
+	}
+	if val(d, "username") != "demo" || val(d, "password") != "demo1234" {
+		t.Errorf("prefill = %q / %q", val(d, "username"), val(d, "password"))
+	}
+	if u := val(login(true, "arjun"), "username"); u != "arjun" {
+		t.Errorf("posted-back username = %q", u)
+	}
+	// T-101.3: the prefilled values sign in
+	a.web.Demo = true
+	ts := httptest.NewServer(handlers.NewServer(a.web).Handler())
+	t.Cleanup(ts.Close)
+	noFollow := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	if resp, err := noFollow.PostForm(ts.URL+"/login", url.Values{"username": {val(d, "username")}, "password": {val(d, "password")}}); err != nil || resp.StatusCode != http.StatusSeeOther {
+		t.Errorf("prefilled sign-in = %v %v", resp, err)
+	}
+
+	d = login(false, "")
+	if d.Find(`[data-testid=demo-hint]`).Length() != 0 || val(d, "username") != "" || val(d, "password") != "" {
+		t.Error("normal mode should have no hint and empty fields")
 	}
 }
