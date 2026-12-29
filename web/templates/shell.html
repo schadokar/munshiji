@@ -7,7 +7,13 @@
       {{range .Nav}}{{if or txOn (ne .Href "/transactions")}}{{if .Divider}}<hr>{{end}}<a href="{{.Href}}" title="{{.Label}}"{{if or (eq .Href $.Path) (and (ne .Href "/") (hasprefix $.Path (print .Href "/")))}} class="on" aria-current="page"{{end}}>{{icon .Icon}}<span class="lbl">{{.Label}}</span></a>
       {{end}}{{end}}
     </nav>
-    <div class="foot"><span data-testid="backup">Last backup: {{.LastBackup}}</span><br><span data-testid="version" title="app version from the git tag, short commit (C-10)">{{.Version}}</span></div>
+    <div class="foot">
+      <details class="dd acct" data-testid="account-block">
+        <summary><span class="avatar">{{.Initials}}</span><span class="uname">{{.Username}}</span></summary>
+        <div class="menu"><a href="/settings/mylogin">My login</a><form method="post" action="/logout"><button type="submit" class="link">Sign out</button></form></div>
+      </details>
+      <div class="fmeta"><span data-testid="backup">Last backup: {{.LastBackup}}</span><br><span data-testid="version" title="app version from the git tag, short commit (C-10)">{{.Version}}</span></div>
+    </div>
   </aside>
   <div class="main">
     <header class="top">
@@ -22,9 +28,9 @@
       <span class="spacer"></span>
       {{if eq .Path "/"}}<a class="btn desk" data-testid="checkin-btn" href="{{.CheckinHref}}">Take snapshot</a>{{end}}
       {{if txOn}}<button type="button" data-testid="add-tx-btn" hx-get="/transactions/drawer?next={{.Here | urlquery}}" hx-target="#drawer-body">+ Add transaction</button>{{end}}
-      <details class="dd right">
+      <details class="dd right topav">
         <summary class="avatar" data-testid="avatar">{{.Initials}}</summary>
-        <div class="menu"><form method="post" action="/logout"><button type="submit" class="link">Sign out</button></form></div>
+        <div class="menu"><a href="/settings/mylogin">My login</a><form method="post" action="/logout"><button type="submit" class="link">Sign out</button></form></div>
       </details>
     </header>
     <main class="content">

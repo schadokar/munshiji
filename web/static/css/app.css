@@ -68,6 +68,12 @@ button.wide{width:100%}
 .nav a.on{background:var(--surface-2);color:var(--ink);font-weight:600}
 .nav hr{border:0;border-top:1px solid var(--line);margin:10px 4px;width:calc(100% - 8px)}
 .foot{margin-top:auto;font-size:12px;color:var(--muted);padding:8px}
+.acct{margin-bottom:8px}
+.acct summary{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:14px;font-weight:600}
+.acct .avatar{flex:none}
+.acct .uname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* fixed so the sidebar's scroll box cannot clip it; stays at its static spot under the summary, shifted up by its own height + the 32px circle + gap */
+.acct .menu{position:fixed;top:auto;left:12px;min-width:160px;transform:translateY(calc(-100% - 38px))}
 .main{min-width:0}
 .top{display:flex;align-items:center;gap:12px;padding:12px 24px;border-bottom:1px solid var(--line);background:var(--surface)}
 .spacer{flex:1}
@@ -92,12 +98,16 @@ button.wide{width:100%}
 .burger .ic{margin:0}
 /* sidebar toggle (shell.js): wide screens collapse to an icon rail */
 .collapsed .app{grid-template-columns:56px 1fr}
-.collapsed .lbl,.collapsed .brand>div,.collapsed .foot{display:none}
+.collapsed .lbl,.collapsed .brand>div,.collapsed .fmeta,.collapsed .uname{display:none}
+.collapsed .foot{padding:8px 0}
+.collapsed .acct summary{justify-content:center}
+.collapsed .acct .menu{left:8px}
 .collapsed .nav a{justify-content:center;padding:0}
 .collapsed .nav .ic{margin:0}
 @media (min-width:1024px){
   .side{position:sticky;top:0;box-sizing:border-box;height:100vh;overflow-y:auto}
   .demo-banner+.app .side{height:calc(100vh - 26px)}
+  .topav{display:none}
 }
 @media (max-width:1023px){
   .app,.collapsed .app{grid-template-columns:1fr;grid-template-rows:auto 1fr}

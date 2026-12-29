@@ -542,3 +542,20 @@ func TestSettings_T100_Kinds(t *testing.T) {
 		t.Errorf("delete built-in = %d", resp.StatusCode)
 	}
 }
+
+// T-102.1: the sidebar account block and both menus (D-149).
+func TestShell_AccountBlock(t *testing.T) {
+	e := newSeeded(t)
+	d, _ := e.page("/accounts")
+	blk := d.Find(`.side .foot [data-testid=account-block]`)
+	if blk.Length() != 1 || !strings.Contains(blk.Text(), e.owner.Username) {
+		t.Fatalf("account block = %q", blk.Text())
+	}
+	if blk.Find(`a[href="/settings/mylogin"]`).Length() != 1 || blk.Find(`form[action="/logout"][method=post]`).Length() != 1 {
+		t.Error("account block menu lacks My login or Sign out")
+	}
+	av := d.Find(`.top [data-testid=avatar]`).Parent()
+	if av.Find(`a[href="/settings/mylogin"]`).Length() != 1 || av.Find(`form[action="/logout"]`).Length() != 1 {
+		t.Error("avatar menu lacks My login or Sign out")
+	}
+}
