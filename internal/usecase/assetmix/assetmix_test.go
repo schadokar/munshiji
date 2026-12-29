@@ -38,6 +38,15 @@ func (fakePacks) Pack() models.Pack {
 	return models.Pack{BaseCurrency: "INR", Kinds: []models.Kind{{ID: "savings", AssetClass: "cash"}}}
 }
 
+func (f fakePacks) Kind(id string) (models.Kind, error) {
+	for _, k := range f.Pack().Kinds {
+		if k.ID == id {
+			return k, nil
+		}
+	}
+	return models.Kind{}, models.ErrNotFound
+}
+
 // T-96.7: a foreign account whose check-in has no rate is left out and counted.
 func TestDistribution_T96_07_NoRate(t *testing.T) {
 	a := models.Account{ID: "a", ProfileID: "p", Kind: "savings", Nature: "asset", Class: "cash", Currency: "USD"}

@@ -320,9 +320,9 @@ func emiHint(emi float64) string {
 }
 
 func (s *Server) kindMap() (map[string]models.Kind, []models.Kind) {
-	list := s.Market.Pack().Kinds
+	list := s.Market.Pack().Kinds // active: what "+ Account" offers
 	m := map[string]models.Kind{}
-	for _, k := range list {
+	for _, k := range s.Market.AllKinds() { // archived too: existing accounts keep their kind
 		m[k.ID] = k
 	}
 	return m, list

@@ -47,7 +47,10 @@ type Checkins interface {
 	List(ctx context.Context, scope models.Scope, from, to string) ([]checkin.View, error)
 }
 
-type Packs interface{ Pack() models.Pack }
+type Packs interface {
+	Pack() models.Pack
+	Kind(id string) (models.Kind, error) // archived kinds too
+}
 
 type Service struct {
 	store    Store
@@ -88,10 +91,8 @@ func (s *Service) Default(ctx context.Context, a models.Account) (string, error)
 		}
 		return Unclassified, nil
 	}
-	for _, k := range pack.Kinds {
-		if k.ID == a.Kind && k.AssetClass != "" {
-			return k.AssetClass, nil
-		}
+	if k, err := s.packs.Kind(a.Kind); err == nil && k.AssetClass != "" {
+		return k.AssetClass, nil
 	}
 	return Unclassified, nil
 }

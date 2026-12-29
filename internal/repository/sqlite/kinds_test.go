@@ -244,3 +244,18 @@ func TestKinds_T100_13_OwnerOnly(t *testing.T) {
 		t.Error("a refused call changed data")
 	}
 }
+
+// Pack kinds list before user kinds, even one added by a later app update.
+func TestKinds_PackRowsFirst(t *testing.T) {
+	e := newBackupEnv(t)
+	e.kinds.Add(context.Background(), e.owner.ID, models.Kind{Label: "Crypto wallet", Nature: "asset", Class: "investment"})
+	p, _ := packyaml.Source{}.Base()
+	p.Kinds = append(p.Kinds, models.Kind{ID: "newer", Label: "Newer", Nature: "asset", Class: "cash"})
+	if err := market.New(onePack{p}, NewKindsStore(e.db), e.clk).Load(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	all, _ := NewKindsStore(e.db).ListKinds(context.Background())
+	if all[20].ID != "newer" || all[21].Source != "user" {
+		t.Errorf("order: %s then %s", all[20].ID, all[21].Source)
+	}
+}

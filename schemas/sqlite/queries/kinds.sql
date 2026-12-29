@@ -1,5 +1,5 @@
 -- name: ListKinds :many
-SELECT * FROM kinds ORDER BY rowid;
+SELECT * FROM kinds ORDER BY source = 'user', rowid;
 
 -- name: UpsertPackKind :exec
 INSERT INTO kinds (id, label, nature, class, asset_class, catalogue, requires_parent, source, created_at, updated_at)

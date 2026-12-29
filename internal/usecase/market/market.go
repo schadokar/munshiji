@@ -84,6 +84,13 @@ func (s *Service) Pack() models.Pack {
 	return s.pack
 }
 
+// AllKinds returns active and archived kinds, for code that must resolve an existing account's kind.
+func (s *Service) AllKinds() []models.Kind {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return slices.Clone(s.kinds)
+}
+
 // Kind finds a kind by id, archived ones too, so existing accounts still resolve.
 func (s *Service) Kind(id string) (models.Kind, error) {
 	s.mu.RLock()

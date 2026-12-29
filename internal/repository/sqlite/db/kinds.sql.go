@@ -59,7 +59,7 @@ func (q *Queries) InsertUserKind(ctx context.Context, arg InsertUserKindParams) 
 }
 
 const listKinds = `-- name: ListKinds :many
-SELECT id, label, nature, class, asset_class, catalogue, requires_parent, source, archived_at, created_at, updated_at FROM kinds ORDER BY rowid
+SELECT id, label, nature, class, asset_class, catalogue, requires_parent, source, archived_at, created_at, updated_at FROM kinds ORDER BY source = 'user', rowid
 `
 
 func (q *Queries) ListKinds(ctx context.Context) ([]Kind, error) {
