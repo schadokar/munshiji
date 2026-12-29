@@ -206,7 +206,7 @@ test('Add account: blank Current shows the inline error, not the browser bubble'
 
 // T-92.24: no visible text under 12px on any page.
 test('T-92.24 no visible text computes to under 12px', async ({ page }) => {
-  const sections = ['mylogin', 'profiles', 'tags', 'categories', 'logins', 'backup', 'market'];
+  const sections = ['mylogin', 'profiles', 'tags', 'categories', 'kinds', 'logins', 'backup', 'market'];
   const small: string[] = [];
   for (const p of ['/', '/accounts', '/accounts?tab=history', '/loans', '/goals', '/reports', '/reports?tab=timeline', '/commitments', '/insights', '/settings',
     ...sections.map((s) => `/settings/${s}`), form()]) {

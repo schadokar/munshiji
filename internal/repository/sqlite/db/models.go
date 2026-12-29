@@ -168,6 +168,20 @@ type InsightEmergencyAccount struct {
 	AccountID string
 }
 
+type Kind struct {
+	ID             string
+	Label          string
+	Nature         string
+	Class          string
+	AssetClass     sql.NullString
+	Catalogue      sql.NullString
+	RequiresParent sql.NullString
+	Source         string
+	ArchivedAt     sql.NullString
+	CreatedAt      string
+	UpdatedAt      string
+}
+
 type LoanDetail struct {
 	AccountID    string
 	Principal    int64

@@ -270,17 +270,10 @@ func (h *host) finish(na *app, to string, nlock *datalock.Lock, keep string) {
 	}
 }
 
-// copyTo puts a snapshot of the database, the overlay and (for the default backup folder) backups/ into to.
+// copyTo puts a snapshot of the database and (for the default backup folder) backups/ into to.
 func (h *host) copyTo(ctx context.Context, to, custom string) error {
 	if err := sqlite.NewBackupStore(h.app.db).VacuumInto(ctx, filepath.Join(to, "munshiji.db")); err != nil {
 		return fmt.Errorf("copy database: %w", err)
-	}
-	if b, err := os.ReadFile(filepath.Join(h.dir, "overlay.yaml")); err == nil {
-		if err := os.WriteFile(filepath.Join(to, "overlay.yaml"), b, 0o600); err != nil {
-			return err
-		}
-	} else if !errors.Is(err, fs.ErrNotExist) {
-		return err
 	}
 	if within(custom, h.dir) && custom != "" { // a custom folder inside the old one stays where it is
 		return nil

@@ -1,7 +1,6 @@
 // Package backup makes, schedules and restores backups (D-018, D-020, C-3).
 //
-// A backup is one zip: db.sqlite (a VACUUM INTO snapshot), overlay.yaml if present, and
-// manifest.json. Restore replaces all rows of the live database inside one transaction, so a
+// A backup is one zip: db.sqlite (a VACUUM INTO snapshot) and manifest.json. Restore replaces all rows of the live database inside one transaction, so a
 // failure at any point leaves the current data as it was. Sessions come from the restored
 // data: anyone signed in at the moment of the restore may have to sign in again.
 package backup
@@ -26,7 +25,6 @@ import (
 
 const (
 	dbEntry       = "db.sqlite"
-	overlayEntry  = "overlay.yaml"
 	manifestEntry = "manifest.json"
 	nameLayout    = "20060102-150405"
 
@@ -79,7 +77,7 @@ type Logins interface {
 	LoginByID(ctx context.Context, id models.ID) (models.Login, error)
 }
 
-// PackReloader reloads the market pack so a restored overlay.yaml takes effect (market.Service).
+// PackReloader reloads the market pack so the restored kinds take effect (market.Service).
 type PackReloader interface {
 	Load(ctx context.Context) error
 }
@@ -134,8 +132,6 @@ func (s *Service) dir(set Settings) string {
 	return filepath.Join(s.cfg.DataDir, "backups")
 }
 
-func (s *Service) overlayPath() string { return filepath.Join(s.cfg.DataDir, overlayEntry) }
-
 func (s *Service) stamp() string { return s.clock.Now().UTC().Format(nameLayout) }
 
 // writeZip snapshots the database and writes the zip to w.
@@ -166,9 +162,6 @@ func (s *Service) writeZip(ctx context.Context, w io.Writer) error {
 
 	zw := zip.NewWriter(w)
 	if err := addFile(zw, dbEntry, snap); err != nil {
-		return err
-	}
-	if err := addFile(zw, overlayEntry, s.overlayPath()); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
 	mw, err := zw.Create(manifestEntry)
@@ -309,20 +302,13 @@ func (s *Service) Start(ctx context.Context, logf func(msg string, err error)) {
 
 // ---- restore ----
 
-// validated is a backup unpacked and checked, ready to restore.
-type validated struct {
-	dbFile  string // extracted database
-	overlay []byte // nil = the backup had none
-}
-
 // open unpacks and checks a backup zip into tmp: manifest, checksum, schema version, SQLite integrity.
-func (s *Service) open(ctx context.Context, zipPath, tmp string) (validated, error) {
-	var v validated
+func (s *Service) open(ctx context.Context, zipPath, tmp string) (string, error) {
 	zr, err := zip.OpenReader(zipPath)
 	if errors.Is(err, os.ErrNotExist) {
-		return v, err
+		return "", err
 	} else if err != nil {
-		return v, invalid("not a valid backup zip (%v)", err)
+		return "", invalid("not a valid backup zip (%v)", err)
 	}
 	defer zr.Close()
 	entries := map[string]*zip.File{}
@@ -331,50 +317,40 @@ func (s *Service) open(ctx context.Context, zipPath, tmp string) (validated, err
 	}
 	mf, ok := entries[manifestEntry]
 	if !ok {
-		return v, invalid("backup has no %s", manifestEntry)
+		return "", invalid("backup has no %s", manifestEntry)
 	}
 	dbf, ok := entries[dbEntry]
 	if !ok {
-		return v, invalid("backup has no %s", dbEntry)
+		return "", invalid("backup has no %s", dbEntry)
 	}
 	var m Manifest
 	if err := readJSON(mf, &m); err != nil {
-		return v, invalid("unreadable manifest (%v)", err)
+		return "", invalid("unreadable manifest (%v)", err)
 	}
 
-	v.dbFile = filepath.Join(tmp, dbEntry)
-	sum, err := extract(dbf, v.dbFile)
+	dbFile := filepath.Join(tmp, dbEntry)
+	sum, err := extract(dbf, dbFile)
 	if err != nil {
-		return v, invalid("unreadable database in backup (%v)", err)
+		return "", invalid("unreadable database in backup (%v)", err)
 	}
 	if sum != m.SHA256 {
-		return v, invalid("backup is damaged: checksum does not match")
+		return "", invalid("backup is damaged: checksum does not match")
 	}
 	cur, err := s.db.SchemaVersion(ctx)
 	if err != nil {
-		return v, err
+		return "", err
 	}
 	if m.SchemaVersion > cur {
-		return v, invalid("backup is from a newer version (schema %d, this app is %d)", m.SchemaVersion, cur)
+		return "", invalid("backup is from a newer version (schema %d, this app is %d)", m.SchemaVersion, cur)
 	}
-	got, err := s.db.Inspect(ctx, v.dbFile)
+	got, err := s.db.Inspect(ctx, dbFile)
 	if err != nil {
-		return v, invalid("backup database is not usable (%v)", err)
+		return "", invalid("backup database is not usable (%v)", err)
 	}
 	if got != m.SchemaVersion {
-		return v, invalid("manifest says schema %d but the database is schema %d", m.SchemaVersion, got)
+		return "", invalid("manifest says schema %d but the database is schema %d", m.SchemaVersion, got)
 	}
-	if of, ok := entries[overlayEntry]; ok {
-		rc, err := of.Open()
-		if err != nil {
-			return v, invalid("unreadable overlay (%v)", err)
-		}
-		defer rc.Close()
-		if v.overlay, err = io.ReadAll(rc); err != nil {
-			return v, invalid("unreadable overlay (%v)", err)
-		}
-	}
-	return v, nil
+	return dbFile, nil
 }
 
 func readJSON(f *zip.File, v any) error {
@@ -414,7 +390,7 @@ func (s *Service) fault(stage string) error {
 
 // Restore (owner only) replaces all data with the backup's. Order: validate the zip, take a
 // "pre-restore" safety snapshot (excluded from retention), replace the database rows in one
-// transaction, then swap overlay.yaml. Anything that fails before the commit leaves the current
+// transaction. Anything that fails before the commit leaves the current
 // data as it was. Restoring a backup from an older schema needs the migration step that arrives
 // with the first schema migration.
 func (s *Service) Restore(ctx context.Context, actor models.ID, zipPath string) error {
@@ -426,7 +402,7 @@ func (s *Service) Restore(ctx context.Context, actor models.ID, zipPath string) 
 		return err
 	}
 	defer os.RemoveAll(tmp)
-	v, err := s.open(ctx, zipPath, tmp)
+	dbFile, err := s.open(ctx, zipPath, tmp)
 	if err != nil {
 		return err
 	}
@@ -441,10 +417,7 @@ func (s *Service) Restore(ctx context.Context, actor models.ID, zipPath string) 
 	if err := s.fault(StageAfterSnapshot); err != nil {
 		return err
 	}
-	if err := s.db.ReplaceFrom(ctx, v.dbFile, func() error { return s.fault(StageBeforeCommit) }); err != nil {
-		return err
-	}
-	if err := s.swapOverlay(v.overlay); err != nil {
+	if err := s.db.ReplaceFrom(ctx, dbFile, func() error { return s.fault(StageBeforeCommit) }); err != nil {
 		return err
 	}
 	// The data is restored; bring the running app in line with it.
@@ -459,21 +432,6 @@ func (s *Service) Restore(ctx context.Context, actor models.ID, zipPath string) 
 		}
 	}
 	return nil
-}
-
-// swapOverlay installs the backup's overlay (temp file + rename) or removes the current one if the backup had none.
-func (s *Service) swapOverlay(data []byte) error {
-	if data == nil {
-		if err := os.Remove(s.overlayPath()); err != nil && !errors.Is(err, os.ErrNotExist) {
-			return err
-		}
-		return nil
-	}
-	tmp := s.overlayPath() + ".part"
-	if err := os.WriteFile(tmp, data, 0o600); err != nil {
-		return err
-	}
-	return os.Rename(tmp, s.overlayPath())
 }
 
 // Item is a backup file in the backup folder.

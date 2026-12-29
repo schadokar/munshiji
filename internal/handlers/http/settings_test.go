@@ -33,7 +33,7 @@ func menuKeys(d *goquery.Document) string {
 func TestSettings_MenuByRole(t *testing.T) {
 	e := newSeeded(t)
 	d, _ := e.page("/settings")
-	if menuKeys(d) != "mylogin,profiles,tags,categories,logins,backup,market" || d.Find(`.setpanel h2`).First().Text() != "Profiles" {
+	if menuKeys(d) != "mylogin,profiles,tags,categories,kinds,logins,backup,market" || d.Find(`.setpanel h2`).First().Text() != "Profiles" {
 		t.Errorf("owner menu = %s", menuKeys(d))
 	}
 	m := e.asMember()
@@ -51,7 +51,7 @@ func TestSettings_T13_05_OwnerRoutesRefuseMembers(t *testing.T) {
 	e := newSeeded(t)
 	m := e.asMember()
 	for _, p := range []string{"/settings/logins", "/settings/backup", "/settings/backup/download", "/settings/backup/export?from=2027-01&to=2027-02",
-		"/settings/drawer?kind=login", "/settings/drawer?kind=reset&username=maya"} {
+		"/settings/kinds", "/settings/drawer?kind=kind", "/settings/drawer?kind=login", "/settings/drawer?kind=reset&username=maya"} {
 		if resp, _ := m.get(p); resp.StatusCode != http.StatusForbidden {
 			t.Errorf("member GET %s = %d", p, resp.StatusCode)
 		}
@@ -59,7 +59,7 @@ func TestSettings_T13_05_OwnerRoutesRefuseMembers(t *testing.T) {
 			t.Errorf("owner GET %s = %d", p, resp.StatusCode)
 		}
 	}
-	for _, p := range []string{"/settings/logins", "/settings/logins/reset", "/settings/logins/remove", "/settings/backup/auto", "/settings/backup/restore"} {
+	for _, p := range []string{"/settings/logins", "/settings/logins/reset", "/settings/logins/remove", "/settings/kinds", "/settings/kinds/archive", "/settings/kinds/delete", "/settings/backup/auto", "/settings/backup/restore"} {
 		if resp, _ := m.post(p, url.Values{"username": {"shubham"}}); resp.StatusCode != http.StatusForbidden {
 			t.Errorf("member POST %s = %d", p, resp.StatusCode)
 		}
@@ -483,7 +483,7 @@ func TestSettings_Market(t *testing.T) {
 	e := newSeeded(t)
 	d, _ := e.page("/settings/market")
 	txt := text(d, `[data-testid=market]`)
-	for _, want := range []string{"India", "INR", "in.yaml", "version 20", "v-test", "overlay.yaml"} {
+	for _, want := range []string{"India", "INR", "in.yaml", "version 20", "v-test"} {
 		if !strings.Contains(txt, want) {
 			t.Errorf("market %q lacks %q", txt, want)
 		}
@@ -500,5 +500,45 @@ func TestSettings_ExplicitSection(t *testing.T) {
 	}
 	if d, _ := e.page("/settings/profiles"); d.Find(".setwrap.sect").Length() != 1 {
 		t.Error("/settings/profiles should render a section")
+	}
+}
+
+// T-100.6, T-100.13: built-in kinds show a badge and no controls; the owner adds, edits, archives and deletes; the form shows errors.
+func TestSettings_T100_Kinds(t *testing.T) {
+	e := newSeeded(t)
+	d, _ := e.page("/settings/kinds")
+	rows := d.Find(`[data-testid=set-row]`)
+	if rows.Length() != 20 || rows.Find(".pill:contains(Built-in)").Length() != 20 || rows.Find("button").Length() != 0 {
+		t.Fatalf("rows = %d, badges = %d, buttons = %d", rows.Length(), rows.Find(".pill:contains(Built-in)").Length(), rows.Find("button").Length())
+	}
+	resp, body := e.post("/settings/kinds", url.Values{"name": {"savings account"}, "nature": {"asset"}, "class": {"cash"}})
+	if resp.StatusCode != 422 || doc(t, body).Find(`[data-testid=err-name]`).Length() != 1 {
+		t.Fatalf("clash = %d", resp.StatusCode)
+	}
+	if resp, _ := e.post("/settings/kinds", url.Values{"name": {"Crypto wallet"}, "nature": {"asset"}, "class": {"investment"}}); resp.StatusCode != 303 {
+		t.Fatalf("add = %d", resp.StatusCode)
+	}
+	d, _ = e.page("/settings/kinds")
+	row := d.Find(`[data-testid=set-row]:contains("Crypto wallet")`)
+	if row.Find(".pill:contains(Built-in)").Length() != 0 || row.Find("button").Length() != 3 { // Edit, Archive, Delete
+		t.Fatalf("user row buttons = %d", row.Find("button").Length())
+	}
+	editHref := row.Find("button.link").First().AttrOr("hx-get", "")
+	drawer, _ := e.page(editHref)
+	if drawer.Find(`select[disabled]`).Length() != 0 || drawer.Find(`select[name=nature]`).Length() != 1 {
+		t.Error("unused kind: nature must be editable")
+	}
+	id := strings.TrimPrefix(editHref, "/settings/drawer?kind=kind&id=")
+	if resp, _ := e.post("/settings/kinds/archive", url.Values{"id": {id}, "archived": {"1"}}); resp.StatusCode != 303 {
+		t.Fatalf("archive = %d", resp.StatusCode)
+	}
+	if d, _ = e.page("/accounts"); strings.Contains(d.Text(), "Crypto wallet") {
+		t.Error("archived kind offered in + Account")
+	}
+	if resp, _ := e.post("/settings/kinds/delete", url.Values{"id": {id}}); resp.StatusCode != 303 {
+		t.Fatalf("delete = %d", resp.StatusCode)
+	}
+	if resp, _ := e.post("/settings/kinds/delete", url.Values{"id": {"savings"}}); resp.StatusCode != http.StatusConflict {
+		t.Errorf("delete built-in = %d", resp.StatusCode)
 	}
 }

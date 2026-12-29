@@ -395,3 +395,37 @@ func TestAccountDrawer_T86_4_ArchivedCarried(t *testing.T) {
 		t.Error("an active account without a line was accepted")
 	}
 }
+
+// An account whose kind was archived still opens in its own kind and can be saved; "+ Account" no longer offers the kind.
+func TestAccounts_ArchivedKindAccountStillEditable(t *testing.T) {
+	e := newSeeded(t)
+	ctx := t.Context()
+	k, err := e.deps.Kinds.Add(ctx, e.owner.ID, models.Kind{Label: "Bullion", Nature: "asset", Class: "investment"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sir := string(e.sir.ID)
+	if resp, _ := e.post("/accounts", url.Values{"current": {"5,000"}, "invested": {"4,000"}, "name": {"Bars"}, "kind": {k.ID}, "owner": {sir}}); resp.StatusCode != http.StatusSeeOther {
+		t.Fatalf("create = %d", resp.StatusCode)
+	}
+	if err := e.deps.Kinds.Archive(ctx, e.owner.ID, k.ID); err != nil {
+		t.Fatal(err)
+	}
+	var id models.ID
+	accts, _ := e.deps.Ledger.ListAccounts(ctx, mustScope(e.sir.ID), false)
+	for _, a := range accts {
+		if a.Name == "Bars" {
+			id = a.ID
+		}
+	}
+	d, _ := e.page("/accounts/" + string(id) + "/edit")
+	if d.Find(`input[name=kind][type=hidden]`).AttrOr("value", "") != k.ID || d.Find(`input[name=invested]`).Length() != 1 {
+		t.Error("edit drawer lost the archived kind")
+	}
+	if resp, body := e.post("/accounts", url.Values{"edit": {string(id)}, "current": {"6,000"}, "invested": {"4,000"}, "name": {"Gold bars"}}); resp.StatusCode != http.StatusSeeOther {
+		t.Fatalf("rename = %d %s", resp.StatusCode, body)
+	}
+	if d, _ = e.page("/accounts/drawer?owner=" + sir); d.Find(`select[name=kind] option[value="`+k.ID+`"]`).Length() != 0 {
+		t.Error("archived kind offered in + Account")
+	}
+}

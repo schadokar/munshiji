@@ -332,3 +332,28 @@ func TestAssetMix_History_ArchivedAccount(t *testing.T) {
 	}
 	wantTotals(t, d, map[string]int64{"cash": 40000})
 }
+
+// Archiving a user kind keeps its accounts in the kind's asset class.
+func TestAssetMix_ArchivedKindKeepsClass(t *testing.T) {
+	m := newMixEnv(t)
+	ctx := context.Background()
+	if _, err := m.db.Exec(`INSERT INTO kinds (id, label, nature, class, asset_class, created_at, updated_at) VALUES ('k1', 'Bullion', 'asset', 'investment', 'gold', 't', 't')`); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.packs.Load(ctx); err != nil {
+		t.Fatal(err)
+	}
+	a := m.add(t, ledger.CreateAccountInput{ProfileID: m.maya.ID, Name: "Bars", Kind: "k1"})
+	m.check(t, m.maya.ID, "2026-11-30", map[models.ID]int64{a.ID: 50000})
+	m.db.Exec(`UPDATE kinds SET archived_at = 't' WHERE id = 'k1'`)
+	if err := m.packs.Load(ctx); err != nil {
+		t.Fatal(err)
+	}
+	d, err := m.svc.Distribution(ctx, scopeOf(t, m.maya.ID))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := totals(d)["gold"]; got != rupees(50000) {
+		t.Errorf("gold = %d, totals %v", got, totals(d))
+	}
+}

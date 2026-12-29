@@ -278,8 +278,7 @@ rate history from a chosen date; old rows are never edited.
 
 All of this is in Settings > Backup & data, and only the owner can use it.
 
-- **Backup now** downloads one zip: a consistent snapshot of the database (`db.sqlite`), your
-  `overlay.yaml` if you have one, and a `manifest.json` with the app, schema and catalogue versions.
+- **Backup now** downloads one zip: a consistent snapshot of the database (`db.sqlite`) and a `manifest.json` with the app, schema and catalogue versions.
 - **Automatic backups.** The app checks every hour and, if the newest backup is more than a day old,
   writes a new one to the backup folder (by default `backups/` inside the data folder) and keeps
   the newest N (7 by default). Point the folder at Dropbox, iCloud Drive or Google Drive and you have
@@ -326,37 +325,21 @@ Environment variables:
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `MUNSHIJI_DATA_DIR` | `munshiji` inside your user config folder | Where `munshiji.db`, `overlay.yaml` and `backups/` live. Created if missing. |
+| `MUNSHIJI_DATA_DIR` | `munshiji` inside your user config folder | Where `munshiji.db` and `backups/` live. Created if missing. |
 | `MUNSHIJI_ADDR` | `127.0.0.1:7070` | The address to listen on. |
 | `MUNSHIJI_NO_BROWSER` | unset | Set to `1` to stop `serve` from opening the browser (the Docker image sets it). |
 
 The default data folder is `~/Library/Application Support/munshiji` on macOS, `~/.config/munshiji`
 on Linux and `%AppData%\munshiji` on Windows. Docker uses `/data`.
 
-### Your own account kinds: `overlay.yaml`
+### Your own account kinds
 
-The shipped market pack defines the account kinds. To add your own, or change one, create
-`overlay.yaml` in the data folder and restart. Entries with the same `id` replace the shipped kind
-(give the full definition); new ids are added; `remove_kinds` hides kinds you never use. Unknown keys
-and bad values are rejected with the file, line and field.
-
-```yaml
-kinds:
-  - id: crypto
-    label: Crypto
-    nature: asset          # asset | liability
-    class: investment      # cash | investment | loan | receivable
-  - id: savings            # replaces the shipped "savings" kind
-    label: My savings
-    nature: asset
-    class: cash
-    catalogue: bank        # optional: bank | brokerage | mf
-remove_kinds: [gold]
-```
-
-A kind with `requires_parent: brokerage` (investment kinds only) must sit under a brokerage account.
-A kind that existing accounts use cannot be removed, and the app refuses to start with an overlay that
-tries.
+The shipped market pack defines the built-in account kinds. The owner can add more in Settings >
+Account kinds: a label, a nature (asset or liability), a class (cash, investment, loan or
+receivable) and an optional asset class. Built-in kinds are read-only. Once an account uses one of
+your kinds, its nature, class and asset class are locked; the label stays editable. A kind in use
+cannot be deleted, only archived: it then leaves the "+ Account" list while existing accounts keep
+working.
 
 ### Catalogue
 

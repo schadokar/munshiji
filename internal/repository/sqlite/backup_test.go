@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"database/sql"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -20,23 +21,23 @@ import (
 
 	"github.com/schadokar/munshiji/internal/adapters/backupdir"
 	"github.com/schadokar/munshiji/internal/adapters/clock"
-	"github.com/schadokar/munshiji/internal/adapters/packyaml"
 	"github.com/schadokar/munshiji/internal/models"
 	"github.com/schadokar/munshiji/internal/usecase/auth"
 	"github.com/schadokar/munshiji/internal/usecase/backup"
+	"github.com/schadokar/munshiji/internal/usecase/kinds"
 	"github.com/schadokar/munshiji/internal/usecase/ledger"
 	"github.com/schadokar/munshiji/internal/usecase/market"
 )
 
 type backupEnv struct {
 	*ckEnv
-	svc     *backup.Service
-	auth    *auth.Service
-	owner   models.Login
-	member  models.Login
-	overlay string
-	market  *market.Service // reads the overlay file, like the running app
-	imp     *fakeImporter
+	svc    *backup.Service
+	auth   *auth.Service
+	owner  models.Login
+	member models.Login
+	market *market.Service // reloaded after a restore, like the running app
+	kinds  *kinds.Service
+	imp    *fakeImporter
 }
 
 func newBackupEnv(t *testing.T) *backupEnv {
@@ -51,12 +52,12 @@ func newBackupEnv(t *testing.T) *backupEnv {
 	if err != nil {
 		t.Fatal(err)
 	}
-	e := &backupEnv{ckEnv: c, auth: a, owner: owner, member: member, overlay: filepath.Join(c.dir, "overlay.yaml"), imp: &fakeImporter{}}
-	e.market = market.New(packyaml.Source{OverlayPath: e.overlay}, NewKindsStore(c.db))
+	e := &backupEnv{ckEnv: c, auth: a, owner: owner, member: member, imp: &fakeImporter{}}
+	e.market = c.packs // the one the ledger reads, so kind changes show in "+ Account"
+	e.kinds = kinds.New(NewKindsStore(c.db), NewAuthStore(c.db), e.market, c.clk)
 	e.svc = backup.New(backup.Config{DataDir: c.dir, AppVersion: "v1.2.3"}, NewBackupStore(c.db), NewAuthStore(c.db), backupdir.FS{}, c.clk, e.market, e.imp)
 	c.create(t, c.jan())
 	c.create(t, c.feb())
-	os.WriteFile(e.overlay, []byte("kinds: []\n"), 0o600)
 	return e
 }
 
@@ -157,15 +158,12 @@ func TestBackup_T11_01_ZipContents(t *testing.T) {
 	if m.AppVersion != "v1.2.3" || m.SchemaVersion != 1 || m.CreatedAt != "2026-01-01T00:00:00Z" || m.SHA256 != hex.EncodeToString(sum[:]) {
 		t.Fatalf("manifest = %+v", m)
 	}
-	if string(files["overlay.yaml"]) != "kinds: []\n" || len(files["db.sqlite"]) == 0 {
-		t.Fatalf("zip entries: %v", len(files))
-	}
-	// no overlay on disk: no overlay entry
-	os.Remove(e.overlay)
+	// T-100.9: only db.sqlite and manifest.json, even with an overlay.yaml in the data folder
+	os.WriteFile(filepath.Join(e.dir, "overlay.yaml"), []byte("kinds: []\n"), 0o600)
 	e.clk.Advance(time.Second)
 	path, _ = e.svc.BackupNow(context.Background(), e.owner.ID)
-	if _, ok := readZip(t, path)["overlay.yaml"]; ok {
-		t.Fatal("overlay.yaml in the zip although none exists")
+	if got := readZip(t, path); len(got) != 2 || len(got["db.sqlite"]) == 0 || len(got["manifest.json"]) == 0 {
+		t.Fatalf("zip entries = %v", len(got))
 	}
 	// the download variant writes the same kind of zip to a writer
 	var buf bytes.Buffer
@@ -188,13 +186,12 @@ func TestBackup_T11_02_RestoreGivesIdenticalRows(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// wipe and change: drop the check-ins, a tag, rename a profile, lose the overlay
+	// wipe and change: drop the check-ins, a tag, rename a profile
 	for _, q := range []string{`DELETE FROM transactions`, `DELETE FROM checkins`, `UPDATE profiles SET name = 'renamed' WHERE name = 'Maya'`, `UPDATE accounts SET name = 'changed'`, `DELETE FROM categories`} {
 		if _, err := e.db.Exec(q); err != nil {
 			t.Fatalf("%s: %v", q, err)
 		}
 	}
-	os.Remove(e.overlay)
 	if e.dump(t) == before {
 		t.Fatal("the wipe changed nothing")
 	}
@@ -206,9 +203,6 @@ func TestBackup_T11_02_RestoreGivesIdenticalRows(t *testing.T) {
 	if after := e.dump(t); after != before {
 		t.Fatalf("rows differ after restore:\n--- before\n%s\n--- after\n%s", before, after)
 	}
-	if b, _ := os.ReadFile(e.overlay); string(b) != "kinds: []\n" {
-		t.Fatalf("overlay = %q", b)
-	}
 	// the restored database is usable and keeps its constraints
 	if _, err := e.db.Exec(`INSERT INTO logins (id, username, password_hash, is_owner, created_at, updated_at) VALUES ('x','second','h',1,'t','t')`); err == nil {
 		t.Fatal("second owner accepted after restore")
@@ -218,18 +212,21 @@ func TestBackup_T11_02_RestoreGivesIdenticalRows(t *testing.T) {
 	}
 }
 
-func TestBackup_RestoreRemovesOverlayWhenBackupHadNone(t *testing.T) {
+// T-100.9: a zip from before step 100 carries overlay.yaml; restore succeeds and ignores it.
+func TestBackup_T100_09_RestoreIgnoresOverlayEntry(t *testing.T) {
 	e := newBackupEnv(t)
 	ctx := context.Background()
-	os.Remove(e.overlay)
 	path, _ := e.svc.BackupNow(ctx, e.owner.ID)
-	os.WriteFile(e.overlay, []byte("kinds: []\n"), 0o600)
+	files := readZip(t, path)
+	files["overlay.yaml"] = []byte("kinds: []\n")
+	old := filepath.Join(t.TempDir(), "old.zip")
+	writeZip(t, old, files)
 	e.clk.Advance(time.Minute)
-	if err := e.svc.Restore(ctx, e.owner.ID, path); err != nil {
+	if err := e.svc.Restore(ctx, e.owner.ID, old); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Stat(e.overlay); err == nil {
-		t.Fatal("overlay.yaml survived a restore from a backup without one")
+	if _, err := os.Stat(filepath.Join(e.dir, "overlay.yaml")); err == nil {
+		t.Fatal("restore wrote overlay.yaml")
 	}
 }
 
@@ -318,7 +315,6 @@ func TestBackup_FaultsLeaveCurrentDataIntact(t *testing.T) {
 		ctx := context.Background()
 		path, _ := e.svc.BackupNow(ctx, e.owner.ID)
 		e.db.Exec(`UPDATE accounts SET name = 'edited since the backup'`)
-		os.WriteFile(e.overlay, []byte("kinds: [edited]\n"), 0o600)
 		before := e.dump(t)
 
 		e.clk.Advance(time.Minute)
@@ -333,9 +329,6 @@ func TestBackup_FaultsLeaveCurrentDataIntact(t *testing.T) {
 		}
 		if e.dump(t) != before {
 			t.Fatalf("%s: current data changed", stage)
-		}
-		if b, _ := os.ReadFile(e.overlay); string(b) != "kinds: [edited]\n" {
-			t.Fatalf("%s: overlay changed: %q", stage, b)
 		}
 		var found bool
 		for _, n := range e.listDir(t) {
@@ -434,28 +427,31 @@ func TestBackup_T11_07_OnlyTheOwner(t *testing.T) {
 	}
 }
 
+// T-100.10: a backup with a user kind round-trips, and the market service is reloaded after the restore.
 func TestBackup_RestoreReloadsPackAndCatalogue(t *testing.T) {
 	e := newBackupEnv(t)
 	ctx := context.Background()
-	label := func(l string) []byte {
-		return []byte("kinds:\n  - {id: savings, label: " + l + ", nature: asset, class: cash, catalogue: bank}\n")
+	if _, err := e.kinds.Add(ctx, e.owner.ID, models.Kind{Label: "Crypto wallet", Nature: "asset", Class: "investment"}); err != nil {
+		t.Fatal(err)
 	}
-	kindLabel := func() string {
-		k, err := e.market.Kind("savings")
-		if err != nil {
-			t.Fatal(err)
-		}
-		return k.Label
-	}
-
-	os.WriteFile(e.overlay, label("My savings"), 0o600)
-	path, err := e.svc.BackupNow(ctx, e.owner.ID) // the backup carries the renaming overlay
+	path, err := e.svc.BackupNow(ctx, e.owner.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	os.WriteFile(e.overlay, label("Something else"), 0o600)
-	if err := e.market.Load(ctx); err != nil || kindLabel() != "Something else" {
-		t.Fatalf("setup: %q, %v", kindLabel(), err)
+	if _, err := e.kinds.Add(ctx, e.owner.ID, models.Kind{Label: "Bullion", Nature: "asset", Class: "investment"}); err != nil {
+		t.Fatal(err)
+	}
+	userLabels := func() []string {
+		var out []string
+		for _, k := range e.market.Pack().Kinds {
+			if k.Source == "user" {
+				out = append(out, k.Label)
+			}
+		}
+		return out
+	}
+	if len(userLabels()) != 2 {
+		t.Fatalf("setup: %v", userLabels())
 	}
 
 	e.clk.Advance(time.Minute)
@@ -463,11 +459,51 @@ func TestBackup_RestoreReloadsPackAndCatalogue(t *testing.T) {
 	if err := e.svc.Restore(ctx, e.owner.ID, path); err != nil {
 		t.Fatal(err)
 	}
-	if got := kindLabel(); got != "My savings" {
-		t.Fatalf("label right after restore = %q", got)
+	if got := userLabels(); len(got) != 1 || got[0] != "Crypto wallet" {
+		t.Fatalf("user kinds right after restore = %v", got)
 	}
 	if e.imp.calls != before+1 {
 		t.Fatalf("catalogue import calls = %d, want %d", e.imp.calls, before+1)
+	}
+}
+
+// T-100.10: a backup from before step 100 has no kinds table; restore works and Load re-seeds the pack kinds.
+func TestBackup_T100_10_RestoreWithoutKindsTable(t *testing.T) {
+	e := newBackupEnv(t)
+	ctx := context.Background()
+	path, _ := e.svc.BackupNow(ctx, e.owner.ID)
+	// rebuild the zip around a database copy without the kinds table
+	files := readZip(t, path)
+	dir := t.TempDir()
+	dbPath := filepath.Join(dir, "db.sqlite")
+	os.WriteFile(dbPath, files["db.sqlite"], 0o600)
+	old, err := sql.Open("sqlite", dbPath) // not Open: that would add the table back
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := old.Exec(`DROP TABLE kinds`); err != nil {
+		t.Fatal(err)
+	}
+	old.Close()
+	raw, _ := os.ReadFile(dbPath)
+	sum := sha256.Sum256(raw)
+	var m backup.Manifest
+	json.Unmarshal(files["manifest.json"], &m)
+	m.SHA256 = hex.EncodeToString(sum[:])
+	files["db.sqlite"], files["manifest.json"] = raw, nil
+	files["manifest.json"], _ = json.Marshal(m)
+	zp := filepath.Join(dir, "old.zip")
+	writeZip(t, zp, files)
+
+	e.clk.Advance(time.Minute)
+	if err := e.svc.Restore(ctx, e.owner.ID, zp); err != nil {
+		t.Fatalf("restore: %v", err)
+	}
+	if n := len(e.market.Pack().Kinds); n != 20 {
+		t.Fatalf("kinds after restore = %d, want the 20 pack kinds", n)
+	}
+	if _, err := e.market.Kind("savings"); err != nil {
+		t.Fatal(err)
 	}
 }
 

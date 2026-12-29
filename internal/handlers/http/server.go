@@ -24,6 +24,7 @@ import (
 	"github.com/schadokar/munshiji/internal/usecase/goal"
 	"github.com/schadokar/munshiji/internal/usecase/household"
 	"github.com/schadokar/munshiji/internal/usecase/insight"
+	"github.com/schadokar/munshiji/internal/usecase/kinds"
 	"github.com/schadokar/munshiji/internal/usecase/ledger"
 	"github.com/schadokar/munshiji/internal/usecase/loan"
 	"github.com/schadokar/munshiji/internal/usecase/market"
@@ -50,7 +51,7 @@ type Deps struct {
 	Market       *market.Service
 	Backup       *backup.Service
 	Export       *export.Service
-	DataDir      string       // shows where overlay.yaml lives
+	Kinds        *kinds.Service
 	DataFolder   DataFolder   // nil in demo mode: no folder control
 	FolderPicker FolderPicker // nil in demo mode
 	Clock        models.Clock
@@ -175,6 +176,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /settings/categories", s.guarded(s.saveCategory))
 	mux.HandleFunc("POST /settings/categories/archive", s.guarded(s.archiveCategory))
 	// owner only (D-022): a member gets 403
+	mux.HandleFunc("POST /settings/kinds", s.guarded(ownerOnly(s.saveKind)))
+	mux.HandleFunc("POST /settings/kinds/archive", s.guarded(ownerOnly(s.archiveKind)))
+	mux.HandleFunc("POST /settings/kinds/delete", s.guarded(ownerOnly(s.deleteKind)))
 	mux.HandleFunc("POST /settings/logins", s.guarded(ownerOnly(s.addLogin)))
 	mux.HandleFunc("POST /settings/logins/reset", s.guarded(ownerOnly(s.resetLogin)))
 	mux.HandleFunc("POST /settings/logins/remove", s.guarded(ownerOnly(s.removeLogin)))
