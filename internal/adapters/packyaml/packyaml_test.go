@@ -1,8 +1,6 @@
 package packyaml
 
 import (
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -135,20 +133,6 @@ func TestParse_Rules(t *testing.T) {
 		if _, err := parsePack("in.yaml", []byte(head+"kinds:\n  - "+kind+"\n")); err == nil {
 			t.Errorf("%s: want error", name)
 		}
-	}
-}
-
-func TestOverlay_Load(t *testing.T) {
-	// missing file = empty overlay
-	o, err := Source{OverlayPath: filepath.Join(t.TempDir(), "overlay.yaml")}.Overlay()
-	if err != nil || len(o.Kinds) != 0 || len(o.RemoveKinds) != 0 {
-		t.Fatalf("missing: %+v %v", o, err)
-	}
-	path := filepath.Join(t.TempDir(), "overlay.yaml")
-	os.WriteFile(path, []byte("kinds:\n  - id: savings\n    label: My savings\n    nature: asset\n    class: cash\nremove_kinds: [gold]\n"), 0o600)
-	o, err = Source{OverlayPath: path}.Overlay()
-	if err != nil || len(o.Kinds) != 1 || o.Kinds[0].Label != "My savings" || o.RemoveKinds[0] != "gold" {
-		t.Fatalf("overlay: %+v %v", o, err)
 	}
 }
 

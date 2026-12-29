@@ -119,7 +119,7 @@ func (s *BackupStore) ReplaceFrom(ctx context.Context, path string, beforeCommit
 		inBackup[t] = true
 	}
 	for _, t := range tables {
-		if !inBackup[t] {
+		if !inBackup[t] && t != "kinds" { // a backup from before D-147; Load re-seeds the pack kinds
 			return fmt.Errorf("backup has no table %q (older schema)", t)
 		}
 	}
@@ -135,6 +135,9 @@ func (s *BackupStore) ReplaceFrom(ctx context.Context, path string, beforeCommit
 		}
 		for i, c := range cols {
 			cols[i] = quote(c)
+		}
+		if !inBackup[t] {
+			continue // left empty by the delete above
 		}
 		list := strings.Join(cols, ", ")
 		if _, err = tx.ExecContext(ctx, fmt.Sprintf(`INSERT INTO main.%s (%s) SELECT %s FROM bk.%s`, quote(t), list, list, quote(t))); err != nil {

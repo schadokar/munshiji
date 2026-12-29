@@ -1,12 +1,10 @@
-// Package packyaml loads the embedded market pack and the user overlay (D-008, D-010, D-016).
+// Package packyaml loads the embedded market pack (D-008, D-016).
 // Errors read "file:line: path: problem".
 package packyaml
 
 import (
 	"errors"
 	"fmt"
-	"io/fs"
-	"os"
 	"slices"
 	"strings"
 
@@ -16,22 +14,10 @@ import (
 	"github.com/schadokar/munshiji/packs"
 )
 
-// Source reads the embedded India pack and, if present, the overlay file.
-type Source struct{ OverlayPath string }
+// Source reads the embedded India pack.
+type Source struct{}
 
-func (s Source) Base() (models.Pack, error) { return parsePack("in.yaml", packs.In) }
-
-// Overlay returns an empty overlay when the file does not exist.
-func (s Source) Overlay() (models.Overlay, error) {
-	data, err := os.ReadFile(s.OverlayPath)
-	if errors.Is(err, fs.ErrNotExist) || s.OverlayPath == "" {
-		return models.Overlay{}, nil
-	}
-	if err != nil {
-		return models.Overlay{}, err
-	}
-	return parseOverlay(s.OverlayPath, data)
-}
+func (Source) Base() (models.Pack, error) { return parsePack("in.yaml", packs.In) }
 
 // doc carries the file name for error messages.
 type doc struct{ file string }
@@ -246,31 +232,4 @@ func parsePack(file string, data []byte) (models.Pack, error) {
 		p.MFCategories, err = d.mfCategories(m["mf_categories"])
 	}
 	return p, err
-}
-
-func parseOverlay(file string, data []byte) (models.Overlay, error) {
-	d := doc{file}
-	m, _, err := d.root(data, "kinds", "remove_kinds")
-	if err != nil {
-		return models.Overlay{}, err
-	}
-	var o models.Overlay
-	if m["kinds"] != nil {
-		if o.Kinds, err = d.kinds(m["kinds"]); err != nil {
-			return o, err
-		}
-	}
-	if m["remove_kinds"] != nil {
-		items, err := d.list(m["remove_kinds"], "remove_kinds")
-		if err != nil {
-			return o, err
-		}
-		for i, it := range items {
-			if it.Kind != yaml.ScalarNode || it.Value == "" {
-				return o, d.errf(it, fmt.Sprintf("remove_kinds[%d]", i), "expected a kind id")
-			}
-			o.RemoveKinds = append(o.RemoveKinds, it.Value)
-		}
-	}
-	return o, nil
 }

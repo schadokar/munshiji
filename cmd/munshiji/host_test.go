@@ -158,7 +158,7 @@ func sessions(t *testing.T, f *fixture) (n int) {
 	return n
 }
 
-// T-88.2: a Settings move copies db, overlay and default backups/, deletes the old copy, signs everyone out.
+// T-88.2 / T-100.11: a Settings move copies db and default backups/ (not overlay.yaml, which is only deleted), deletes the old copy, signs everyone out.
 func TestMove_T88_2_NewFolder(t *testing.T) {
 	f := newFixture(t)
 	f.setup()
@@ -172,10 +172,13 @@ func TestMove_T88_2_NewFolder(t *testing.T) {
 	if resp.StatusCode != 200 || resp.Header.Get("HX-Redirect") != "/login?moved=1" {
 		t.Fatalf("move: %d %q", resp.StatusCode, resp.Header.Get("HX-Redirect"))
 	}
-	for _, n := range []string{"munshiji.db", "overlay.yaml", "backups/munshiji-20270101-090000.zip"} {
+	for _, n := range []string{"munshiji.db", "backups/munshiji-20270101-090000.zip"} {
 		if !exists(filepath.Join(to, n)) {
 			t.Errorf("target lacks %s", n)
 		}
+	}
+	if exists(filepath.Join(to, "overlay.yaml")) {
+		t.Error("overlay.yaml was copied")
 	}
 	for _, n := range []string{"munshiji.db", "munshiji.db-wal", "overlay.yaml", "backups", "demo", "munshiji.lock"} {
 		if exists(filepath.Join(f.def, n)) {
