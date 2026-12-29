@@ -18,6 +18,29 @@ test('N-01 Loans: the list shows each loan, the first is selected, a click selec
   await expect(page.locator('[data-testid="loan-item"].on')).toHaveCount(1);
 });
 
+// T-99.1: the EMI table scrolls inside its card; phones keep stacked rows
+test('T-99.1 Loans: the EMIs card scrolls sideways at 1120px, stacked rows without a scrollbar at 390px', async ({ page }) => {
+  await page.setViewportSize({ width: 1120, height: 900 });
+  await page.goto('/loans');
+  const card = page.locator('.card:has(>table.emit)').first();
+  const m = () => card.evaluate((c) => ({ sw: c.scrollWidth, cw: c.clientWidth, ox: getComputedStyle(c).overflowX }));
+  const wide = await m();
+  expect(wide.ox).toBe('auto');
+  expect(wide.sw).toBeGreaterThan(wide.cw);
+  const reach = await card.evaluate((c) => {
+    c.scrollLeft = c.scrollWidth;
+    const rate = c.querySelector('table.emit th:last-child, table.emit tr:has(>th) > :last-child')!.getBoundingClientRect();
+    return rate.right <= c.getBoundingClientRect().right + 1;
+  });
+  expect(reach).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(300);
+  const narrow = await m();
+  expect(narrow.sw).toBeLessThanOrEqual(narrow.cw);
+  expect(await card.locator('table.emit tr:has(td)').first().evaluate((r) => getComputedStyle(r).display)).toBe('grid');
+});
+
 // phase 2 (D-121)
 test.skip('T-04 Transactions: the Withdrawals switch shows only withdrawals', async ({ page }) => {
   await page.goto('/transactions');
@@ -105,15 +128,18 @@ test('L-09 signing out ends the session; the Back button shows no data', async (
   await ctx.close();
 });
 
-test('T-36 dashboard grid: goals beside the funnel at 1440px, one column under 1024px, chart labelled', async ({ page }) => {
+test('T-36 dashboard grid: Asset mix beside the funnel and Goals beside the trend at 1440px, one column under 1024px, chart labelled', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/?month=2026-11');
   const box = async (sel: string) => (await page.locator(sel).first().boundingBox())!;
   const funnel = await box('.card:has(#sankey)'), nw = await box('.card:has(#nwchart)');
-  const goals = await box('aside .card'), grid = await box('.dashgrid');
-  expect(Math.abs(goals.y - funnel.y)).toBeLessThanOrEqual(2); // T-36.1
-  expect(goals.width / grid.width).toBeGreaterThan(0.3);
-  expect(goals.width / grid.width).toBeLessThan(0.36);
+  const mix = await box('.mixcard'), goals = await box('.goalscard'), grid = await box('.dashgrid');
+  expect(Math.abs(mix.y - funnel.y)).toBeLessThanOrEqual(2); // T-36.1
+  expect(Math.abs(goals.y - nw.y)).toBeLessThanOrEqual(2);
+  for (const c of [mix, goals]) {
+    expect(c.width / grid.width).toBeGreaterThan(0.3);
+    expect(c.width / grid.width).toBeLessThan(0.36);
+  }
   expect(nw.y).toBeGreaterThan(funnel.y + funnel.height - 1);
   expect(Math.abs(nw.x - funnel.x)).toBeLessThanOrEqual(2);
 
@@ -149,22 +175,22 @@ test('T-36 dashboard grid: goals beside the funnel at 1440px, one column under 1
   // T-36.2
   await page.setViewportSize({ width: 800, height: 900 });
   await page.waitForTimeout(300);
-  const [k, f, n, g] = [await box('.kpis'), await box('.card:has(#sankey)'), await box('.card:has(#nwchart)'), await box('aside .card')];
+  const [k, f, n, g] = [await box('.kpis'), await box('.card:has(#sankey)'), await box('.card:has(#nwchart)'), await box('.goalscard')];
   expect(k.y).toBeLessThan(f.y); expect(f.y).toBeLessThan(n.y); expect(n.y).toBeLessThan(g.y);
   expect(Math.abs(g.x - f.x)).toBeLessThanOrEqual(2);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
-test('T-37 six KPIs: three per row at 1440px, two under 1024px; trend has three named lines and a legend', async ({ page }) => {
+test('T-37 six KPIs in two cards, side by side at 1440px and 800px; trend has three named lines and a legend', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/?month=2026-11');
   const labels = await page.locator('.kpis .kpi .label').allTextContents();
-  expect(labels.map((l) => l.trim())).toEqual(['Net worth', 'Assets', 'Liabilities', 'Money in', 'Money out', 'Savings rate']);
+  expect(labels.map((l) => l.trim())).toEqual(['Net worth', 'Assets', 'Liabilities', 'Savings rate', 'Money in', 'Money out']);
   const rows = async () => new Set(await page.locator('.kpis .kpi').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)))).size;
-  expect(await rows()).toBe(2); // 3 + 3
+  expect(await rows()).toBe(2); // two cards side by side: a lead row, then a row of two figures
   await page.setViewportSize({ width: 800, height: 900 });
   await page.waitForTimeout(300);
-  expect(await rows()).toBe(3); // 2 + 2 + 2
+  expect(await rows()).toBe(2); // still side by side while each card has 300px
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
   await page.setViewportSize({ width: 1440, height: 900 });
