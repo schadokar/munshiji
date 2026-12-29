@@ -1,88 +1,94 @@
-// Package market merges the shipped pack with the user overlay and serves kinds.
+// Package market serves the shipped pack and the account kinds table (D-147).
 package market
 
 import (
 	"context"
 	"fmt"
 	"slices"
+	"strings"
 	"sync"
+	"time"
 
 	"github.com/schadokar/munshiji/internal/models"
 )
 
-// PackSource supplies the shipped pack and the user overlay (D-008, D-010).
+// PackSource supplies the shipped pack (D-008).
 type PackSource interface {
 	Base() (models.Pack, error)
-	Overlay() (models.Overlay, error)
 }
 
-// KindsInUse lists the kind ids that existing accounts use.
-type KindsInUse interface {
+// KindStore holds the account kinds (D-147).
+type KindStore interface {
+	SeedPackKinds(ctx context.Context, kinds []models.Kind, now time.Time) error
+	ListKinds(ctx context.Context) ([]models.Kind, error) // active and archived
 	KindsInUse(ctx context.Context) ([]string, error)
 }
 
 type Service struct {
-	src  PackSource
-	used KindsInUse
+	src   PackSource
+	store KindStore
+	clock models.Clock
 
-	mu   sync.RWMutex // Load can run again after a restore while requests read the pack
-	pack models.Pack
+	mu    sync.RWMutex  // Load can run again after a restore or a kind edit while requests read the pack
+	pack  models.Pack   // Kinds = active kinds only
+	kinds []models.Kind // active and archived
 }
 
-func New(src PackSource, used KindsInUse) *Service { return &Service{src: src, used: used} }
+func New(src PackSource, store KindStore, clock models.Clock) *Service {
+	return &Service{src: src, store: store, clock: clock}
+}
 
-// Load builds the merged pack; it may be called again to pick up a changed overlay. The overlay wins per kind id. It fails if the overlay
-// removes a kind that accounts use, or leaves a kind whose parent kind is gone.
+// Load seeds the pack's kinds into the table, then reads every kind back. It fails if a pack kind needs a
+// parent kind that is not in the pack, or if an account uses a kind id that is not in the table.
 func (s *Service) Load(ctx context.Context) error {
 	p, err := s.src.Base()
 	if err != nil {
 		return err
 	}
-	o, err := s.src.Overlay()
-	if err != nil {
-		return err
-	}
-	inUse, err := s.used.KindsInUse(ctx)
-	if err != nil {
-		return err
-	}
-	for _, id := range o.RemoveKinds {
-		if slices.Contains(inUse, id) {
-			return fmt.Errorf("overlay removes kind %q, which accounts use: %w", id, models.ErrConflict)
-		}
-	}
-
-	kinds := slices.Clone(p.Kinds)
-	for _, k := range o.Kinds {
-		if i := slices.IndexFunc(kinds, func(b models.Kind) bool { return b.ID == k.ID }); i >= 0 {
-			kinds[i] = k
-		} else {
-			kinds = append(kinds, k)
-		}
-	}
-	kinds = slices.DeleteFunc(kinds, func(k models.Kind) bool { return slices.Contains(o.RemoveKinds, k.ID) })
-
-	for _, k := range kinds {
-		if k.RequiresParent != "" && !slices.ContainsFunc(kinds, func(b models.Kind) bool { return b.ID == k.RequiresParent }) {
+	for _, k := range p.Kinds {
+		if k.RequiresParent != "" && !slices.ContainsFunc(p.Kinds, func(b models.Kind) bool { return b.ID == k.RequiresParent }) {
 			return fmt.Errorf("kind %q needs parent kind %q, which does not exist: %w", k.ID, k.RequiresParent, models.ErrInvalid)
 		}
 	}
-	p.Kinds = kinds
+	if err := s.store.SeedPackKinds(ctx, p.Kinds, s.clock.Now()); err != nil {
+		return err
+	}
+	all, err := s.store.ListKinds(ctx)
+	if err != nil {
+		return err
+	}
+	inUse, err := s.store.KindsInUse(ctx)
+	if err != nil {
+		return err
+	}
+	var missing []string
+	for _, id := range inUse {
+		if !slices.ContainsFunc(all, func(k models.Kind) bool { return k.ID == id }) {
+			missing = append(missing, id)
+		}
+	}
+	if len(missing) > 0 {
+		return fmt.Errorf("accounts use kinds that do not exist: %s: %w", strings.Join(missing, ", "), models.ErrConflict)
+	}
+	p.Kinds = slices.DeleteFunc(slices.Clone(all), func(k models.Kind) bool { return k.Archived })
 	s.mu.Lock()
-	s.pack = p
+	s.pack, s.kinds = p, all
 	s.mu.Unlock()
 	return nil
 }
 
-// Pack returns the merged pack (valid after Load).
+// Pack returns the pack with its active kinds (valid after Load).
 func (s *Service) Pack() models.Pack {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	return s.pack
 }
 
+// Kind finds a kind by id, archived ones too, so existing accounts still resolve.
 func (s *Service) Kind(id string) (models.Kind, error) {
-	for _, k := range s.Pack().Kinds {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	for _, k := range s.kinds {
 		if k.ID == id {
 			return k, nil
 		}

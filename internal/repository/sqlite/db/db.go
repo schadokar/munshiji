@@ -24,6 +24,9 @@ func New(db DBTX) *Queries {
 func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	q := Queries{db: db}
 	var err error
+	if q.countAccountsOfKindStmt, err = db.PrepareContext(ctx, countAccountsOfKind); err != nil {
+		return nil, fmt.Errorf("error preparing query CountAccountsOfKind: %w", err)
+	}
 	if q.countActiveChildrenStmt, err = db.PrepareContext(ctx, countActiveChildren); err != nil {
 		return nil, fmt.Errorf("error preparing query CountActiveChildren: %w", err)
 	}
@@ -80,6 +83,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.deleteTransactionStmt, err = db.PrepareContext(ctx, deleteTransaction); err != nil {
 		return nil, fmt.Errorf("error preparing query DeleteTransaction: %w", err)
+	}
+	if q.deleteUserKindStmt, err = db.PrepareContext(ctx, deleteUserKind); err != nil {
+		return nil, fmt.Errorf("error preparing query DeleteUserKind: %w", err)
 	}
 	if q.getAccountStmt, err = db.PrepareContext(ctx, getAccount); err != nil {
 		return nil, fmt.Errorf("error preparing query GetAccount: %w", err)
@@ -186,6 +192,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.insertUserCatalogueItemStmt, err = db.PrepareContext(ctx, insertUserCatalogueItem); err != nil {
 		return nil, fmt.Errorf("error preparing query InsertUserCatalogueItem: %w", err)
 	}
+	if q.insertUserKindStmt, err = db.PrepareContext(ctx, insertUserKind); err != nil {
+		return nil, fmt.Errorf("error preparing query InsertUserKind: %w", err)
+	}
 	if q.listAccountEntriesStmt, err = db.PrepareContext(ctx, listAccountEntries); err != nil {
 		return nil, fmt.Errorf("error preparing query ListAccountEntries: %w", err)
 	}
@@ -230,6 +239,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.listInsightAssumptionsStmt, err = db.PrepareContext(ctx, listInsightAssumptions); err != nil {
 		return nil, fmt.Errorf("error preparing query ListInsightAssumptions: %w", err)
+	}
+	if q.listKindsStmt, err = db.PrepareContext(ctx, listKinds); err != nil {
+		return nil, fmt.Errorf("error preparing query ListKinds: %w", err)
 	}
 	if q.listKindsInUseStmt, err = db.PrepareContext(ctx, listKindsInUse); err != nil {
 		return nil, fmt.Errorf("error preparing query ListKindsInUse: %w", err)
@@ -288,6 +300,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.setInsightAssumptionStmt, err = db.PrepareContext(ctx, setInsightAssumption); err != nil {
 		return nil, fmt.Errorf("error preparing query SetInsightAssumption: %w", err)
 	}
+	if q.setKindArchivedAtStmt, err = db.PrepareContext(ctx, setKindArchivedAt); err != nil {
+		return nil, fmt.Errorf("error preparing query SetKindArchivedAt: %w", err)
+	}
 	if q.setProfileArchivedAtStmt, err = db.PrepareContext(ctx, setProfileArchivedAt); err != nil {
 		return nil, fmt.Errorf("error preparing query SetProfileArchivedAt: %w", err)
 	}
@@ -318,8 +333,14 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.updatePasswordHashStmt, err = db.PrepareContext(ctx, updatePasswordHash); err != nil {
 		return nil, fmt.Errorf("error preparing query UpdatePasswordHash: %w", err)
 	}
+	if q.updateUserKindStmt, err = db.PrepareContext(ctx, updateUserKind); err != nil {
+		return nil, fmt.Errorf("error preparing query UpdateUserKind: %w", err)
+	}
 	if q.upsertCatalogueItemStmt, err = db.PrepareContext(ctx, upsertCatalogueItem); err != nil {
 		return nil, fmt.Errorf("error preparing query UpsertCatalogueItem: %w", err)
+	}
+	if q.upsertPackKindStmt, err = db.PrepareContext(ctx, upsertPackKind); err != nil {
+		return nil, fmt.Errorf("error preparing query UpsertPackKind: %w", err)
 	}
 	if q.upsertTransactionStmt, err = db.PrepareContext(ctx, upsertTransaction); err != nil {
 		return nil, fmt.Errorf("error preparing query UpsertTransaction: %w", err)
@@ -329,6 +350,11 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 
 func (q *Queries) Close() error {
 	var err error
+	if q.countAccountsOfKindStmt != nil {
+		if cerr := q.countAccountsOfKindStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing countAccountsOfKindStmt: %w", cerr)
+		}
+	}
 	if q.countActiveChildrenStmt != nil {
 		if cerr := q.countActiveChildrenStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing countActiveChildrenStmt: %w", cerr)
@@ -422,6 +448,11 @@ func (q *Queries) Close() error {
 	if q.deleteTransactionStmt != nil {
 		if cerr := q.deleteTransactionStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing deleteTransactionStmt: %w", cerr)
+		}
+	}
+	if q.deleteUserKindStmt != nil {
+		if cerr := q.deleteUserKindStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing deleteUserKindStmt: %w", cerr)
 		}
 	}
 	if q.getAccountStmt != nil {
@@ -599,6 +630,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing insertUserCatalogueItemStmt: %w", cerr)
 		}
 	}
+	if q.insertUserKindStmt != nil {
+		if cerr := q.insertUserKindStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing insertUserKindStmt: %w", cerr)
+		}
+	}
 	if q.listAccountEntriesStmt != nil {
 		if cerr := q.listAccountEntriesStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing listAccountEntriesStmt: %w", cerr)
@@ -672,6 +708,11 @@ func (q *Queries) Close() error {
 	if q.listInsightAssumptionsStmt != nil {
 		if cerr := q.listInsightAssumptionsStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing listInsightAssumptionsStmt: %w", cerr)
+		}
+	}
+	if q.listKindsStmt != nil {
+		if cerr := q.listKindsStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listKindsStmt: %w", cerr)
 		}
 	}
 	if q.listKindsInUseStmt != nil {
@@ -769,6 +810,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing setInsightAssumptionStmt: %w", cerr)
 		}
 	}
+	if q.setKindArchivedAtStmt != nil {
+		if cerr := q.setKindArchivedAtStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing setKindArchivedAtStmt: %w", cerr)
+		}
+	}
 	if q.setProfileArchivedAtStmt != nil {
 		if cerr := q.setProfileArchivedAtStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing setProfileArchivedAtStmt: %w", cerr)
@@ -819,9 +865,19 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing updatePasswordHashStmt: %w", cerr)
 		}
 	}
+	if q.updateUserKindStmt != nil {
+		if cerr := q.updateUserKindStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing updateUserKindStmt: %w", cerr)
+		}
+	}
 	if q.upsertCatalogueItemStmt != nil {
 		if cerr := q.upsertCatalogueItemStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing upsertCatalogueItemStmt: %w", cerr)
+		}
+	}
+	if q.upsertPackKindStmt != nil {
+		if cerr := q.upsertPackKindStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing upsertPackKindStmt: %w", cerr)
 		}
 	}
 	if q.upsertTransactionStmt != nil {
@@ -868,6 +924,7 @@ func (q *Queries) queryRow(ctx context.Context, stmt *sql.Stmt, query string, ar
 type Queries struct {
 	db                             DBTX
 	tx                             *sql.Tx
+	countAccountsOfKindStmt        *sql.Stmt
 	countActiveChildrenStmt        *sql.Stmt
 	countHouseholdsStmt            *sql.Stmt
 	countSessionsStmt              *sql.Stmt
@@ -887,6 +944,7 @@ type Queries struct {
 	deleteSessionStmt              *sql.Stmt
 	deleteSessionsExceptStmt       *sql.Stmt
 	deleteTransactionStmt          *sql.Stmt
+	deleteUserKindStmt             *sql.Stmt
 	getAccountStmt                 *sql.Stmt
 	getCatalogueItemStmt           *sql.Stmt
 	getCatalogueVersionStmt        *sql.Stmt
@@ -922,6 +980,7 @@ type Queries struct {
 	insertSessionStmt              *sql.Stmt
 	insertTagStmt                  *sql.Stmt
 	insertUserCatalogueItemStmt    *sql.Stmt
+	insertUserKindStmt             *sql.Stmt
 	listAccountEntriesStmt         *sql.Stmt
 	listAccountsStmt               *sql.Stmt
 	listAssetMixStmt               *sql.Stmt
@@ -937,6 +996,7 @@ type Queries struct {
 	listGoalMembersStmt            *sql.Stmt
 	listIncomeStmt                 *sql.Stmt
 	listInsightAssumptionsStmt     *sql.Stmt
+	listKindsStmt                  *sql.Stmt
 	listKindsInUseStmt             *sql.Stmt
 	listLoanIDsByProfilesStmt      *sql.Stmt
 	listLoanRatesStmt              *sql.Stmt
@@ -956,6 +1016,7 @@ type Queries struct {
 	setCategoryArchivedAtStmt      *sql.Stmt
 	setGoalArchivedAtStmt          *sql.Stmt
 	setInsightAssumptionStmt       *sql.Stmt
+	setKindArchivedAtStmt          *sql.Stmt
 	setProfileArchivedAtStmt       *sql.Stmt
 	setProfileInHouseholdStmt      *sql.Stmt
 	setTagArchivedAtStmt           *sql.Stmt
@@ -966,7 +1027,9 @@ type Queries struct {
 	updateGoalStmt                 *sql.Stmt
 	updateLoanDetailsStmt          *sql.Stmt
 	updatePasswordHashStmt         *sql.Stmt
+	updateUserKindStmt             *sql.Stmt
 	upsertCatalogueItemStmt        *sql.Stmt
+	upsertPackKindStmt             *sql.Stmt
 	upsertTransactionStmt          *sql.Stmt
 }
 
@@ -974,6 +1037,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 	return &Queries{
 		db:                             tx,
 		tx:                             tx,
+		countAccountsOfKindStmt:        q.countAccountsOfKindStmt,
 		countActiveChildrenStmt:        q.countActiveChildrenStmt,
 		countHouseholdsStmt:            q.countHouseholdsStmt,
 		countSessionsStmt:              q.countSessionsStmt,
@@ -993,6 +1057,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		deleteSessionStmt:              q.deleteSessionStmt,
 		deleteSessionsExceptStmt:       q.deleteSessionsExceptStmt,
 		deleteTransactionStmt:          q.deleteTransactionStmt,
+		deleteUserKindStmt:             q.deleteUserKindStmt,
 		getAccountStmt:                 q.getAccountStmt,
 		getCatalogueItemStmt:           q.getCatalogueItemStmt,
 		getCatalogueVersionStmt:        q.getCatalogueVersionStmt,
@@ -1028,6 +1093,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		insertSessionStmt:              q.insertSessionStmt,
 		insertTagStmt:                  q.insertTagStmt,
 		insertUserCatalogueItemStmt:    q.insertUserCatalogueItemStmt,
+		insertUserKindStmt:             q.insertUserKindStmt,
 		listAccountEntriesStmt:         q.listAccountEntriesStmt,
 		listAccountsStmt:               q.listAccountsStmt,
 		listAssetMixStmt:               q.listAssetMixStmt,
@@ -1043,6 +1109,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		listGoalMembersStmt:            q.listGoalMembersStmt,
 		listIncomeStmt:                 q.listIncomeStmt,
 		listInsightAssumptionsStmt:     q.listInsightAssumptionsStmt,
+		listKindsStmt:                  q.listKindsStmt,
 		listKindsInUseStmt:             q.listKindsInUseStmt,
 		listLoanIDsByProfilesStmt:      q.listLoanIDsByProfilesStmt,
 		listLoanRatesStmt:              q.listLoanRatesStmt,
@@ -1062,6 +1129,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		setCategoryArchivedAtStmt:      q.setCategoryArchivedAtStmt,
 		setGoalArchivedAtStmt:          q.setGoalArchivedAtStmt,
 		setInsightAssumptionStmt:       q.setInsightAssumptionStmt,
+		setKindArchivedAtStmt:          q.setKindArchivedAtStmt,
 		setProfileArchivedAtStmt:       q.setProfileArchivedAtStmt,
 		setProfileInHouseholdStmt:      q.setProfileInHouseholdStmt,
 		setTagArchivedAtStmt:           q.setTagArchivedAtStmt,
@@ -1072,7 +1140,9 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		updateGoalStmt:                 q.updateGoalStmt,
 		updateLoanDetailsStmt:          q.updateLoanDetailsStmt,
 		updatePasswordHashStmt:         q.updatePasswordHashStmt,
+		updateUserKindStmt:             q.updateUserKindStmt,
 		upsertCatalogueItemStmt:        q.upsertCatalogueItemStmt,
+		upsertPackKindStmt:             q.upsertPackKindStmt,
 		upsertTransactionStmt:          q.upsertTransactionStmt,
 	}
 }

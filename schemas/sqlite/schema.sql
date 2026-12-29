@@ -85,6 +85,22 @@ CREATE TABLE IF NOT EXISTS catalogue_items (
 ) STRICT;
 CREATE INDEX IF NOT EXISTS catalogue_items_type ON catalogue_items(market, type, active);
 
+-- Account kinds (D-147): the shipped pack is upserted as source='pack' on every start; Settings adds source='user' rows.
+-- No FK from accounts.kind: the usecase checks it, and deletes are blocked while a kind is in use.
+CREATE TABLE IF NOT EXISTS kinds (
+  id              TEXT PRIMARY KEY,           -- pack: 'savings'; user: generated
+  label           TEXT NOT NULL,
+  nature          TEXT NOT NULL CHECK (nature IN ('asset','liability')),
+  class           TEXT NOT NULL CHECK (class IN ('cash','investment','loan','receivable')),
+  asset_class     TEXT CHECK (asset_class IS NULL OR asset_class IN ('equity','intl_equity','debt','gold','cash')),  -- D-143
+  catalogue       TEXT CHECK (catalogue IS NULL OR catalogue IN ('bank','brokerage','mf','stock')),  -- D-055; pack rows only
+  requires_parent TEXT,                       -- kinds.id of the parent account's kind; pack rows only
+  source          TEXT NOT NULL DEFAULT 'user' CHECK (source IN ('pack','user')),  -- pack rows are read-only
+  archived_at     TEXT,
+  created_at      TEXT NOT NULL,
+  updated_at      TEXT NOT NULL
+) STRICT;
+
 CREATE TABLE IF NOT EXISTS accounts (
   id          TEXT PRIMARY KEY,
   profile_id  TEXT NOT NULL REFERENCES profiles(id),  -- single owner (D-031; joint deferred)
@@ -310,4 +326,4 @@ CREATE TABLE IF NOT EXISTS account_asset_mix (
   PRIMARY KEY (account_id, asset_class)
 ) STRICT;
 
--- End of P1 schema. F-4 summary is read-only; packs/overlay and backups are files.
+-- End of P1 schema. F-4 summary is read-only; backups are files.

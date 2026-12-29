@@ -16,10 +16,6 @@ import (
 	"github.com/schadokar/munshiji/internal/usecase/market"
 )
 
-type noKinds struct{}
-
-func (noKinds) KindsInUse(context.Context) ([]string, error) { return nil, nil }
-
 type ledgerEnv struct {
 	led       *ledger.Service
 	hh        *household.Service
@@ -40,7 +36,7 @@ func newLedgerEnv(t *testing.T) *ledgerEnv {
 	t.Cleanup(func() { db.Close() })
 	ctx := context.Background()
 	clk := clock.NewFake(time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC))
-	packs := market.New(packyaml.Source{}, noKinds{})
+	packs := market.New(packyaml.Source{}, NewKindsStore(db), clk)
 	if err := packs.Load(ctx); err != nil {
 		t.Fatal(err)
 	}
