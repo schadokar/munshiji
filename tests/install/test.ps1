@@ -84,3 +84,5 @@ try {
 } finally {
     Stop-Process -Id $srv.Id -Force -ErrorAction SilentlyContinue
 }
+# T-48.7 leaves the failed install's code in $LASTEXITCODE, which the runner would report as the script's.
+exit 0
