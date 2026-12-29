@@ -72,8 +72,9 @@ button.wide{width:100%}
 .acct summary{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:14px;font-weight:600}
 .acct .avatar{flex:none}
 .acct .uname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-/* fixed so the sidebar's scroll box cannot clip it; stays at its static spot under the summary, shifted up by its own height + the 32px circle + gap */
-.acct .menu{position:fixed;top:auto;left:12px;min-width:160px;transform:translateY(calc(-100% - 38px))}
+/* opens upward; the collapsed rail lets it escape the sidebar's scroll box */
+.acct{position:relative}
+.acct .menu{top:auto;bottom:calc(100% + 6px);left:0}
 .main{min-width:0}
 .top{display:flex;align-items:center;gap:12px;padding:12px 24px;border-bottom:1px solid var(--line);background:var(--surface)}
 .spacer{flex:1}
@@ -101,6 +102,7 @@ button.wide{width:100%}
 .collapsed .lbl,.collapsed .brand>div,.collapsed .fmeta,.collapsed .uname{display:none}
 .collapsed .foot{padding:8px 0}
 .collapsed .acct summary{justify-content:center}
+.collapsed .side{overflow:visible}
 .collapsed .acct .menu{left:8px}
 .collapsed .nav a{justify-content:center;padding:0}
 .collapsed .nav .ic{margin:0}
