@@ -85,13 +85,13 @@ easy to read off a statement, and spending can be derived from them.
 macOS and Linux:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/schadokar/munshiji-releases/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/schadokar/munshiji/main/install.sh | sh
 ```
 
 Windows (PowerShell), for both Intel/AMD (x64) and ARM (arm64) PCs:
 
 ```
-irm https://raw.githubusercontent.com/schadokar/munshiji-releases/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/schadokar/munshiji/main/install.ps1 | iex
 ```
 
 The script picks the right build for your PC.
@@ -113,7 +113,7 @@ Your browser opens at http://127.0.0.1:7070 and asks you to set up the household
 does the same.
 
 - **Pin a version.** Set `MUNSHIJI_VERSION` to a release tag, for example
-  `curl -fsSL https://raw.githubusercontent.com/schadokar/munshiji-releases/main/install.sh | MUNSHIJI_VERSION=v1.0.0 sh`
+  `curl -fsSL https://raw.githubusercontent.com/schadokar/munshiji/main/install.sh | MUNSHIJI_VERSION=v1.0.0 sh`
   (Windows: `$env:MUNSHIJI_VERSION = 'v1.0.0'` before the `irm` line).
 - **Upgrade.** Run the same one-liner again. Your data is not touched. On Windows, close munshiji
   first; the script says so if the program is still running.

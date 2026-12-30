@@ -8,7 +8,7 @@
     $ProgressPreference = 'SilentlyContinue'   # progress bars make downloads very slow in 5.1
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-    $base = 'https://github.com/schadokar/munshiji-releases/releases'
+    $base = 'https://github.com/schadokar/munshiji/releases'
     if ($env:MUNSHIJI_BASE_URL) { $base = $env:MUNSHIJI_BASE_URL }
     $dir = Join-Path $env:LOCALAPPDATA 'Programs\munshiji'
     $tmp = Join-Path ([IO.Path]::GetTempPath()) ('munshiji-' + [Guid]::NewGuid().ToString('N'))
