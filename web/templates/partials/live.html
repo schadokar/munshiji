@@ -17,7 +17,7 @@ cash = bank + cash in hand + wallets; credit cards and money lent are not cash`}
 {{if .CardOwed}}<div class="kv in"><span class="k">owed on card</span><span data-testid="live-cardowed">{{inr .CardOwed}}</span></div>{{end}}
 <p class="identity" data-testid="live-identity">Money in = Money out + Invested + Cash left<br>
   <span class="{{if .Identity}}good{{else}}bad{{end}}">{{inr .MoneyIn}} = {{inr .MoneyOut}} + {{inr .Invested}} + {{inr .CashLeft}} {{if .Identity}}✓{{else}}✗{{end}}</span></p>
-<div class="warn {{if or .OutWarning (and txOn .Warning)}}bad{{else}}ok{{end}}" data-testid="live-warning">{{if .OutWarning}}⚠ Money out came out negative. Is there an unrecorded income or withdrawal? <a href="#s5">Add a withdrawal</a>
+<div class="warn {{if or .OutWarning (and txOn .Warning)}}bad{{else}}ok{{end}}" data-testid="live-warning">{{if .OutWarning}}⚠ Money out came out negative. Is some income missing, or money from an investment you sold? <a href="#s3">Add it as income</a>
   {{else if and txOn .Warning}}⚠ Listed expenses are more than the spending worked out from balances. Check a balance, or an unrecorded withdrawal or income. <a href="#s5">Add a withdrawal</a>
   {{else}}✓ Numbers add up. No warnings.{{end}}</div>
 {{end}}

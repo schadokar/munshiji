@@ -2,8 +2,8 @@
 
 Munshiji is a local-first app for a household's monthly money check-in. Once a month, each person
 types the balance of every account (savings, cards, investments, loans, money lent to friends) and
-Munshiji works out where the money went: how much was spent, how much was invested, how much
-loan principal was repaid and how much was left in cash. Everything runs on your own computer. The
+Munshiji works out where the money went: how much went out (loan EMIs included), how much was
+invested and how much was left in cash. Everything runs on your own computer. The
 data is one SQLite file, and nothing is sent anywhere.
 
 Money is entered once a month, not transaction by transaction. That is the whole idea: balances are
@@ -16,7 +16,7 @@ easy to read off a statement, and spending can be derived from them.
   to pick from, PPF, EPF, NPS, fixed deposits. Other markets are a data file away.
 - Loans with the bank's EMI, a rate history, payoff projection and expected-versus-actual outstanding.
 - Goals funded by a share of real accounts, so progress follows your balances.
-- Backups, restore and CSV export.
+- Automatic daily backups and restore.
 
 ## Features
 
@@ -25,8 +25,8 @@ easy to read off a statement, and spending can be derived from them.
   then FD, RD, PPF, EPF, NPS, gold) and Money lent, then Credit cards and Loans. Investments show
   their current value and, where you enter it, what you put in and the gain.
 - "Take snapshot" is the monthly form for one profile: balances, income and what you put into
-  investments and loans, prefilled from last month. A live panel shows spent, invested, loan
-  principal repaid, added to cash and net worth as you type, and checks that the month balances.
+  investments and loans, prefilled from last month. A live panel shows money in, money out,
+  invested, cash left and net worth as you type, and checks that the month balances.
 - Balances and History tabs; any past snapshot can be edited or deleted. The first one is the
   baseline: balances and net worth, no flows.
 - "+ New" on each group adds an account of that kind. Banks, brokerages and mutual funds come from a
@@ -36,10 +36,10 @@ easy to read off a statement, and spending can be derived from them.
   payment and processing fee.
 
 **Dashboard**
-- Net worth, assets, liabilities, income, spent and savings rate, each with the change from last
-  month. Savings rate is (invested + added to cash) / income; loan principal repaid is not counted.
-- "Where the money went": a funnel from income to spending, loan interest, investing, loan principal
-  and cash.
+- Net worth, assets, liabilities, savings rate, money in and money out, compared with last month.
+  Savings rate is (invested + cash left) / money in; loan principal repaid is not counted.
+- "Where the money went": a funnel from money in to EMIs, other spending, investing and cash left.
+- Asset mix: equity, international equity, debt, gold and cash.
 - A 12-month net worth trend and goal progress.
 
 **Loans**
@@ -59,8 +59,8 @@ easy to read off a statement, and spending can be derived from them.
   outflow. Fixed SIPs prefill the snapshot.
 
 **Reports**
-- Monthly summary over a range of months: income, expenses, bills (EMI and card dues), invested and
-  cash left, with percentages of income. Months without a snapshot show as missing, never as zero.
+- Monthly summary over a range of months: money in, money out (EMI and other), invested and cash
+  left, with percentages of money in. Months without a snapshot show as missing, never as zero.
 - Account timeline: any account's value, change and contributions at each snapshot; loans also show
   EMI, interest and principal.
 
@@ -75,8 +75,7 @@ easy to read off a statement, and spending can be derived from them.
 - Several profiles and logins in one install; the Scope switcher shows the Household or one profile
   on every page.
 - Works on phones: a bottom tab bar, full-screen forms and stacked rows below 640px.
-- Backup now, automatic daily backups (the last 3 by default), restore with a safety snapshot, and
-  CSV export.
+- Backup now, automatic daily backups (the last 3 by default), and restore with a safety snapshot.
 - One SQLite file on your machine, no network calls, everything embedded in the binary.
 
 ## Quick start
@@ -214,33 +213,28 @@ past snapshot can be edited or deleted.
 Munshiji does not ask you to record every purchase. It compares two sets of balances and works out
 what must have happened in between.
 
-- **Spent** is derived from balances:
-  income + cash before - cash now - money put into investments and loans + loan interest + withdrawals.
-  "Cash" means savings and current accounts, cash in hand, brokerage cash, and credit cards counted
-  as negative (money owed). **Money lent** counts with cash, so lending money out, or getting it back,
-  is not spending, and a written-off loan to a friend shows up as spending.
+Every month balances out: **money in = money out + invested + cash left**. The live panel shows this
+equation as you type.
+
+- **Money in** is income plus money lent that came back. Interest and dividends you receive are income
+  lines.
 - **Invested** is what you put into investment accounts this month (SIPs, deposits, PPF).
   Market gains and losses on those accounts change their balance but are not spending or saving.
+- **Cash left** is cash now minus cash at the last snapshot, and can be negative. "Cash" means bank
+  accounts, cash in hand, wallets and unused brokerage cash. Credit cards and money lent are not cash.
+- **Money out** is what remains: money in - invested - cash left. It includes the whole loan EMI. Card
+  spending counts when you pay the bill, and money you lend counts in the month you lend it.
+- **Savings rate** is (invested + cash left) / money in. Loan principal repaid is not counted as saving.
 - **Loan interest** comes from your statement, not from a formula: EMI paid minus how much the
   outstanding balance dropped. It always matches the bank, including prepayments and rate changes.
   A loan's first check-in is its own baseline, with no interest for that period.
-- **Loan principal repaid** is the EMI paid minus the interest, and includes prepayments. It is shown
-  as its own line, apart from "invested".
-- **Added to cash** is how much cash grew or shrank over the period.
-- **Untracked** is what was spent but not accounted for by the expenses you listed:
-  spent - loan interest - listed expenses. Loan interest is known, so it is never untracked.
-  Listing expenses is optional; whatever you do not list simply shows as untracked.
-- **Withdrawals** are money moved from an investment or loan account into your own cash (an FD
-  maturing, a fund redemption). Record them as a withdrawal on the check-in so they are not read as
-  income. Interest and dividends you receive are entered as income lines.
 
-Every month balances out: **income + withdrawals = spent + invested + loan principal repaid + added to
-cash**. The check-in's live panel shows this identity and the dashboard funnel draws it. The savings
-rate is (invested + added to cash) / income: loan principal repaid is not counted as saving.
+**Warnings.** If money out comes out negative, more cash arrived than you recorded, and Munshiji asks
+you to check. Usually an income line is missing or a balance is mistyped.
 
-**Warnings.** If spending, or untracked, comes out negative, Munshiji shows "unrecorded withdrawal or
-income?" instead of a number it cannot explain, and asks you to check a balance or add the missing
-withdrawal.
+**Selling investments.** When money comes back from an investment, such as an FD maturing or a fund
+redemption, add it as an income line. Money out is then right, but that month's income and savings
+rate look higher than they were.
 
 **Other currencies.** An account can be in another currency. The check-in then asks for that
 currency's rate in rupees, and each check-in is converted with its own rate. Money is kept as whole
@@ -262,36 +256,32 @@ against the 100% limit.
 
 ## Reports
 
-- **Monthly summary:** for a range of months, the income, spending (tracked, untracked and loan
-  interest), investing, loan principal repaid and added to cash, with percentages of income and a
-  bar chart. Months in which a profile did not check in are marked as missing, never shown as zero.
-- **Account timeline:** pick any account and see its value at each check-in, the change, what you
-  contributed, expenses paid from it and withdrawals. Loans show the EMI, interest, principal and the
-  rate in effect, the same figures as the Loans page.
+- **Monthly summary:** for a range of months, money in, money out (split into EMI and other), invested
+  and cash left, with percentages of money in, a total, a monthly average and a bar chart. Months in
+  which a profile did not check in are marked as missing, never shown as zero.
+- **Account timeline:** pick any account and see its value at each check-in, the change and what you
+  contributed. Loans show the EMI, interest, principal and the rate in effect, the same figures as
+  the Loans page.
 
 The Loans page lists each loan with the outstanding amount and the share repaid, projects the
 payoff month and the interest still to pay at the current rate, and compares the outstanding
 balance on your statement with what the loan terms predict. Changing the rate adds a new row to the
 rate history from a chosen date; old rows are never edited.
 
-## Backup, restore and export
+## Backup and restore
 
 All of this is in Settings > Backup & data, and only the owner can use it.
 
 - **Backup now** downloads one zip: a consistent snapshot of the database (`db.sqlite`) and a `manifest.json` with the app, schema and catalogue versions.
 - **Automatic backups.** The app checks every hour and, if the newest backup is more than a day old,
   writes a new one to the backup folder (by default `backups/` inside the data folder) and keeps
-  the newest N (7 by default). Point the folder at Dropbox, iCloud Drive or Google Drive and you have
+  the newest N (3 by default). Point the folder at Dropbox, iCloud Drive or Google Drive and you have
   off-machine backups without Munshiji ever touching the network. Files not named like backups are
   never deleted.
 - **Restore** replaces all data with a backup after you type `RESTORE`. It first checks the zip, the
   checksum and the schema version (a backup from a newer version is refused), then saves a
   "pre-restore" snapshot of today's data, then swaps the data in a single transaction, so a failure
   leaves your current data untouched. Everyone is signed out afterwards.
-- **Export CSV** gives a zip with `transactions.csv` (expenses and withdrawals) and
-  `checkin_flows.csv` (balances, income, contributions, FX rates and the computed figures), for a
-  date range and a profile or all profiles. Amounts are plain decimals; text that starts with
-  `=`, `+`, `-` or `@` is prefixed so spreadsheets do not run it as a formula.
 
 ## Security model
 
@@ -308,7 +298,7 @@ something that provides HTTPS.
 - **Rate limit.** Five failed logins in a minute for a username block that username for the rest of
   the minute. The count is in memory, so a restart clears it.
 - **Owner and members.** Everyone sees every profile and can check in for any of them. Only the owner
-  adds, resets and removes logins, and uses Backup & data (download, restore, export).
+  adds, resets and removes logins, and uses Backup & data (download, restore).
 - **Forgotten owner password.** On the computer running Munshiji, run
   `munshiji reset-password <login>`. It asks for the new password twice (or reads two lines from
   standard input if it is not a terminal) and signs that login out everywhere. Physical access to
@@ -417,8 +407,8 @@ make up / make down   # Docker compose
 ## Design decisions and trade-offs
 
 - **A monthly check-in instead of a daily ledger.** Balances are the truth; flows are derived. It
-  takes about ten minutes a month and survives missed days, but spending is only as detailed as the
-  expenses you list, and there are no mid-month entries.
+  takes about ten minutes a month and survives missed days, but it shows how much you spent, not what
+  you spent it on, and there are no mid-month entries.
 - **SQLite, with Postgres-portable rules.** One file is the simplest thing that can be backed up and
   moved. The schema avoids SQLite-only tricks (text IDs, integer money, no case-insensitive collation,
   archive instead of delete) and all queries are plain SQL through sqlc, so a Postgres repository
@@ -445,6 +435,8 @@ make up / make down   # Docker compose
   you enter.
 - No bank logos, budgets, reminders or tax reports.
 - No receipts or statement import.
+- No expense list, separate withdrawal entry or CSV export yet. The code has them, but the screens are
+  switched off.
 - Database migrations are not numbered yet; the schema is one file applied at start. Restoring a
   backup made with an older schema will need a migration step once the first schema change ships.
 - Releases are not code-signed.
