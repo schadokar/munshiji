@@ -20,3 +20,17 @@ test('T-101.5 below 1024px the side menu is not sticky and nothing scrolls sidew
   expect(await page.locator('.side').evaluate((e) => getComputedStyle(e).position)).toBe('static');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
+
+// T-105.1 (D-152): deep indigo side menu; its text stays readable and the account menu stays light.
+test('T-105.1 side menu is deep indigo with readable text; the account menu stays light', async ({ page }) => {
+  await page.goto('/reports');
+  const css = (sel: string, prop: string) => page.locator(sel).first().evaluate((e, p) => getComputedStyle(e).getPropertyValue(p), prop);
+  expect(await css('.side', 'background-color')).toBe('rgb(30, 27, 75)');
+  expect(await css('.side .brand .name', 'color')).toBe('rgb(255, 255, 255)');
+  expect(await css('.nav a.on', 'background-color')).toBe('rgb(67, 56, 202)');
+  expect(await css('.nav a.on', 'color')).toBe('rgb(255, 255, 255)');
+  for (const sel of ['.nav a:not(.on)', '.side .brand .muted', '.side .foot']) expect(await css(sel, 'color'), sel).toBe('rgb(199, 210, 254)');
+  await page.locator('[data-testid="account-block"] summary').click();
+  expect(await css('.acct .menu', 'background-color')).toBe('rgb(255, 255, 255)');
+  expect(await css('.acct .menu a', 'color')).toBe('rgb(24, 24, 27)');
+});
