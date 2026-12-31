@@ -28,12 +28,12 @@ func kindRow(t *testing.T, e *backupEnv, id string) models.Kind {
 	return models.Kind{}
 }
 
-// T-100.1: a fresh DB holds the 20 pack kinds, source 'pack', equal to in.yaml.
+// T-100.1: a fresh DB holds the 36 pack kinds, source 'pack', equal to in.yaml.
 func TestKinds_T100_01_Seeded(t *testing.T) {
 	e := newBackupEnv(t)
 	want, _ := packyaml.Source{}.Base()
 	got, _ := NewKindsStore(e.db).ListKinds(context.Background())
-	if len(want.Kinds) != 20 || len(got) != 20 {
+	if len(want.Kinds) != 36 || len(got) != 36 {
 		t.Fatalf("pack %d, table %d", len(want.Kinds), len(got))
 	}
 	for i, k := range want.Kinds {
@@ -255,7 +255,7 @@ func TestKinds_PackRowsFirst(t *testing.T) {
 		t.Fatal(err)
 	}
 	all, _ := NewKindsStore(e.db).ListKinds(context.Background())
-	if all[20].ID != "newer" || all[21].Source != "user" {
-		t.Errorf("order: %s then %s", all[20].ID, all[21].Source)
+	if all[36].ID != "newer" || all[37].Source != "user" {
+		t.Errorf("order: %s then %s", all[36].ID, all[37].Source)
 	}
 }

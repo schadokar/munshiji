@@ -508,7 +508,7 @@ func TestSettings_T100_Kinds(t *testing.T) {
 	e := newSeeded(t)
 	d, _ := e.page("/settings/kinds")
 	rows := d.Find(`[data-testid=set-row]`)
-	if rows.Length() != 20 || rows.Find(".pill:contains(Built-in)").Length() != 20 || rows.Find("button").Length() != 0 {
+	if rows.Length() != 36 || rows.Find(".pill:contains(Built-in)").Length() != 36 || rows.Find("button").Length() != 0 {
 		t.Fatalf("rows = %d, badges = %d, buttons = %d", rows.Length(), rows.Find(".pill:contains(Built-in)").Length(), rows.Find("button").Length())
 	}
 	resp, body := e.post("/settings/kinds", url.Values{"name": {"savings account"}, "nature": {"asset"}, "class": {"cash"}})

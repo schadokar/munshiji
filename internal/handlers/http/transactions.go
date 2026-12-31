@@ -50,7 +50,11 @@ func iconOf(category string) string {
 // kindIcons map account kind ids to Lucide symbols (D-076); an unknown kind gets tag.
 var kindIcons = map[string]string{"savings": "landmark", "current_account": "building-2", "cash_in_hand": "wallet", "prepaid_wallet": "wallet-cards", "credit_card": "credit-card",
 	"brokerage": "chart-line", "mutual_fund": "chart-pie", "stock": "chart-candlestick", "fixed_deposit": "vault", "recurring_deposit": "calendar-sync",
-	"ppf": "shield", "epf": "briefcase-business", "nps": "umbrella", "gold": "coins", "digital_gold": "coins", "home_loan": "house", "car_loan": "car",
+	"ppf": "shield", "epf": "briefcase-business", "nps": "umbrella",
+	"etf": "chart-column", "reit_invit": "building-2", "ssy": "piggy-bank", "scss": "piggy-bank", "post_office_td": "vault", "post_office_rd": "calendar-sync",
+	"post_office_mis": "landmark", "nsc": "shield", "kvp": "sprout", "sgb": "coins", "rbi_bond": "landmark", "govt_bond": "landmark", "corporate_bond": "receipt",
+	"sif": "chart-pie", "pms": "briefcase", "aif": "shapes",
+	"gold": "coins", "digital_gold": "coins", "home_loan": "house", "car_loan": "car",
 	"personal_loan": "user-round", "education_loan": "graduation-cap", "money_lent": "hand-coins"}
 
 // groupIcons are the D-077 icons of the account groups, by title (Accounts page and check-in).

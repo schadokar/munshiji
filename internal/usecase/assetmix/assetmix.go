@@ -24,7 +24,7 @@ const (
 
 var (
 	stored  = []string{Equity, IntlEquity, Debt, Gold, Cash}
-	overrid = []string{"mutual_fund", "stock", "nps"} // kinds that may carry an override
+	overrid = []string{"mutual_fund", "stock", "nps", "etf", "reit_invit", "sif", "pms", "aif"} // kinds that may carry an override
 )
 
 type Store interface {
@@ -117,7 +117,7 @@ func (s *Service) Class(ctx context.Context, a models.Account) (override, def st
 // CanSet tells whether a kind may carry a class override.
 func CanSet(kind string) bool { return slices.Contains(overrid, kind) }
 
-// SetClass makes the account 100% one class. Only funds, stocks and NPS may be set; it replaces any earlier rows.
+// SetClass makes the account 100% one class. Only the kinds in overrid may be set; it replaces any earlier rows.
 func (s *Service) SetClass(ctx context.Context, accountID models.ID, class string) error {
 	return s.replace(ctx, accountID, []models.AssetShare{{AssetClass: class, ShareBP: 10000}})
 }

@@ -499,8 +499,8 @@ func TestBackup_T100_10_RestoreWithoutKindsTable(t *testing.T) {
 	if err := e.svc.Restore(ctx, e.owner.ID, zp); err != nil {
 		t.Fatalf("restore: %v", err)
 	}
-	if n := len(e.market.Pack().Kinds); n != 20 {
-		t.Fatalf("kinds after restore = %d, want the 20 pack kinds", n)
+	if n := len(e.market.Pack().Kinds); n != 36 {
+		t.Fatalf("kinds after restore = %d, want the 36 pack kinds", n)
 	}
 	if _, err := e.market.Kind("savings"); err != nil {
 		t.Fatal(err)

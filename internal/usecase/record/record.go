@@ -41,7 +41,7 @@ func Types(kind, class string) []string {
 		return []string{"asset_price", "down_payment", "fee"}
 	case kind == "gold" || kind == "digital_gold":
 		return []string{"buy"}
-	case kind == "stock" || kind == "mutual_fund":
+	case slices.Contains([]string{"stock", "mutual_fund", "etf", "reit_invit", "sgb"}, kind):
 		return []string{"buy", "sell"}
 	}
 	return nil

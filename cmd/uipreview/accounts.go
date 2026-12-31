@@ -132,7 +132,7 @@ func (a *app) drawerFor(v url.Values, editID string, errs map[string]string, sco
 			}
 		}
 	}
-	if d.ShowClass = slices.Contains([]string{"mutual_fund", "stock", "nps"}, kind); d.ShowClass { // D-143; no resolution in the preview
+	if d.ShowClass = slices.Contains([]string{"mutual_fund", "stock", "nps", "etf", "reit_invit", "sif", "pms", "aif"}, kind); d.ShowClass { // D-143; no resolution in the preview
 		d.Classes, d.AssetClass, d.AutoLabel = view.AssetClasses, v.Get("asset_class"), "Auto"
 	}
 	if d.Edit {

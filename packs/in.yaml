@@ -13,11 +13,30 @@ kinds:
   - {id: brokerage,        label: Brokerage account, nature: asset,     class: cash, catalogue: brokerage, asset_class: cash}
   - {id: mutual_fund,      label: Mutual fund,       nature: asset,     class: investment, catalogue: mf, requires_parent: brokerage}
   - {id: stock,            label: Stock,             nature: asset,     class: investment, catalogue: stock, requires_parent: brokerage, asset_class: equity}
+  - {id: etf,              label: ETF,               nature: asset,     class: investment, requires_parent: brokerage}
+  - {id: reit_invit,       label: REIT / InvIT,      nature: asset,     class: investment, requires_parent: brokerage}
   - {id: fixed_deposit,    label: Fixed deposit,     nature: asset,     class: investment, asset_class: debt}
   - {id: recurring_deposit, label: Recurring deposit, nature: asset,    class: investment, asset_class: debt}
   - {id: ppf,              label: PPF,               nature: asset,     class: investment, asset_class: debt}
   - {id: epf,              label: EPF,               nature: asset,     class: investment, asset_class: debt}
   - {id: nps,              label: NPS,               nature: asset,     class: investment}
+  # Government small savings schemes (post office and banks)
+  - {id: ssy,              label: Sukanya Samriddhi Yojana (SSY), nature: asset, class: investment, asset_class: debt}
+  - {id: scss,             label: Senior Citizens Savings Scheme (SCSS), nature: asset, class: investment, asset_class: debt}
+  - {id: post_office_td,   label: Post office FD (time deposit), nature: asset, class: investment, asset_class: debt}
+  - {id: post_office_rd,   label: Post office RD,    nature: asset,     class: investment, asset_class: debt}
+  - {id: post_office_mis,  label: Post office monthly income (POMIS), nature: asset, class: investment, asset_class: debt}
+  - {id: nsc,              label: National Savings Certificate (NSC), nature: asset, class: investment, asset_class: debt}
+  - {id: kvp,              label: Kisan Vikas Patra (KVP), nature: asset, class: investment, asset_class: debt}
+  # Issued through the RBI
+  - {id: sgb,              label: Sovereign gold bond (SGB), nature: asset, class: investment, asset_class: gold}
+  - {id: rbi_bond,         label: RBI savings bond,  nature: asset,     class: investment, asset_class: debt}
+  - {id: govt_bond,        label: Government bond / T-bill, nature: asset, class: investment, asset_class: debt}
+  # SEBI-regulated
+  - {id: corporate_bond,   label: Corporate bond / NCD, nature: asset,  class: investment, asset_class: debt}
+  - {id: sif,              label: Specialised investment fund (SIF), nature: asset, class: investment}
+  - {id: pms,              label: Portfolio management (PMS), nature: asset, class: investment}
+  - {id: aif,              label: Alternative investment fund (AIF), nature: asset, class: investment}
   - {id: gold,             label: Physical gold,     nature: asset,     class: investment, asset_class: gold}
   - {id: digital_gold,     label: Digital gold,      nature: asset,     class: investment, asset_class: gold}
   - {id: home_loan,        label: Home loan,         nature: liability, class: loan}

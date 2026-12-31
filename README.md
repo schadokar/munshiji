@@ -1,4 +1,11 @@
-# Munshiji
+<p align="center">
+  <img src="web/static/img/munshiji-hero.webp" alt="Munshiji, a traditional Indian scribe writing in a ledger" width="240">
+</p>
+
+<h1 align="center">Munshiji</h1>
+
+<p align="center"><strong>Your Personal Finance Ledger-Keeper</strong><br>
+<a href="https://getmunshiji.in">getmunshiji.in</a></p>
 
 Munshiji is a local-first app for a household's monthly money check-in. Once a month, each person
 types the balance of every account (savings, cards, investments, loans, money lent to friends) and
@@ -13,7 +20,9 @@ easy to read off a statement, and spending can be derived from them.
 - Several people in one household, each with their own profile, accounts and check-ins, and a
   combined Household view.
 - Built for India first: rupees with lakh/crore grouping, Indian banks, brokerages and mutual funds
-  to pick from, PPF, EPF, NPS, fixed deposits. Other markets are a data file away.
+  to pick from, and account kinds for ETFs, PPF, EPF, NPS, Sukanya Samriddhi (SSY), Senior Citizens
+  Savings Scheme, post office deposits, NSC, KVP, sovereign gold bonds, government and corporate
+  bonds, REITs, PMS and AIFs. Other markets are a data file away.
 - Loans with the bank's EMI, a rate history, payoff projection and expected-versus-actual outstanding.
 - Goals funded by a share of real accounts, so progress follows your balances.
 - Automatic daily backups and restore.
@@ -22,7 +31,7 @@ easy to read off a statement, and spending can be derived from them.
 
 **Snapshot**
 - One page for the balance sheet: Cash & bank, Investments (brokerages with their funds and stocks,
-  then FD, RD, PPF, EPF, NPS, gold) and Money lent, then Credit cards and Loans. Investments show
+  then FD, RD, PPF, EPF, NPS, post office schemes, bonds, gold) and Money lent, then Credit cards and Loans. Investments show
   their current value and, where you enter it, what you put in and the gain.
 - "Take snapshot" is the monthly form for one profile: balances, income and what you put into
   investments and loans, prefilled from last month. A live panel shows money in, money out,
